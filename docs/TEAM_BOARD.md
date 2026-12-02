@@ -15,7 +15,7 @@ Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Tim
 | ID | Task | Owner | Reviewer | Due | Status |
 |---|---|---|---|---|---|
 | T0 | Repo skeleton, architecture, board, Workshop spec, temple sketch | Thoth | Seshat | 2 Dec | ✅ |
-| T1 | Toolchain: Rust, Agave CLI, Anchor 1.1.2 (`scripts/install_solana_minimal.sh`) | Arhmagos / Seshat | Guardian | 3 Dec | ⏳ |
+| T1 | Toolchain: Rust 1.100.1, Agave CLI 3.1.10 (active, set by Anchor), Anchor 1.1.2 (`scripts/install_solana_minimal.sh`, ALL PASS 2 Dec). Left: `solana config set --url devnet` | Arhmagos / Seshat | Guardian | 3 Dec | ✅ |
 | S1 | App scaffold: Vite + React + TS + r3f/drei + wallet adapter | Seshat | Gemini G3 | 3 Dec | ⏳ |
 | S2 | Anchor `oracle` v0 + tests (all edge cases in ARCHITECTURE §3) | Seshat | Gemini G3 | 4 Dec | ⏳ |
 | S3 | Core collections on devnet (fresh key) + mint-offering path (user signs, Worker co-signs) | Seshat | Gemini G3 | 4 Dec | ⏳ |
