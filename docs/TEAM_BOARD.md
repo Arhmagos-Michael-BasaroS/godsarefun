@@ -32,6 +32,8 @@ Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Tim
 | C1 | Temple scene v0 in r3f from the sketch (altar, slots, parallax, power visuals) | Cuserob | Gemini G3 | 4 Dec | ⏳ |
 | C2 | FLUX item concepts: candle / talisman / furniture × 2 styles → cutout → depth | Cuserob | Thoth | 3 Dec | ⏳ |
 | C5 | Relic designs: talisman, artifact and blessing scroll per god style (2.5D cards + 1 GLB each); the My Altar scene | Cuserob | Thoth | 11 Dec | ⏳ |
+| S16 | Living gods: create a self-god + the keeper booster in the Blessing computation (phase B) | Seshat | Gemini G3 | 12 Dec | ⏳ |
+| S17 | Claimed gods: social-OAuth claim, fee escrow + redirect, patron token via a swap route (phase C) | Seshat | Gemini G3 | Eternal | ⏳ |
 | C6 | Abstract-god visuals (Singularity, Light, Crypto, Karma) + altar level tiers that *look* upgraded | Cuserob | Thoth | 11 Dec | ⏳ |
 | C3 | Seed item sets × 5 styles (2.5D sprites + 3 GLBs via Hunyuan3D) | Cuserob | Curator | 10 Dec | ⏳ |
 | St1 | **The economy parameters + the simulation plan** (Votive split, emission curve, α, decay, altar levels, curve vs `$GODSFUN`) · god-power formula + Pyth feed list live on devnet + odds/fee sanity + **the Grace economy** (Grace per offering, streak/verified multipliers, relic prices, anti-farming) | Stilgariel (fallback: Thoth's Strategist) | Seshat | 3 Dec | ⏳ |
@@ -51,6 +53,7 @@ Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Tim
 
 ## Log
 - 2026-12-02 · Thoth: board created.
+- 2026-12-02 · Thoth: `$GODSFUN` confirmed (D10). Living gods (keeper booster) and claimed gods (fee escrow, patron token): S16–S17.
 - 2026-12-02 · Thoth: **v0.4, the two currencies**: `$GODSFUN` (the native token, the quote currency of every god's curve) + Grace per god; prayer power with % allocation; the daily Blessing; abstract gods + domains. New: S13–S15, C6. LICENSE = BSL 1.1 (D1).
 - 2026-12-02 · Thoth: **v0.3, everything transferable** (Arhmagos: "let the market live"): Grace = a transferable token per god on a bonding curve; every prayer is a buy; Relics are all tradeable.
 - 2026-12-02 · Thoth: **the worship loop added** at Arhmagos's word (pray + offer → Grace → relics → My Altar → share). New: S9–S12, C5, G5; G1 now includes one prayer minting Grace.

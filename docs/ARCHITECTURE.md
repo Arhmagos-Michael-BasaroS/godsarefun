@@ -120,6 +120,8 @@ flowchart LR
 PP(u,g) = (1 [following] + alloc(u,g)·AltarPower(u) + Σ live Votive power(u,g) [decays] + RelicPower(u,g)) × Streak(u)
 GP(g)   = Σ_u PP(u,g)^α        (α < 1: breadth beats a single whale)
 ```
+- **Living gods:** any user can create a god of themselves. The keeper's own altar boosts their temple: `GP(g) += min(β·AltarPower(keeper), 20%·GP(g))`.
+- **Claimed gods:** anyone can create any god (open creation; the creator wallet is public; ToS + notice-and-takedown). The real person or brand can **claim** it (social OAuth, or a token-authority signature): the keeper's fee share (escrowed since launch) is redirected to them, plus a Verified badge and an optional **patron token** (their existing SPL token, accepted in the shop via a swap route; its data from Coingecko).
 - Abstract gods (kind `idea`: Singularity, Light, Crypto, Karma…) and **domains**. A *Pantheon prayer* to a domain splits pro-rata across its gods.
 
 **Yield:**
