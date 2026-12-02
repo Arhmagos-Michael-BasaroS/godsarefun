@@ -3,7 +3,9 @@
 # Usage: scripts/secret-scan.sh [--staged]   (default: all tracked + untracked, non-ignored files)
 # Exit 1 on any finding. Prints file:line only, never the matched secret.
 set -u
-cd "$(git rev-parse --show-toplevel 2>/dev/null || dirname "$0"/..)" || exit 2
+# Always scan THIS repo (the script's own), whatever the caller's cwd is.
+cd "$(dirname "$(readlink -f "$0")")/.." || exit 2
+[ -f scripts/secret-scan.sh ] && git rev-parse --git-dir >/dev/null 2>&1 || { echo "[secret-scan] FAIL - not inside the godsarefun repo"; exit 2; }
 MODE="${1:-}"
 if command -v gitleaks >/dev/null 2>&1; then
   if [ "$MODE" = "--staged" ]; then gitleaks protect --staged --redact -v; else gitleaks detect --no-git --redact -v --source .; fi
