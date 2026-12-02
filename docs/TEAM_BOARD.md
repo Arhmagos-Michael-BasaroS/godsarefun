@@ -19,9 +19,12 @@ Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Tim
 | S1 | App scaffold: Vite + React + TS + r3f/drei + wallet adapter | Seshat | Gemini G3 | 3 Dec | ⏳ |
 | S2 | Anchor `oracle` v0 + tests (all edge cases in ARCHITECTURE §3) | Seshat | Gemini G3 | 4 Dec | ⏳ |
 | S3 | Core collections on devnet (fresh key) + mint-offering path (user signs, Worker co-signs) | Seshat | Gemini G3 | 4 Dec | ⏳ |
-| S9 | Anchor `shrine` v0: `register_god`, `pray` → transferable Grace at a fixed rate, rate limit + tests | Seshat | Gemini G3 (Christina & Vitalik) | 5 Dec | ⏳ |
+| S13 | Devnet `$GODSFUN` mint + in-app faucet (phase A) | Seshat | Gemini G3 | 4 Dec | ⏳ |
+| S9 | Anchor `shrine` v0: `register_god`, `pray` (a Votive in `$GODSFUN`, split + Votive power) → Grace at a fixed rate, rate limit + tests | Seshat | Gemini G3 (Christina & Vitalik) | 5 Dec | ⏳ |
 | S10 | `shrine` v1: **bonding curve** (`pray` = buy with `min_out`, `sell`), fee split, `list_relic`, `redeem` (burn Grace or SOL → CPI mint Relic into Core), `withdraw` + tests | Seshat | Gemini G3 | 9 Dec | ⏳ |
 | S11 | Worshipper flow in the app: pray + offer (candles burn on the temple), Grace balance, relic shop | Seshat + Cuserob | Gemini G3 | 10 Dec | ⏳ |
+| S14 | **The daily Blessing:** an epoch power snapshot (PP, GP with α) → a merkle root → `claim` (phase B) | Seshat | Gemini G3 | 12 Dec | ⏳ |
+| S15 | The relic zap (`$GODSFUN` → Grace on the curve → burn → Relic) + altar levels + % allocation UI | Seshat + Cuserob | Gemini G3 | 12 Dec | ⏳ |
 | S12 | **My Altar** NFT-as-Tab `/a/<id>`: free altar mint on the first prayer, relics in slots (owner-signed layout), gods followed, streak | Seshat + Cuserob | Gemini G3 | 12 Dec | ⏳ |
 | G5 | Share card (OG image of the altar) + **"Pray with me" Blink** (Solana Actions) | Gemini Division (Lupercal & Manus) | Seshat | 12 Dec | ⏳ |
 | S4 | Worker: `/api/cg/*` proxy + KV cache; `/api/mint/cosign` | Seshat | Gemini G3 | 5 Dec | ⏳ |
@@ -29,8 +32,9 @@ Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Tim
 | C1 | Temple scene v0 in r3f from the sketch (altar, slots, parallax, power visuals) | Cuserob | Gemini G3 | 4 Dec | ⏳ |
 | C2 | FLUX item concepts: candle / talisman / furniture × 2 styles → cutout → depth | Cuserob | Thoth | 3 Dec | ⏳ |
 | C5 | Relic designs: talisman, artifact and blessing scroll per god style (2.5D cards + 1 GLB each); the My Altar scene | Cuserob | Thoth | 11 Dec | ⏳ |
+| C6 | Abstract-god visuals (Singularity, Light, Crypto, Karma) + altar level tiers that *look* upgraded | Cuserob | Thoth | 11 Dec | ⏳ |
 | C3 | Seed item sets × 5 styles (2.5D sprites + 3 GLBs via Hunyuan3D) | Cuserob | Curator | 10 Dec | ⏳ |
-| St1 | God-power formula + Pyth feed list live on devnet + odds/fee sanity + **the Grace economy** (Grace per offering, streak/verified multipliers, relic prices, anti-farming) | Stilgariel (fallback: Thoth's Strategist) | Seshat | 3 Dec | ⏳ |
+| St1 | **The economy parameters + the simulation plan** (Votive split, emission curve, α, decay, altar levels, curve vs `$GODSFUN`) · god-power formula + Pyth feed list live on devnet + odds/fee sanity + **the Grace economy** (Grace per offering, streak/verified multipliers, relic prices, anti-farming) | Stilgariel (fallback: Thoth's Strategist) | Seshat | 3 Dec | ⏳ |
 | G1 | Canon v0 + retriever + prompt composer + moderation list | Gemini Division | Cuserob | 9 Dec | ⏳ |
 | G2 | Forge pull-worker (poll → ComfyUI → upload R2), offline-gallery fallback | Gemini Division | Seshat | 11 Dec | ⏳ |
 | G3 | Independent cross-review of every Claude-built PR (security first) | Gemini Division | — | continuous | ⏳ |
@@ -47,5 +51,6 @@ Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Tim
 
 ## Log
 - 2026-12-02 · Thoth: board created.
+- 2026-12-02 · Thoth: **v0.4, the two currencies**: `$GODSFUN` (the native token, the quote currency of every god's curve) + Grace per god; prayer power with % allocation; the daily Blessing; abstract gods + domains. New: S13–S15, C6. LICENSE = BSL 1.1 (D1).
 - 2026-12-02 · Thoth: **v0.3, everything transferable** (Arhmagos: "let the market live"): Grace = a transferable token per god on a bonding curve; every prayer is a buy; Relics are all tradeable.
 - 2026-12-02 · Thoth: **the worship loop added** at Arhmagos's word (pray + offer → Grace → relics → My Altar → share). New: S9–S12, C5, G5; G1 now includes one prayer minting Grace.

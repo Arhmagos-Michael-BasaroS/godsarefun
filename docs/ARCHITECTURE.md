@@ -109,20 +109,31 @@ flowchart LR
   - The layout is stored off-chain, keyed by the asset and signed by the owner's wallet.
   - A share card (an OG image) and a **"Pray with me" Blink** (Solana Actions) bring friends in.
 
-**The god's token = Grace** (v0.3, everything transferable):
-- One **transferable SPL mint per god** (with metadata "godsarefun Grace · <god>"); the mint authority is the `shrine` PDA.
-- **Every prayer is a buy:** the votive's SOL buys Grace on the god's **bonding curve** (v1; v0 for Perps uses a fixed rate). `sell` returns SOL from the curve's reserve. A fee on every trade is split between the platform and the god's keeper, on-chain and visible.
-- Grace is spent (burned) on that god's Relics, held, or traded. At a threshold the curve **graduates** to an AMM (phase C).
-- The UI says it plainly for token-gods: Grace is the temple's coin, not the token-god's real token.
-- **Guardrails:** no item yield in the MVP; Reliquaries (gacha) need VRF + a legal sign-off before mainnet; anti-rug rules (no keeper pre-mint, curve-only launch).
+**The two currencies** (v0.4, everything transferable):
+- **`$GODSFUN`**, the native token, is the world's currency and **the quote currency of every god's curve**. It buys Votives, altar upgrades, god creation, Reliquaries and prophecy stakes. It is earned by the daily **Blessing**, quests and referrals. Devnet: an in-app faucet.
+- **Grace of <god>** (one transferable SPL mint per god; the mint authority is the `shrine` PDA) trades **only against `$GODSFUN`**, on the god's bonding curve. It buys that god's Relics (burned).
+- **The relic zap:** the shop shows a `$GODSFUN` price. One transaction buys the god's Grace on its curve and burns it for the Relic.
+- At creation, the god's symbol is checked against Coingecko, so it never collides with a real ticker.
+
+**Power:**
+```
+PP(u,g) = (1 [following] + alloc(u,g)·AltarPower(u) + Σ live Votive power(u,g) [decays] + RelicPower(u,g)) × Streak(u)
+GP(g)   = Σ_u PP(u,g)^α        (α < 1: breadth beats a single whale)
+```
+- Abstract gods (kind `idea`: Singularity, Light, Crypto, Karma…) and **domains**. A *Pantheon prayer* to a domain splits pro-rata across its gods.
+
+**Yield:**
+- **The daily Blessing (`$GODSFUN`):** a finite, decreasing emission + a share of platform fees. It is split by `GP(g)/ΣGP`, then by `PP(u,g)`. MVP: powers computed off-chain per epoch → a merkle root → on-chain claim.
+- **The Grace Blessing (each god's token):** funded by a buyback share of every Votive for that god + a share of its curve fees + a finite launch reserve.
+- **Guardrails:** fixed supply; finite emissions; yield paid from real inflows; Votive decay; no APY shown; Reliquaries use VRF with disclosed odds and a geo-fence where required.
 
 **Program `shrine` (Anchor 1.1.x, Seshat; reviewed by Gemini Christina & Vitalik):**
 
 | Instruction | What it does | Key checks |
 |---|---|---|
 | `register_god(kind, mint?, meta_uri)` | creates the `God` PDA (`["god", temple_asset]`), its transferable Grace mint, its curve reserve and its treasury PDA | one God per temple asset; token-gods: the `mint` must be a real SPL mint |
-| `pray(god, offering_kind, lamports, prayer_hash, min_out)` | **buys** Grace with the offering: v0 at a fixed rate, v1 on the bonding curve with slippage protection `min_out`; the fee goes to platform + keeper; records `last_prayer_ts` and the streak | minimum offering; a rate limit per worshipper per god (anti-farming); `prayer_hash` = sha256 of the text (the text lives off-chain, moderated) |
-| `sell(god, amount, min_out)` (v1) | sells Grace back to the curve for SOL from its reserve | curve invariant; slippage; the fee |
+| `pray(god, offering_kind, amount, prayer_hash, min_out)` | the Votive is paid in **`$GODSFUN`**: split (buyback → the god's Grace pool, burn, keeper, treasury, referral) and adds decaying Votive power; v0 mints Grace at a fixed rate, v1 buys on the curve with slippage `min_out`; the fee goes to platform + keeper; records `last_prayer_ts` and the streak | minimum offering; a rate limit per worshipper per god (anti-farming); `prayer_hash` = sha256 of the text (the text lives off-chain, moderated) |
+| `sell(god, amount, min_out)` (v1) | sells Grace back to its curve for `$GODSFUN` from the reserve | curve invariant; slippage; the fee |
 | `list_relic(god, relic_id, grace_price, uri, max_supply)` | the keeper (or a curated Workshop creator) puts a relic into this god's shop | the keeper signs; price > 0; supply cap |
 | `redeem(god, relic_id, pay_with)` | burns the god's Grace (or takes SOL), CPIs `mpl-core` CreateV2 into `godsarefun Relics` (Attributes `{god, relic_type, edition}`, royalties → creator) | the PDA is the collection authority; supply not exceeded; the Grace is of *this* god |
 | `withdraw(god)` | the keeper's share from the treasury | keeper only; the protocol share goes to the treasury PDA |

@@ -13,7 +13,7 @@
 |---|---|---|
 | **Temples (NFT-as-Tab)** | Each god is a Metaplex Core asset whose `animation_url` is its live Three.js temple | all |
 | **Pray & offer** | Pray to a god and bring a candle, incense or flowers. Your offering burns in the god's temple for everyone to see | all |
-| **Grace (the god's token)** | Every prayer is a buy: praying with a votive buys that god's Grace on its bonding curve. Hold it, trade it, or spend it on relics | all |
+| **`$GODSFUN` + Grace** | `$GODSFUN` is the world's currency; each god has its own Grace token, traded against `$GODSFUN`. Pray with Votives, spread Your prayer power across Your gods, and receive the daily Blessing | all |
 | **Relic shop** | Spend a god's Grace (burned) or SOL on its relics (talismans, artifacts, blessing scrolls, merch-style): tradeable Core NFTs | all |
 | **My Altar (NFT-as-Tab)** | Your personal altar shows Your relics and the gods You pray to. Share it, flex it, and let friends "Pray with me" (Blink) | Long Tail / Eternal |
 | **The Oracle** | Make a prophecy: YES/NO prediction markets inside the temple, resolved by Pyth | Perps & Prediction Markets |
@@ -49,6 +49,10 @@ git config core.hooksPath .githooks   # enables the secret scan on every commit
 ## Data and attribution
 
 Market and token data: **Data by Coingecko API**. Prices for prophecy resolution: Pyth Network.
+
+## License
+
+[Business Source License 1.1](LICENSE): source-available for review, testing and judging; production use needs a commercial license. It converts to GPL-3.0-or-later on 2030-12-02.
 
 ## Safety
 
