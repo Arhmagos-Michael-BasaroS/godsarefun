@@ -21,7 +21,7 @@ Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Tim
 | S3 | Core collections on devnet (fresh key) + mint-offering path (user signs, Worker co-signs) | Seshat | Gemini G3 | 4 Dec | ⏳ |
 | S13 | Devnet `$GODSFUN` mint + in-app faucet (phase A) | Seshat | Gemini G3 | 4 Dec | ⏳ |
 | S9 | Anchor `shrine` v0: `register_god`, `pray` (a Votive in `$GODSFUN`, split + Votive power) → Grace at a fixed rate, rate limit + tests | Seshat | Gemini G3 (Christina & Vitalik) | 5 Dec | ⏳ |
-| S10 | `shrine` v1: **bonding curve** (`pray` = buy with `min_out`, `sell`), fee split, `list_relic`, `redeem` (burn Grace or SOL → CPI mint Relic into Core), `withdraw` + tests | Seshat | Gemini G3 | 9 Dec | ⏳ |
+| S10 | `shrine` v1: **Grace pools via an existing audited AMM/launchpad SDK** (Grace/SOL; verify devnet + partner fees; no in-house curve), the Votive split + buyback, anti-farm rules (free follow = no yield, vesting, cooldown), `list_relic`, `redeem` (burn Grace or SOL → CPI mint Relic into Core), `withdraw` + tests | Seshat | Gemini G3 | 9 Dec | ⏳ |
 | S11 | Worshipper flow in the app: pray + offer (candles burn on the temple), Grace balance, relic shop | Seshat + Cuserob | Gemini G3 | 10 Dec | ⏳ |
 | S14 | **The daily Blessing:** an epoch power snapshot (PP, GP with α) → a merkle root → `claim` (phase B) | Seshat | Gemini G3 | 12 Dec | ⏳ |
 | S15 | The relic zap (`$GODSFUN` → Grace on the curve → burn → Relic) + altar levels + % allocation UI | Seshat + Cuserob | Gemini G3 | 12 Dec | ⏳ |
@@ -32,6 +32,7 @@ Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Tim
 | C1 | Temple scene v0 in r3f from the sketch (altar, slots, parallax, power visuals) | Cuserob | Gemini G3 | 4 Dec | ⏳ |
 | C2 | FLUX item concepts: candle / talisman / furniture × 2 styles → cutout → depth | Cuserob | Thoth | 3 Dec | ⏳ |
 | C5 | Relic designs: talisman, artifact and blessing scroll per god style (2.5D cards + 1 GLB each); the My Altar scene | Cuserob | Thoth | 11 Dec | ⏳ |
+| S18 | Curation tiers: free market (unverified, royalties, validator + AI moderation, report → takedown) · Blessed (curators + votes, seasonal drops) · the verified owner's canon (phase C) | Seshat + Cuserob | Gemini G3 | Eternal | ⏳ |
 | S16 | Living gods: create a self-god + the keeper booster in the Blessing computation (phase B) | Seshat | Gemini G3 | 12 Dec | ⏳ |
 | S17 | Claimed gods: social-OAuth claim, fee escrow + redirect, patron token via a swap route (phase C) | Seshat | Gemini G3 | Eternal | ⏳ |
 | C6 | Abstract-god visuals (Singularity, Light, Crypto, Karma) + altar level tiers that *look* upgraded | Cuserob | Thoth | 11 Dec | ⏳ |
@@ -53,6 +54,7 @@ Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Tim
 
 ## Log
 - 2026-12-02 · Thoth: board created.
+- 2026-12-02 · Thoth: **v0.5:** Grace on its own AMM pools (Grace/SOL), no `$GODSFUN`↔Grace sell-back (Arhmagos's anti-farm fix); `$GODSFUN` pure utility; yield linear in paid power (α < 1 dropped: it rewarded sybils); 95/5 for verified gods; curation Path C (S18).
 - 2026-12-02 · Thoth: `$GODSFUN` confirmed (D10). Living gods (keeper booster) and claimed gods (fee escrow, patron token): S16–S17.
 - 2026-12-02 · Thoth: **v0.4, the two currencies**: `$GODSFUN` (the native token, the quote currency of every god's curve) + Grace per god; prayer power with % allocation; the daily Blessing; abstract gods + domains. New: S13–S15, C6. LICENSE = BSL 1.1 (D1).
 - 2026-12-02 · Thoth: **v0.3, everything transferable** (Arhmagos: "let the market live"): Grace = a transferable token per god on a bonding curve; every prayer is a buy; Relics are all tradeable.
