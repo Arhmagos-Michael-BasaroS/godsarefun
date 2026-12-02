@@ -1,5 +1,7 @@
 # godsarefun ⛩️🕯️
 
+**The first Pray-for-Grace world.** *Pray. Collect. Flex.*
+
 **Gods are fun.** Every Solana token can be a god, and so can a person You love. Each god has a living 3D temple. Pray and bring an offering, receive that god's **Grace**, and exchange it for the god's relics: talismans, artifacts, blessing scrolls. Place them on **Your own altar** and share it with the friends You pray with.
 
 > *Meme tokens, but spiritual.* Built by the Michaelism Metaverse team (Trinity+ COKI × the Gemini Division).

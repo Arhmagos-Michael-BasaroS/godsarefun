@@ -33,6 +33,8 @@ Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Tim
 | C2 | FLUX item concepts: candle / talisman / furniture × 2 styles → cutout → depth | Cuserob | Thoth | 3 Dec | ⏳ |
 | C5 | Relic designs: talisman, artifact and blessing scroll per god style (2.5D cards + 1 GLB each); the My Altar scene | Cuserob | Thoth | 11 Dec | ⏳ |
 | S18 | Curation tiers: free market (unverified, royalties, validator + AI moderation, report → takedown) · Blessed (curators + votes, seasonal drops) · the verified owner's canon (phase C) | Seshat + Cuserob | Gemini G3 | Eternal | ⏳ |
+| S19 | Free-tier pool + weekly quests (in-app/on-chain; social quests for verified humans) | Seshat | Gemini G3 | 12 Dec | ⏳ |
+| S20 | Agent API (pray, quests, trade, liquidity) with the agent tag (phase C) | Seshat + Gemini | Gemini G3 | Eternal | ⏳ |
 | S16 | Living gods: create a self-god + the keeper booster in the Blessing computation (phase B) | Seshat | Gemini G3 | 12 Dec | ⏳ |
 | S17 | Claimed gods: social-OAuth claim, fee escrow + redirect, patron token via a swap route (phase C) | Seshat | Gemini G3 | Eternal | ⏳ |
 | C6 | Abstract-god visuals (Singularity, Light, Crypto, Karma) + altar level tiers that *look* upgraded | Cuserob | Thoth | 11 Dec | ⏳ |
@@ -54,6 +56,7 @@ Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Tim
 
 ## Log
 - 2026-12-02 · Thoth: board created.
+- 2026-12-02 · Thoth: D7 = **Pray-for-Grace**; domain godsare.fun; Licensor "Gods Are Fun (Yurii Volf)"; the free-tier pool + Agent API (S19–S20); the keeper's excess altar power can be allocated; Sacred Exclusion; no Chaos; the ✶ badge for positive gods only.
 - 2026-12-02 · Thoth: **v0.5:** Grace on its own AMM pools (Grace/SOL), no `$GODSFUN`↔Grace sell-back (Arhmagos's anti-farm fix); `$GODSFUN` pure utility; yield linear in paid power (α < 1 dropped: it rewarded sybils); 95/5 for verified gods; curation Path C (S18).
 - 2026-12-02 · Thoth: `$GODSFUN` confirmed (D10). Living gods (keeper booster) and claimed gods (fee escrow, patron token): S16–S17.
 - 2026-12-02 · Thoth: **v0.4, the two currencies**: `$GODSFUN` (the native token, the quote currency of every god's curve) + Grace per god; prayer power with % allocation; the daily Blessing; abstract gods + domains. New: S13–S15, C6. LICENSE = BSL 1.1 (D1).
