@@ -19,8 +19,8 @@ Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Tim
 | S1 | App scaffold: Vite + React + TS + r3f/drei + wallet adapter | Seshat | Gemini G3 | 3 Dec | ⏳ |
 | S2 | Anchor `oracle` v0 + tests (all edge cases in ARCHITECTURE §3) | Seshat | Gemini G3 | 4 Dec | ⏳ |
 | S3 | Core collections on devnet (fresh key) + mint-offering path (user signs, Worker co-signs) | Seshat | Gemini G3 | 4 Dec | ⏳ |
-| S13 | Devnet `$GODSFUN` mint + in-app faucet (phase A) | Seshat | Gemini G3 | 4 Dec | ⏳ |
-| S9 | Anchor `shrine` v0: `register_god`, `pray` (a Votive in `$GODSFUN`, split + Votive power) → Grace at a fixed rate, rate limit + tests | Seshat | Gemini G3 (Christina & Vitalik) | 5 Dec | ⏳ |
+| S13 | ~~Devnet `$GODSFUN` + faucet~~ → **phase A runs on devnet SOL** (public faucet); Blessing points (v1.1 freeze) | Seshat | Gemini G3 | 4 Dec | ⏳ |
+| S9 | Anchor `shrine` v0: `register_god`, `pray` (a Votive in **SOL**, split + Votive power) → Grace at a fixed rate, rate limit + tests | Seshat | Gemini G3 (Christina & Vitalik) | 5 Dec | ⏳ |
 | S10 | `shrine` v1: **Grace pools via an existing audited AMM/launchpad SDK** (Grace/SOL; verify devnet + partner fees; no in-house curve), the Votive split + buyback, anti-farm rules (free follow = no yield, vesting, cooldown), `list_relic`, `redeem` (burn Grace or SOL → CPI mint Relic into Core), `withdraw` + tests | Seshat | Gemini G3 | 9 Dec | ⏳ |
 | S11 | Worshipper flow in the app: pray + offer (candles burn on the temple), Grace balance, relic shop | Seshat + Cuserob | Gemini G3 | 10 Dec | ⏳ |
 | S14 | **The daily Blessing:** an epoch power snapshot (PP, GP with α) → a merkle root → `claim` (phase B) | Seshat | Gemini G3 | 12 Dec | ⏳ |
@@ -60,6 +60,7 @@ Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Tim
 
 ## Log
 - 2026-12-02 · Thoth: board created.
+- 2026-12-03 · Thoth: **🧊 v1.1 FROZEN** (Arhmagos: "few more edits and move"): SOL-first; creators paid in SOL; a 90-day settlement escrow for unclaimed real-person/IP gods; `$GODSFUN` in phase D (fair launch, no bundle vendor); Blessing points; base power 1/2/3; titles + Deity/Demiurge/Prophet.
 - 2026-12-02 · Thoth: **Architecture v1.0 FREEZE proposed** (awaiting Arhmagos's GO): world faiths locked; ranking by temple power only; kami + titles (S23); the celebrity launch program (M3); US/UK geo-block for token features.
 - 2026-12-02 · Thoth: Sanctuaries + Arena (Islam excluded); Ascension + Registration Kit (S21–S22); celebrity/IP gods are user-created only, shown in the MVP as a mock flow (no mint).
 - 2026-12-02 · Thoth: D7 = **Pray-for-Grace**; domain godsare.fun; Licensor "Gods Are Fun (Yurii Volf)"; the free-tier pool + Agent API (S19–S20); the keeper's excess altar power can be allocated; Sacred Exclusion; no Chaos; the ✶ badge for positive gods only.
