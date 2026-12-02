@@ -1,0 +1,29 @@
+# --- secrets: NEVER commit (a leaked key disqualifies a Long Tail entry) ---
+.env
+.env.*
+!env.example
+*.keypair.json
+*-keypair.json
+keypairs/
+id.json
+wallet*.json
+**/target/deploy/*-keypair.json
+
+# --- build / deps ---
+node_modules/
+dist/
+.wrangler/
+target/
+.anchor/
+test-ledger/
+*.log
+
+# --- generated forge output (stored in R2, not git) ---
+forge/out/
+forge/cache/
+
+# --- OS / editors ---
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json

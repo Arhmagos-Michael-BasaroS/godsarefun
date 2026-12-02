@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>godsarefun — temple sketch (Thoth, 2026-12-02)</title>
+<style>
+  html,body{margin:0;height:100%;background:#07060c;color:#f3e9d2;font:14px/1.4 system-ui,sans-serif;overflow:hidden}
+  #ui{position:fixed;left:16px;top:16px;width:290px;padding:14px 16px;border-radius:14px;
+      background:rgba(18,14,28,.78);backdrop-filter:blur(6px);border:1px solid rgba(255,200,120,.18)}
+  #ui h1{font-size:18px;margin:0 0 4px;letter-spacing:.5px}
+  #ui .sub{opacity:.7;font-size:12px;margin-bottom:10px}
+  #ui label{display:flex;align-items:center;gap:8px;margin:6px 0;cursor:pointer}
+  #ui input[type=range]{width:100%}
+  .row{display:flex;gap:6px;margin:8px 0}
+  .row button{flex:1;padding:6px 0;border-radius:8px;border:1px solid rgba(255,200,120,.35);background:transparent;color:inherit;cursor:pointer}
+  .row button.on{background:rgba(255,180,90,.22)}
+  #stats{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);font-size:12px}
+  #stats b{color:#ffcf8a}
+  .mock{opacity:.55;font-size:11px;margin-top:6px}
+  #godname{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);font-size:22px;letter-spacing:2px;
+           text-shadow:0 0 18px rgba(255,190,110,.7)}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="ui">
+  <h1>⛩️ Temple sketch</h1>
+  <div class="sub">Architect's seed for the r3f temple (C1). Mock data, no chain.</div>
+  <div class="row"><button id="tToken" class="on">Token-god</button><button id="tPerson">Person-god</button></div>
+  <label>God power <span id="pv">55</span></label>
+  <input id="power" type="range" min="0" max="100" value="55">
+  <div style="margin-top:8px;opacity:.8">Offerings (simulated mints)</div>
+  <label><input type="checkbox" id="oCandle" checked> 🕯️ Candles ×3</label>
+  <label><input type="checkbox" id="oTalisman" checked> 🧿 Talisman</label>
+  <label><input type="checkbox" id="oFurniture"> 🏮 Lanterns (furniture)</label>
+  <div id="stats"></div>
+  <div class="mock">Stats are placeholders for Coingecko data (Data by Coingecko API in the real app).</div>
+</div>
+<div id="godname"></div>
+<script type="module">
+import * as THREE from 'three';
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x0b0812, 0.06);
+const camera = new THREE.PerspectiveCamera(45, innerWidth/innerHeight, 0.1, 100);
+camera.position.set(0, 1.6, 5.2);
+const lookAt = new THREE.Vector3(0, 1.1, 0);
+
+// ---------- canvas texture helper ----------
+function canvasTex(w, h, draw){
+  const c = document.createElement('canvas'); c.width=w; c.height=h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+// ---------- 2D parallax backdrop: 3 layers ----------
+const layers = [];
+function addLayer(z, scale, tex, factor){
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(16*scale, 9*scale),
+    new THREE.MeshBasicMaterial({map:tex, transparent:true, depthWrite:false, fog:false}));
+  m.position.set(0, 2.2, z); scene.add(m); layers.push({m, factor, base:m.position.clone()});
+  return m;
+}
+const skyTex = canvasTex(1024,576,(g,w,h)=>{
+  const gr=g.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#1a1036'); gr.addColorStop(1,'#3a1a2e');
+  g.fillStyle=gr; g.fillRect(0,0,w,h);
+  for(let i=0;i<260;i++){g.fillStyle=`rgba(255,240,220,${Math.random()*.8})`;g.fillRect(Math.random()*w,Math.random()*h*.8,1.5,1.5);}
+  g.fillStyle='rgba(255,210,150,.85)'; g.beginPath(); g.arc(w*.72,h*.22,38,0,7); g.fill();
+});
+const sky = addLayer(-14, 1.9, skyTex, 0.15);
+const archTex = canvasTex(1024,576,(g,w,h)=>{
+  g.fillStyle='#120b1c';
+  for(let i=0;i<5;i++){const x=i*w/4; g.fillRect(x-28,h*.25,56,h*.75);}           // pillars
+  g.beginPath(); g.moveTo(0,h*.28); g.quadraticCurveTo(w/2,-h*.05,w,h*.28); g.lineTo(w,h*.18); g.quadraticCurveTo(w/2,-h*.16,0,h*.18); g.fill(); // arch
+});
+addLayer(-8, 1.25, archTex, 0.35);
+const nearTex = canvasTex(1024,576,(g,w,h)=>{
+  g.fillStyle='#0a0710'; g.fillRect(0,0,90,h); g.fillRect(w-90,0,90,h);              // near pillars
+  g.fillStyle='rgba(120,30,40,.9)'; g.fillRect(90,0,60,h*.7); g.fillRect(w-150,0,60,h*.7); // banners
+});
+addLayer(-3.2, 0.8, nearTex, 0.7);
+
+// ---------- floor + altar ----------
+const floor = new THREE.Mesh(new THREE.CircleGeometry(9,64), new THREE.MeshStandardMaterial({color:0x1c1420, roughness:.9}));
+floor.rotation.x=-Math.PI/2; scene.add(floor);
+const stone = new THREE.MeshStandardMaterial({color:0x3b2c2a, roughness:.75});
+const altarBase = new THREE.Mesh(new THREE.BoxGeometry(2.6,.7,1.1), stone); altarBase.position.y=.35; scene.add(altarBase);
+const altarTop = new THREE.Mesh(new THREE.BoxGeometry(2.9,.12,1.3), new THREE.MeshStandardMaterial({color:0x5a3f2c, roughness:.5}));
+altarTop.position.y=.76; scene.add(altarTop);
+const cloth = new THREE.Mesh(new THREE.PlaneGeometry(.8,1.0), new THREE.MeshStandardMaterial({color:0x8a1d2b, side:THREE.DoubleSide}));
+cloth.position.set(0,.4,.56); scene.add(cloth);
+
+// ---------- the god: a 2.5D portrait card (two layers = cheap depth parallax) ----------
+function godCardTextures(kind){
+  const back = canvasTex(512,768,(g,w,h)=>{
+    const gr=g.createRadialGradient(w/2,h*.4,10,w/2,h*.4,w*.7);
+    gr.addColorStop(0, kind==='token' ? '#ffb347' : '#9ad1ff'); gr.addColorStop(1,'rgba(0,0,0,0)');
+    g.fillStyle=gr; g.fillRect(0,0,w,h);
+  });
+  const front = canvasTex(512,768,(g,w,h)=>{
+    g.strokeStyle = kind==='token' ? '#ffe2a8' : '#e6f4ff'; g.lineWidth=10;
+    if(kind==='token'){ g.beginPath(); g.arc(w/2,h*.4,150,0,7); g.stroke();
+      g.font='bold 120px serif'; g.fillStyle='#ffe2a8'; g.textAlign='center'; g.fillText('◈',w/2,h*.46); }
+    else { g.beginPath(); g.moveTo(w/2,h*.12); g.lineTo(w/2,h*.75); g.moveTo(w*.28,h*.32); g.lineTo(w*.72,h*.32); g.stroke();
+      g.beginPath(); g.arc(w/2,h*.2,60,0,7); g.stroke(); }                              // sword + halo sigil
+  });
+  return {back, front};
+}
+const godGroup = new THREE.Group(); godGroup.position.set(0,1.85,-.2); scene.add(godGroup);
+const godBack = new THREE.Mesh(new THREE.PlaneGeometry(1.4,2.1), new THREE.MeshBasicMaterial({transparent:true, blending:THREE.AdditiveBlending, depthWrite:false}));
+const godFront = new THREE.Mesh(new THREE.PlaneGeometry(1.4,2.1), new THREE.MeshBasicMaterial({transparent:true, depthWrite:false}));
+godFront.position.z = .12; godGroup.add(godBack, godFront);
+
+// aura ring
+const aura = new THREE.Mesh(new THREE.RingGeometry(.9,1.0,96), new THREE.MeshBasicMaterial({color:0xffc070, transparent:true, opacity:.5, side:THREE.DoubleSide, blending:THREE.AdditiveBlending}));
+aura.position.set(0,1.95,-.3); scene.add(aura);
+
+// ---------- offerings ----------
+const flameTex = canvasTex(64,128,(g,w,h)=>{
+  const gr=g.createRadialGradient(w/2,h*.65,2,w/2,h*.6,w*.5); gr.addColorStop(0,'rgba(255,255,220,1)');
+  gr.addColorStop(.4,'rgba(255,170,60,.8)'); gr.addColorStop(1,'rgba(255,80,0,0)'); g.fillStyle=gr; g.fillRect(0,0,w,h);
+});
+const candles = new THREE.Group(); scene.add(candles);
+const candleLights = [];
+[-.9,0,.9].forEach((x,i)=>{
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,.3+.08*(i%2),20), new THREE.MeshStandardMaterial({color:0xf1e6cf, roughness:.6}));
+  body.position.set(x,.97+.04*(i%2),.35); candles.add(body);
+  const flame = new THREE.Sprite(new THREE.SpriteMaterial({map:flameTex, blending:THREE.AdditiveBlending, depthWrite:false}));
+  flame.scale.set(.12,.24,1); flame.position.set(x,1.2+.08*(i%2),.35); candles.add(flame);
+  const L = new THREE.PointLight(0xffa050, 1.5, 4, 2); L.position.copy(flame.position); candles.add(L);
+  candleLights.push({L, flame, seed:Math.random()*10});
+});
+const talismanTex = canvasTex(256,512,(g,w,h)=>{
+  g.fillStyle='#e9d9a8'; g.fillRect(0,0,w,h); g.strokeStyle='#8a1d2b'; g.lineWidth=8; g.strokeRect(12,12,w-24,h-24);
+  g.fillStyle='#8a1d2b'; g.font='bold 90px serif'; g.textAlign='center'; g.fillText('福',w/2,h*.35); g.fillText('✶',w/2,h*.7);
+});
+const talisman = new THREE.Mesh(new THREE.PlaneGeometry(.32,.64), new THREE.MeshStandardMaterial({map:talismanTex, side:THREE.DoubleSide, roughness:.8}));
+talisman.position.set(1.25,1.55,.1); scene.add(talisman);
+const lanterns = new THREE.Group(); scene.add(lanterns);
+[-1.9,1.9].forEach(x=>{
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1.2,12), stone); post.position.set(x,.6,.4);
+  const lamp = new THREE.Mesh(new THREE.BoxGeometry(.32,.38,.32), new THREE.MeshStandardMaterial({color:0xffcc88, emissive:0xff8a30, emissiveIntensity:1.2}));
+  lamp.position.set(x,1.35,.4); const L=new THREE.PointLight(0xff9a40,1.2,5,2); L.position.copy(lamp.position);
+  lanterns.add(post,lamp,L);
+});
+
+// ---------- embers (particle count follows power) ----------
+const MAXP = 400; const pGeo = new THREE.BufferGeometry(); const pPos = new Float32Array(MAXP*3); const pVel = new Float32Array(MAXP);
+for(let i=0;i<MAXP;i++){ pPos[i*3]=(Math.random()-.5)*3; pPos[i*3+1]=Math.random()*3; pPos[i*3+2]=(Math.random()-.5)*1.5; pVel[i]=.2+Math.random()*.5; }
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos,3));
+const embers = new THREE.Points(pGeo, new THREE.PointsMaterial({color:0xffb060, size:.035, transparent:true, opacity:.9, blending:THREE.AdditiveBlending, depthWrite:false}));
+scene.add(embers);
+
+scene.add(new THREE.AmbientLight(0x6b5a8a, .35));
+const moon = new THREE.DirectionalLight(0x9aa8ff, .35); moon.position.set(-3,6,4); scene.add(moon);
+
+// ---------- state + UI ----------
+const GODS = {
+  token: {name:'◈ $BONK — Dog of the Long Tail', stats:'Price 24h <b>+6.2%</b> · Liquidity <b>$4.1M</b> · Holders <b>912K</b><br>Omens: mint authority <b>revoked</b> · top-10 hold <b>31%</b>'},
+  person:{name:'✶ Archangel Michael — Verified', stats:'Believers <b>1,108</b> · Offerings <b>342</b><br>Patron token: <b>MICH</b> (optional link)'}
+};
+let kind='token', power=55;
+const $ = id=>document.getElementById(id);
+function setKind(k){
+  kind=k; $('tToken').classList.toggle('on',k==='token'); $('tPerson').classList.toggle('on',k==='person');
+  const t=godCardTextures(k); godBack.material.map=t.back; godFront.material.map=t.front;
+  godBack.material.needsUpdate=godFront.material.needsUpdate=true;
+  aura.material.color.set(k==='token'?0xffc070:0x9ad1ff);
+  $('godname').textContent=GODS[k].name; renderStats();
+}
+function renderStats(){ $('stats').innerHTML = `${GODS[kind].stats}<br>God power <b>${power}</b>/100`; }
+$('tToken').onclick=()=>setKind('token'); $('tPerson').onclick=()=>setKind('person');
+$('power').oninput=e=>{ power=+e.target.value; $('pv').textContent=power; renderStats(); };
+$('oCandle').onchange=e=>candles.visible=e.target.checked;
+$('oTalisman').onchange=e=>talisman.visible=e.target.checked;
+$('oFurniture').onchange=e=>lanterns.visible=e.target.checked;
+lanterns.visible=false; setKind('token');
+
+const mouse = new THREE.Vector2();
+addEventListener('pointermove', e=>{ mouse.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight*2-1)); });
+addEventListener('resize', ()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); });
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(()=>{
+  const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime, p = power/100;
+  // parallax: camera sways with the pointer, layers shift by their factor
+  camera.position.x += (mouse.x*.6 - camera.position.x)*.05;
+  camera.position.y += (1.6 + mouse.y*.25 - camera.position.y)*.05;
+  camera.lookAt(lookAt);
+  layers.forEach(l=>{ l.m.position.x = l.base.x - mouse.x*l.factor; l.m.position.y = l.base.y - mouse.y*l.factor*.4; });
+  godFront.position.x = mouse.x*.05; godBack.position.x = -mouse.x*.05;           // 2.5D card depth
+  // power drives candles, aura, sky, embers
+  candleLights.forEach(c=>{ const f = .75 + .25*Math.sin(t*12+c.seed) * Math.sin(t*7.3+c.seed*2);
+    c.L.intensity = (0.4 + 2.6*p) * f; c.flame.scale.set(.1+.05*p, (.18+.14*p)*f, 1); });
+  aura.scale.setScalar(.7 + .9*p + .03*Math.sin(t*2)); aura.material.opacity = .15 + .55*p; aura.rotation.z = t*.1;
+  godBack.material.opacity = .4 + .6*p;
+  sky.material.color.setHSL(.75 - .1*p, .4, .55 + .45*p);
+  const n = Math.floor(MAXP*p); pGeo.setDrawRange(0, n);
+  for(let i=0;i<n;i++){ pPos[i*3+1] += pVel[i]*dt*(.5+p); pPos[i*3] += Math.sin(t+i)*.002; if(pPos[i*3+1]>3.2) pPos[i*3+1]=.8; }
+  pGeo.attributes.position.needsUpdate = true;
+  talisman.rotation.y = Math.sin(t*.8)*.15;
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
