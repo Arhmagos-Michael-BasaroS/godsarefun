@@ -16,6 +16,19 @@ No assets from Dota 2 or any other game, and no Steam connection. Owner: Cuserob
 
 An **item set** has 2 to 6 items sharing one style (Japanese / Indian / Cyberpunk / Cosmic / Kawaii / Michaelism) and one name.
 
+### 1b. Relics: a god's merch, redeemed with its Grace
+
+Relics are the items a worshipper takes home to **their own altar**. They use the same budgets as the slots above.
+
+| Relic type | Shape | Budget |
+|---|---|---|
+| `talisman` | 3D (like the slot) or a 2.5D card | as `talisman` |
+| `artifact` | 3D object (bell, mirror, orb, sacred blade…) | 6,000 tris · 1024² · 2 MB |
+| `blessing_scroll` | a 2.5D card: art + the blessing text + the god's seal (printable later) | 1024×1536 PNG + depth |
+| `candle_set` · `statue` · `furniture` | as the slots above | as above |
+
+A god's keeper builds the god's relic line with the forge, or picks Workshop sets. Each listed relic has a Grace price and a supply cap (`shrine.list_relic`).
+
 ## 2. Technical rules (the validator enforces them)
 
 1. glTF 2.0 binary (`.glb`) only; it must pass `gltf-validator` with 0 errors.

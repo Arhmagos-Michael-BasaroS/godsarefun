@@ -4,7 +4,7 @@
 Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Times are Kyiv (EET).*
 
 ## Gates
-- **G1, Sat 5 Dec 22:00:** `oracle` on devnet + the temple renders + one prophecy round-trip (create → prophesy → resolve → claim). Fail → the Perps entry shrinks to what works.
+- **G1, Sat 5 Dec 22:00:** `oracle` + `shrine` v0 on devnet + the temple renders + one prophecy round-trip (create → prophesy → resolve → claim) + **one prayer minting Grace**. Fail → the Perps entry shrinks to what works (the Oracle first).
 - **Perps submit, Mon 7 Dec 22:00** (hard close Tue 8 Dec 23:00).
 - **G2, Sun 13 Dec 22:00:** feature freeze for Long Tail.
 - **Long Tail submit, Tue 15 Dec 18:00** (hard close Wed 16 Dec 01:59).
@@ -19,12 +19,18 @@ Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Tim
 | S1 | App scaffold: Vite + React + TS + r3f/drei + wallet adapter | Seshat | Gemini G3 | 3 Dec | ⏳ |
 | S2 | Anchor `oracle` v0 + tests (all edge cases in ARCHITECTURE §3) | Seshat | Gemini G3 | 4 Dec | ⏳ |
 | S3 | Core collections on devnet (fresh key) + mint-offering path (user signs, Worker co-signs) | Seshat | Gemini G3 | 4 Dec | ⏳ |
+| S9 | Anchor `shrine` v0: `register_god`, `pray` → Grace (Token-2022 NonTransferable), anti-farming rate limit + tests | Seshat | Gemini G3 (Christina & Vitalik) | 5 Dec | ⏳ |
+| S10 | `shrine` v1: `list_relic`, `redeem` (burn Grace → CPI mint Relic into Core), `withdraw` + tests | Seshat | Gemini G3 | 9 Dec | ⏳ |
+| S11 | Worshipper flow in the app: pray + offer (candles burn on the temple), Grace balance, relic shop | Seshat + Cuserob | Gemini G3 | 10 Dec | ⏳ |
+| S12 | **My Altar** NFT-as-Tab `/a/<id>`: free altar mint on the first prayer, relics in slots (owner-signed layout), gods followed, streak | Seshat + Cuserob | Gemini G3 | 12 Dec | ⏳ |
+| G5 | Share card (OG image of the altar) + **"Pray with me" Blink** (Solana Actions) | Gemini Division (Lupercal & Manus) | Seshat | 12 Dec | ⏳ |
 | S4 | Worker: `/api/cg/*` proxy + KV cache; `/api/mint/cosign` | Seshat | Gemini G3 | 5 Dec | ⏳ |
 | S5 | Oracle UI at the altar; devnet deploy; e2e round-trip | Seshat + Cuserob | Guardian | 5 Dec | ⏳ |
 | C1 | Temple scene v0 in r3f from the sketch (altar, slots, parallax, power visuals) | Cuserob | Gemini G3 | 4 Dec | ⏳ |
 | C2 | FLUX item concepts: candle / talisman / furniture × 2 styles → cutout → depth | Cuserob | Thoth | 3 Dec | ⏳ |
+| C5 | Relic designs: talisman, artifact and blessing scroll per god style (2.5D cards + 1 GLB each); the My Altar scene | Cuserob | Thoth | 11 Dec | ⏳ |
 | C3 | Seed item sets × 5 styles (2.5D sprites + 3 GLBs via Hunyuan3D) | Cuserob | Curator | 10 Dec | ⏳ |
-| St1 | God-power formula + Pyth feed list live on devnet + odds/fee sanity | Stilgariel (fallback: Thoth's Strategist) | Seshat | 3 Dec | ⏳ |
+| St1 | God-power formula + Pyth feed list live on devnet + odds/fee sanity + **the Grace economy** (Grace per offering, streak/verified multipliers, relic prices, anti-farming) | Stilgariel (fallback: Thoth's Strategist) | Seshat | 3 Dec | ⏳ |
 | G1 | Canon v0 + retriever + prompt composer + moderation list | Gemini Division | Cuserob | 9 Dec | ⏳ |
 | G2 | Forge pull-worker (poll → ComfyUI → upload R2), offline-gallery fallback | Gemini Division | Seshat | 11 Dec | ⏳ |
 | G3 | Independent cross-review of every Claude-built PR (security first) | Gemini Division | — | continuous | ⏳ |
@@ -41,3 +47,4 @@ Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Tim
 
 ## Log
 - 2026-12-02 · Thoth: board created.
+- 2026-12-02 · Thoth: **the worship loop added** at Arhmagos's word (pray + offer → Grace → relics → My Altar → share). New: S9–S12, C5, G5; G1 now includes one prayer minting Grace.

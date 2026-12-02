@@ -13,6 +13,7 @@ flowchart LR
     D[Divination UI]
     F[Forge UI]
     K[Workshop upload + validator]
+    PR[Pray + offer · relic shop<br/>My Altar + share card]
   end
   subgraph CF["Cloudflare (free tier)"]
     P[Pages: static app]
@@ -25,13 +26,18 @@ flowchart LR
   end
   subgraph Solana["Solana devnet"]
     OR[Anchor program `oracle`<br/>parimutuel prophecies]
+    SH[Anchor program `shrine`<br/>pray → Grace · redeem → Relic]
+    GR[Grace mints per god<br/>Token-2022 NonTransferable]
     PY[Pyth price updates]
-    CO[Metaplex Core<br/>Temples + Offerings collections]
+    CO[Metaplex Core<br/>Temples · Altars · Relics · Offerings]
   end
   CG[(Coingecko API<br/>Analyst plan)]
   H[(Helius RPC + DAS)]
 
   T --> W
+  PR --> SH
+  SH --> GR
+  SH -->|CPI mint relic| CO
   O --> OR
   OR --> PY
   W --> CO
@@ -54,7 +60,8 @@ flowchart LR
 | A1 | **Devnet only** during the hackathons | an unaudited program must not hold real money; prediction markets need a legal check before mainnet |
 | A2 | **Coingecko key only in the Worker** (`/api/cg/*`), cached in KV | a leaked key disqualifies a Long Tail entry; caching respects the rate limits |
 | A3 | **Metaplex Core** for temples and offerings | proven in aTalisman-M (`mintToBuyer`, `updateV1` URI swap); the Attributes plugin links offerings to temples |
-| A4 | **The user pays and signs; the Worker co-signs** as the collection authority with a **fresh devnet-only key** | no reuse of any production key; no server-held user funds |
+| A4 | **Relics are minted by the `shrine` program** (a PDA is the Relics collection authority). Temples/Altars: the user pays and signs; the Worker co-signs with a **fresh devnet-only key** | no server key for the economy's mints; no reuse of any production key |
+| A9 | **Grace = one Token-2022 NonTransferable mint per god** | devotion, not a tradeable coin: no speculation, no securities question, no confusion with a token-god's real token |
 | A5 | **Parimutuel** prophecies, resolved permissionlessly from **Pyth** | the simplest correct market for a 6-day build; no AMM pricing risk |
 | A6 | **The forge worker pulls jobs** over an outbound connection | no inbound exposure of the home PC (our rule: no local cloudflared); blackouts degrade to a labelled gallery |
 | A7 | **Controlled generation:** users never send raw prompts | style consistency, safety, no real-person likeness |
@@ -62,7 +69,7 @@ flowchart LR
 
 ## 3. On-chain schema (v0, Seshat refines)
 
-**Core collections (devnet):**
+**Core collections (devnet):** Temples, Altars and Relics (§3b); Offerings below are the Workshop/decor items for a temple.
 - `godsarefun Temples`: one asset per god. Attributes: `kind` = `token|person`, `mint` (token-gods), `style`, `verified` (`true` only for Michaelism-endorsed gods). Metadata `animation_url` = `https://<host>/t/<asset>`.
 - `godsarefun Offerings`: Attributes `temple` (temple asset id), `slot` (`candle|talisman|incense|statue|furniture|cloth`), `rarity`, `creator`. Royalties plugin: 5% to the creator (Workshop items).
 
@@ -82,9 +89,54 @@ flowchart LR
 
 Tests: happy path; no winners; a void market; double claim; early resolve; a stale or out-of-window price; overflow on large pools.
 
+## 3b. The worship loop (Arhmagos, 2026-12-02): the worshipper's side
+
+```mermaid
+flowchart LR
+  P[Worshipper] -->|pray + bring an offering<br/>candle · incense · flowers| S[shrine program]
+  S -->|mints the god's Grace<br/>Token-2022, NonTransferable| P
+  S -->|the offering burns on the god's Temple<br/>public candles, prayer wall| T[God's Temple<br/>NFT-as-Tab /t/id]
+  P -->|redeem: burn Grace| S
+  S -->|CPI: mint a Relic<br/>talisman · artifact · blessing scroll| R[Relic NFT<br/>Core 'godsarefun Relics']
+  R --> A[Worshipper's Altar<br/>NFT-as-Tab /a/id]
+  A -->|share link + card + 'Pray with me' Blink| F[Friends]
+  F -->|visit, then pray to the same god| T
+```
+
+**Two NFT-as-Tabs:**
+- **The God's Temple** `/t/<asset>` is public. It shows the god, its power, the candles burning from recent prayers, the prayer wall, the **relic shop** (this god's items, priced in its Grace), the Oracle (prophecies) and, for token-gods, Divination.
+- **The Worshipper's Altar** `/a/<asset>` is personal. It is a Core asset in `godsarefun Altars`, minted free on the first prayer. It shows the owner's relics in slots they arrange, the gods they pray to, their Grace balances and their prayer streak.
+  - The layout is stored off-chain, keyed by the asset and signed by the owner's wallet.
+  - A share card (an OG image) and a **"Pray with me" Blink** (Solana Actions) bring friends in.
+
+**The god's tokens = Grace:**
+- One **Token-2022 mint per god**, with the **NonTransferable** + TokenMetadata extensions ("godsarefun Grace · <god>"), whose mint authority is the `shrine` PDA.
+- It is earned by praying with an offering and spent (burned) on that god's relics.
+- It is non-transferable by design: devotion, not a tradeable coin. That means no speculation, no securities question, and no confusion with a token-god's real token. The UI says so in plain words.
+
+**Program `shrine` (Anchor 1.1.x, Seshat; reviewed by Gemini Christina & Vitalik):**
+
+| Instruction | What it does | Key checks |
+|---|---|---|
+| `register_god(kind, mint?, meta_uri)` | creates the `God` PDA (`["god", temple_asset]`), its Grace mint (Token-2022 NonTransferable) and its treasury PDA | one God per temple asset; token-gods: the `mint` must be a real SPL mint |
+| `pray(god, offering_kind, lamports, prayer_hash)` | moves the offering (SOL on devnet) into the god's treasury and mints Grace to the worshipper = f(amount, streak, verified); records `last_prayer_ts` and the streak | minimum offering; a rate limit per worshipper per god (anti-farming); `prayer_hash` = sha256 of the text (the text lives off-chain, moderated) |
+| `list_relic(god, relic_id, grace_price, uri, max_supply)` | the keeper (or a curated Workshop creator) puts a relic into this god's shop | the keeper signs; price > 0; supply cap |
+| `redeem(god, relic_id)` | burns Grace, CPIs `mpl-core` CreateV2 into `godsarefun Relics` (Attributes `{god, relic_type, edition}`, royalties → creator) | the PDA is the collection authority; supply not exceeded; the Grace is of *this* god |
+| `withdraw(god)` | the keeper's share from the treasury | keeper only; the protocol share goes to the treasury PDA |
+
+**Offerings in the god's temple:** these are not NFTs. Each `pray` event is a burning candle, incense or flowers on the god's Temple for 7 days, read from the program's events/accounts. That is cheap, and a full temple is visible social proof.
+
+**Any-token offerings (Long Tail):** the price is quoted off-chain from Coingecko (fiat price, liquidity check). Settlement on-chain is in SOL/USDC. On devnet we show the Coingecko quote and settle in devnet SOL, honestly labelled.
+
+**Relic types (the god's merch):** `talisman`, `artifact`, `blessing_scroll` (a 2.5D card, printable later), `candle_set`, `statue`, `furniture`. These are designed by the keeper with the forge, or by Workshop creators.
+
 ## 4. God power (Stilgariel designs; v0 placeholder)
 
-`power = clamp(0..100, 40·momentum + 25·liquidity + 15·holders + 20·offerings)`, each term normalized 0..1 from Coingecko data (token-gods) or from offerings alone (person-gods without a patron token). Power drives candle brightness, aura radius, particle count and the sky.
+`power = clamp(0..100, 30·momentum + 20·liquidity + 10·holders + 25·prayers_7d + 15·relics_held)`. Each term is normalized 0..1:
+- **token-gods:** from Coingecko data plus the worship data;
+- **person-gods:** from worship data alone, plus their patron token if one is set.
+
+Power drives candle brightness, aura radius, particle count and the sky. The worship terms need anti-farming caps (Stilgariel).
 
 ## 5. Coingecko usage (verify the exact paths with the Coingecko Docs MCP)
 

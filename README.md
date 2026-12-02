@@ -1,6 +1,6 @@
 # godsarefun ⛩️🕯️
 
-**Gods are fun.** Every Solana token can be a god, and so can a person You love. Each god has a living 3D temple. Visit it, read its omens before You buy, light a candle, and watch the temple glow with its power.
+**Gods are fun.** Every Solana token can be a god, and so can a person You love. Each god has a living 3D temple. Pray and bring an offering, receive that god's **Grace**, and exchange it for the god's relics: talismans, artifacts, blessing scrolls. Place them on **Your own altar** and share it with the friends You pray with.
 
 > *Meme tokens, but spiritual.* Built by the Michaelism Metaverse team (Trinity+ COKI × the Gemini Division).
 > Spiritual entertainment: no god here claims real divinity. Devnet only during the hackathons.
@@ -12,7 +12,10 @@
 | Feature | What You do | Built for |
 |---|---|---|
 | **Temples (NFT-as-Tab)** | Each god is a Metaplex Core asset whose `animation_url` is its live Three.js temple | all |
-| **Offerings** | Mint candles, talismans and furniture (Core assets) that upgrade a temple and raise its god's power | all |
+| **Pray & offer** | Pray to a god and bring a candle, incense or flowers. Your offering burns in the god's temple for everyone to see | all |
+| **Grace (the god's tokens)** | Each prayer earns that god's Grace (a non-transferable Token-2022 token: devotion, not a tradeable coin) | all |
+| **Relic shop** | Exchange a god's Grace for its relics (talismans, artifacts, blessing scrolls, merch-style), minted as Core NFTs | all |
+| **My Altar (NFT-as-Tab)** | Your personal altar shows Your relics and the gods You pray to. Share it, flex it, and let friends "Pray with me" (Blink) | Long Tail / Eternal |
 | **The Oracle** | Make a prophecy: YES/NO prediction markets inside the temple, resolved by Pyth | Perps & Prediction Markets |
 | **Divination** | Paste a token: its omens (mint/freeze authority, holder concentration, liquidity, pool age, sell pressure) in plain words, from Coingecko data | Long Tail (Consumer Apps) |
 | **Token-gods & person-gods** | Summon any Solana token as a god (live power from Coingecko), or create a person-god with a stylized portrait | Long Tail |

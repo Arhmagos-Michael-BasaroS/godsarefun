@@ -6,7 +6,7 @@
 <title>godsarefun — temple sketch (Thoth, 2026-12-02)</title>
 <style>
   html,body{margin:0;height:100%;background:#07060c;color:#f3e9d2;font:14px/1.4 system-ui,sans-serif;overflow:hidden}
-  #ui{position:fixed;left:16px;top:16px;width:290px;padding:14px 16px;border-radius:14px;
+  #ui{position:fixed;left:16px;top:16px;width:300px;max-height:calc(100vh - 32px);overflow:auto;padding:14px 16px;border-radius:14px;
       background:rgba(18,14,28,.78);backdrop-filter:blur(6px);border:1px solid rgba(255,200,120,.18)}
   #ui h1{font-size:18px;margin:0 0 4px;letter-spacing:.5px}
   #ui .sub{opacity:.7;font-size:12px;margin-bottom:10px}
@@ -18,6 +18,17 @@
   #stats{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);font-size:12px}
   #stats b{color:#ffcf8a}
   .mock{opacity:.55;font-size:11px;margin-top:6px}
+  .sec{margin-top:10px;opacity:.85;font-weight:600;font-size:12px;letter-spacing:.6px;text-transform:uppercase}
+  #prayer{width:100%;box-sizing:border-box;margin-top:6px;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,200,120,.3);background:rgba(0,0,0,.3);color:inherit}
+  .shop button{display:block;width:100%;margin:4px 0;padding:6px 8px;text-align:left;border-radius:8px;border:1px solid rgba(255,200,120,.3);background:transparent;color:inherit;cursor:pointer}
+  .shop button:disabled{opacity:.4;cursor:not-allowed}
+  .shop button.own{background:rgba(120,200,140,.15)}
+  #wall{position:fixed;right:16px;top:16px;width:250px;padding:12px 14px;border-radius:14px;background:rgba(18,14,28,.7);
+        border:1px solid rgba(255,200,120,.15);font-size:12px}
+  #wall h2{font-size:13px;margin:0 0 6px;letter-spacing:.6px}
+  #wall .p{margin:5px 0;opacity:.9}
+  #toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);padding:8px 14px;border-radius:10px;background:rgba(255,180,90,.2);
+         border:1px solid rgba(255,200,120,.4);opacity:0;transition:opacity .4s}
   #godname{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);font-size:22px;letter-spacing:2px;
            text-shadow:0 0 18px rgba(255,190,110,.7)}
 </style>
@@ -26,18 +37,34 @@
 <body>
 <div id="ui">
   <h1>⛩️ Temple sketch</h1>
-  <div class="sub">Architect's seed for the r3f temple (C1). Mock data, no chain.</div>
+  <div class="sub">Architect's seed for the r3f scenes (C1, C5). Mock data, no chain. The loop: pray + offer → Grace → relics → My Altar → share.</div>
   <div class="row"><button id="tToken" class="on">Token-god</button><button id="tPerson">Person-god</button></div>
-  <label>God power <span id="pv">55</span></label>
-  <input id="power" type="range" min="0" max="100" value="55">
-  <div style="margin-top:8px;opacity:.8">Offerings (simulated mints)</div>
-  <label><input type="checkbox" id="oCandle" checked> 🕯️ Candles ×3</label>
-  <label><input type="checkbox" id="oTalisman" checked> 🧿 Talisman</label>
-  <label><input type="checkbox" id="oFurniture"> 🏮 Lanterns (furniture)</label>
+  <div class="row"><button id="vTemple" class="on">⛩️ God's Temple</button><button id="vAltar">🏮 My Altar</button></div>
+  <div id="templeUI">
+    <label>God power <span id="pv">55</span></label>
+    <input id="power" type="range" min="0" max="100" value="55">
+    <div class="sec">Worship</div>
+    <input id="prayer" maxlength="80" placeholder="Your prayer (public on the wall)…">
+    <div class="row"><button id="pray">🙏 Pray + offer a candle</button></div>
+    <div>Grace of this god: <b id="grace">0</b> <span class="mock">(non-transferable)</span></div>
+    <div class="sec">Relic shop: spend this god's Grace</div>
+    <div class="shop" id="shop"></div>
+    <div class="sec">Temple upgrades (the keeper's)</div>
+    <label><input type="checkbox" id="oCandle" checked> 🕯️ Altar candles ×3</label>
+    <label><input type="checkbox" id="oTalisman" checked> 🧿 Temple talisman</label>
+    <label><input type="checkbox" id="oFurniture"> 🏮 Lanterns (furniture)</label>
+  </div>
+  <div id="altarUI" hidden>
+    <div>My relics: <b id="relicCount">0</b> · Gods I pray to: <b id="godsCount">0</b></div>
+    <div class="mock">Your altar is Your NFT-as-Tab (/a/&lt;id&gt;). Redeem relics in a God's Temple to fill it.</div>
+    <div class="row"><button id="share">🔗 Share my altar</button></div>
+  </div>
   <div id="stats"></div>
   <div class="mock">Stats are placeholders for Coingecko data (Data by Coingecko API in the real app).</div>
 </div>
 <div id="godname"></div>
+<div id="wall"><h2>🕯️ Prayer wall</h2><div id="wallList"></div></div>
+<div id="toast"></div>
 <script type="module">
 import * as THREE from 'three';
 
@@ -158,6 +185,48 @@ pGeo.setAttribute('position', new THREE.BufferAttribute(pPos,3));
 const embers = new THREE.Points(pGeo, new THREE.PointsMaterial({color:0xffb060, size:.035, transparent:true, opacity:.9, blending:THREE.AdditiveBlending, depthWrite:false}));
 scene.add(embers);
 
+// ---------- worshippers' vigil: every prayer lights a candle before the altar ----------
+const vigil = new THREE.Group(); scene.add(vigil); const vigilFlames = [];
+function lightVigilCandle(){
+  if (vigil.children.length >= 3*30) { vigil.remove(vigil.children[0], vigil.children[1], vigil.children[2]); vigilFlames.shift(); }
+  const k = vigilFlames.length, x = -1.7 + (k % 10)*0.38 + (Math.random()-.5)*.08, z = 0.95 + Math.floor(k/10)*0.32;
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.035,.04,.16,12), new THREE.MeshStandardMaterial({color:0xf6ecd6, roughness:.6}));
+  body.position.set(x,.08,z);
+  const flame = new THREE.Sprite(new THREE.SpriteMaterial({map:flameTex, blending:THREE.AdditiveBlending, depthWrite:false}));
+  flame.scale.set(.07,.14,1); flame.position.set(x,.21,z);
+  const L = new THREE.PointLight(0xffa050, .5, 1.6, 2); L.position.copy(flame.position);
+  vigil.add(body, flame, L); vigilFlames.push({flame, L, seed:Math.random()*10});
+}
+
+// ---------- My Altar: the worshipper's own NFT-as-Tab ----------
+const myAltar = new THREE.Group(); scene.add(myAltar); myAltar.visible = false;
+const wood = new THREE.MeshStandardMaterial({color:0x4a2f22, roughness:.6});
+const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.9,.08,.7), wood); shelf.position.y=.7;
+const legs = [-.85,.85].map(x=>{ const l=new THREE.Mesh(new THREE.BoxGeometry(.08,.7,.6), wood); l.position.set(x,.35,0); return l; });
+const runner = new THREE.Mesh(new THREE.PlaneGeometry(1.7,.5), new THREE.MeshStandardMaterial({color:0x2a4d7a}));
+runner.rotation.x=-Math.PI/2; runner.position.y=.745;
+myAltar.add(shelf, ...legs, runner);
+const myLight = new THREE.PointLight(0xffd7a0, 4, 5, 1.6); myLight.position.set(0,1.7,1.2); myAltar.add(myLight);
+[-.82,.82].forEach(x=>{                                    // the worshipper's own two candles
+  const b=new THREE.Mesh(new THREE.CylinderGeometry(.04,.045,.2,14), new THREE.MeshStandardMaterial({color:0xf6ecd6})); b.position.set(x,.84,.15);
+  const f=new THREE.Sprite(new THREE.SpriteMaterial({map:flameTex, blending:THREE.AdditiveBlending, depthWrite:false})); f.scale.set(.08,.16,1); f.position.set(x,1.0,.15);
+  const L=new THREE.PointLight(0xffa050,1.2,2.5,2); L.position.copy(f.position); myAltar.add(b,f,L);
+});
+const scrollTex = canvasTex(256,384,(g,w,h)=>{
+  g.fillStyle='#f1e2b8'; g.fillRect(16,0,w-32,h); g.fillStyle='#6b3a1f'; g.fillRect(0,0,w,18); g.fillRect(0,h-18,w,18);
+  g.fillStyle='#5a2a14'; g.font='italic 26px serif'; g.textAlign='center';
+  ['Blessing','of the God','—','May your','path glow'].forEach((t,i)=>g.fillText(t,w/2,80+i*48));
+  g.fillStyle='#a3172a'; g.beginPath(); g.arc(w/2,h-60,22,0,7); g.fill();
+});
+const RELIC_MESH = {
+  talisman: (()=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(.26,.52), new THREE.MeshStandardMaterial({map:talismanTex, side:THREE.DoubleSide})); m.position.set(-.6,1.0,0); return m; })(),
+  orb: (()=>{ const g=new THREE.Group(); const o=new THREE.Mesh(new THREE.SphereGeometry(.13,32,16), new THREE.MeshStandardMaterial({color:0xb48cff, emissive:0x6a3cff, emissiveIntensity:1.1, roughness:.2}));
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(.08,.11,.08,20), new THREE.MeshStandardMaterial({color:0xc9a24a, metalness:.8, roughness:.3}));
+    base.position.y=-.15; const L=new THREE.PointLight(0x9a6bff,1,1.5,2); g.add(o,base,L); g.position.set(0,.93,0); return g; })(),
+  scroll: (()=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(.3,.45), new THREE.MeshStandardMaterial({map:scrollTex, side:THREE.DoubleSide})); m.position.set(.6,.98,0); m.rotation.y=-.2; return m; })(),
+};
+Object.values(RELIC_MESH).forEach(m=>{ m.visible=false; myAltar.add(m); });
+
 scene.add(new THREE.AmbientLight(0x6b5a8a, .35));
 const moon = new THREE.DirectionalLight(0x9aa8ff, .35); moon.position.set(-3,6,4); scene.add(moon);
 
@@ -166,8 +235,31 @@ const GODS = {
   token: {name:'◈ $BONK — Dog of the Long Tail', stats:'Price 24h <b>+6.2%</b> · Liquidity <b>$4.1M</b> · Holders <b>912K</b><br>Omens: mint authority <b>revoked</b> · top-10 hold <b>31%</b>'},
   person:{name:'✶ Archangel Michael — Verified', stats:'Believers <b>1,108</b> · Offerings <b>342</b><br>Patron token: <b>MICH</b> (optional link)'}
 };
-let kind='token', power=55;
+let kind='token', power=55, view='temple';
+const grace = {token:0, person:0}, prayedTo = new Set(), owned = new Set();
+const RELICS = [
+  {id:'scroll',   label:'📜 Blessing scroll',   price:20},
+  {id:'talisman', label:'🧿 Talisman',          price:30},
+  {id:'orb',      label:'🔮 Artifact: oracle orb', price:60},
+];
 const $ = id=>document.getElementById(id);
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.style.opacity=1; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.opacity=0,2600); }
+function renderShop(){
+  $('grace').textContent = grace[kind];
+  $('shop').replaceChildren(...RELICS.map(r=>{
+    const b=document.createElement('button'); const key=kind+':'+r.id;
+    b.textContent = owned.has(key) ? `${r.label} — on My Altar ✓` : `${r.label} — ${r.price} Grace`;
+    b.disabled = owned.has(key) || grace[kind] < r.price; if(owned.has(key)) b.className='own';
+    b.onclick=()=>{ grace[kind]-=r.price; owned.add(key); renderShop(); toast(`Relic redeemed: ${r.label}. It now stands on Your altar.`); };
+    return b; }));
+}
+function addToWall(text){
+  const d=document.createElement('div'); d.className='p';
+  d.textContent = `🙏 ${text || 'a silent prayer'} — You → ${GODS[kind].name.split(' — ')[0]}`;   // textContent: no HTML injection
+  $('wallList').prepend(d); while($('wallList').children.length>6) $('wallList').lastChild.remove();
+}
+const SEED_PRAYERS = ['for my family, safe through the winter','let the long tail be kind','guide my first trade','thank you for the light'];
+SEED_PRAYERS.forEach(t=>{ const d=document.createElement('div'); d.className='p'; d.textContent=`🙏 ${t} — a worshipper`; $('wallList').append(d); });
 function setKind(k){
   kind=k; $('tToken').classList.toggle('on',k==='token'); $('tPerson').classList.toggle('on',k==='person');
   const t=godCardTextures(k); godBack.material.map=t.back; godFront.material.map=t.front;
@@ -175,30 +267,62 @@ function setKind(k){
   aura.material.color.set(k==='token'?0xffc070:0x9ad1ff);
   $('godname').textContent=GODS[k].name; renderStats();
 }
-function renderStats(){ $('stats').innerHTML = `${GODS[kind].stats}<br>God power <b>${power}</b>/100`; }
-$('tToken').onclick=()=>setKind('token'); $('tPerson').onclick=()=>setKind('person');
+function renderStats(){ $('stats').innerHTML = `${GODS[kind].stats}<br>God power <b>${power}</b>/100 · Prayers lit here <b>${vigilFlames.length}</b>`; }
+function setView(v){
+  view=v; $('vTemple').classList.toggle('on',v==='temple'); $('vAltar').classList.toggle('on',v==='altar');
+  $('templeUI').hidden = v!=='temple'; $('altarUI').hidden = v!=='altar'; $('wall').style.display = v==='temple'?'':'none';
+  const t = v==='temple';
+  [altarBase, altarTop, cloth, godGroup, aura, vigil].forEach(o=>o.visible=t);
+  candles.visible = t && $('oCandle').checked; talisman.visible = t && $('oTalisman').checked; lanterns.visible = t && $('oFurniture').checked;
+  myAltar.visible = !t;
+  let n=0; for(const id in RELIC_MESH){ const has=[...owned].some(k=>k.endsWith(':'+id)); RELIC_MESH[id].visible = !t && has; if(has) n++; }
+  $('relicCount').textContent=n; $('godsCount').textContent=prayedTo.size;
+  $('godname').textContent = t ? GODS[kind].name : `🏮 My Altar · I pray to ${prayedTo.size ? [...prayedTo].map(k=>GODS[k].name.split(' — ')[0]).join(', ') : 'no god yet'}`;
+}
+$('tToken').onclick=()=>{ setKind('token'); renderShop(); setView(view); };
+$('tPerson').onclick=()=>{ setKind('person'); renderShop(); setView(view); };
+$('vTemple').onclick=()=>setView('temple'); $('vAltar').onclick=()=>setView('altar');
+$('pray').onclick=()=>{
+  const text=$('prayer').value.trim(); $('prayer').value='';
+  lightVigilCandle(); addToWall(text); prayedTo.add(kind);
+  grace[kind]+=10; power=Math.min(100,power+3); $('power').value=power; $('pv').textContent=power;
+  renderShop(); renderStats(); toast(`Your candle burns in the temple. +10 Grace of ${GODS[kind].name.split(' — ')[0]}.`);
+};
+$('share').onclick=()=>toast('Link ready: godsare.fun/a/demo · friends see Your relics and can "Pray with me" (Blink).');
 $('power').oninput=e=>{ power=+e.target.value; $('pv').textContent=power; renderStats(); };
 $('oCandle').onchange=e=>candles.visible=e.target.checked;
 $('oTalisman').onchange=e=>talisman.visible=e.target.checked;
 $('oFurniture').onchange=e=>lanterns.visible=e.target.checked;
-lanterns.visible=false; setKind('token');
+lanterns.visible=false; setKind('token'); renderShop();
 
 const mouse = new THREE.Vector2();
 addEventListener('pointermove', e=>{ mouse.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight*2-1)); });
 addEventListener('resize', ()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); });
 
+// demo hashes for screenshots / video takes: #demo-temple, #demo-altar
+if (location.hash.startsWith('#demo')) {
+  ['for my family, safe through the winter','let the long tail be kind','guide my first trade','thank you for the light','one more candle for courage']
+    .forEach(t=>{ $('prayer').value=t; $('pray').click(); });
+  if (location.hash==='#demo-altar') { $('pray').click(); $('pray').click();
+    [...$('shop').querySelectorAll('button')].slice(0,2).forEach(b=>b.click()); $('vAltar').click(); }
+}
+
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(()=>{
   const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime, p = power/100;
   // parallax: camera sways with the pointer, layers shift by their factor
+  const tz = view==='temple' ? 5.2 : 3.2, ty = view==='temple' ? 1.6 : 1.25, ly = view==='temple' ? 1.1 : .9;
   camera.position.x += (mouse.x*.6 - camera.position.x)*.05;
-  camera.position.y += (1.6 + mouse.y*.25 - camera.position.y)*.05;
-  camera.lookAt(lookAt);
+  camera.position.y += (ty + mouse.y*.25 - camera.position.y)*.05;
+  camera.position.z += (tz - camera.position.z)*.05;
+  lookAt.y += (ly - lookAt.y)*.05; camera.lookAt(lookAt);
   layers.forEach(l=>{ l.m.position.x = l.base.x - mouse.x*l.factor; l.m.position.y = l.base.y - mouse.y*l.factor*.4; });
   godFront.position.x = mouse.x*.05; godBack.position.x = -mouse.x*.05;           // 2.5D card depth
   // power drives candles, aura, sky, embers
   candleLights.forEach(c=>{ const f = .75 + .25*Math.sin(t*12+c.seed) * Math.sin(t*7.3+c.seed*2);
     c.L.intensity = (0.4 + 2.6*p) * f; c.flame.scale.set(.1+.05*p, (.18+.14*p)*f, 1); });
+  vigilFlames.forEach(c=>{ const f=.7+.3*Math.sin(t*11+c.seed); c.flame.scale.set(.06,.13*f,1); c.L.intensity=.35+.3*f; });
+  RELIC_MESH.orb.rotation.y = t*.6; RELIC_MESH.talisman.rotation.y = Math.sin(t*.9)*.2;
   aura.scale.setScalar(.7 + .9*p + .03*Math.sin(t*2)); aura.material.opacity = .15 + .55*p; aura.rotation.z = t*.1;
   godBack.material.opacity = .4 + .6*p;
   sky.material.color.setHSL(.75 - .1*p, .4, .55 + .45*p);
