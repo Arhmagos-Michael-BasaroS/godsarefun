@@ -19,8 +19,8 @@ Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Tim
 | S1 | App scaffold: Vite + React + TS + r3f/drei + wallet adapter | Seshat | Gemini G3 | 3 Dec | ⏳ |
 | S2 | Anchor `oracle` v0 + tests (all edge cases in ARCHITECTURE §3) | Seshat | Gemini G3 | 4 Dec | ⏳ |
 | S3 | Core collections on devnet (fresh key) + mint-offering path (user signs, Worker co-signs) | Seshat | Gemini G3 | 4 Dec | ⏳ |
-| S9 | Anchor `shrine` v0: `register_god`, `pray` → Grace (Token-2022 NonTransferable), anti-farming rate limit + tests | Seshat | Gemini G3 (Christina & Vitalik) | 5 Dec | ⏳ |
-| S10 | `shrine` v1: `list_relic`, `redeem` (burn Grace → CPI mint Relic into Core), `withdraw` + tests | Seshat | Gemini G3 | 9 Dec | ⏳ |
+| S9 | Anchor `shrine` v0: `register_god`, `pray` → transferable Grace at a fixed rate, rate limit + tests | Seshat | Gemini G3 (Christina & Vitalik) | 5 Dec | ⏳ |
+| S10 | `shrine` v1: **bonding curve** (`pray` = buy with `min_out`, `sell`), fee split, `list_relic`, `redeem` (burn Grace or SOL → CPI mint Relic into Core), `withdraw` + tests | Seshat | Gemini G3 | 9 Dec | ⏳ |
 | S11 | Worshipper flow in the app: pray + offer (candles burn on the temple), Grace balance, relic shop | Seshat + Cuserob | Gemini G3 | 10 Dec | ⏳ |
 | S12 | **My Altar** NFT-as-Tab `/a/<id>`: free altar mint on the first prayer, relics in slots (owner-signed layout), gods followed, streak | Seshat + Cuserob | Gemini G3 | 12 Dec | ⏳ |
 | G5 | Share card (OG image of the altar) + **"Pray with me" Blink** (Solana Actions) | Gemini Division (Lupercal & Manus) | Seshat | 12 Dec | ⏳ |
@@ -47,4 +47,5 @@ Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Tim
 
 ## Log
 - 2026-12-02 · Thoth: board created.
+- 2026-12-02 · Thoth: **v0.3, everything transferable** (Arhmagos: "let the market live"): Grace = a transferable token per god on a bonding curve; every prayer is a buy; Relics are all tradeable.
 - 2026-12-02 · Thoth: **the worship loop added** at Arhmagos's word (pray + offer → Grace → relics → My Altar → share). New: S9–S12, C5, G5; G1 now includes one prayer minting Grace.

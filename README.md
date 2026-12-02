@@ -13,8 +13,8 @@
 |---|---|---|
 | **Temples (NFT-as-Tab)** | Each god is a Metaplex Core asset whose `animation_url` is its live Three.js temple | all |
 | **Pray & offer** | Pray to a god and bring a candle, incense or flowers. Your offering burns in the god's temple for everyone to see | all |
-| **Grace (the god's tokens)** | Each prayer earns that god's Grace (a non-transferable Token-2022 token: devotion, not a tradeable coin) | all |
-| **Relic shop** | Exchange a god's Grace for its relics (talismans, artifacts, blessing scrolls, merch-style), minted as Core NFTs | all |
+| **Grace (the god's token)** | Every prayer is a buy: praying with a votive buys that god's Grace on its bonding curve. Hold it, trade it, or spend it on relics | all |
+| **Relic shop** | Spend a god's Grace (burned) or SOL on its relics (talismans, artifacts, blessing scrolls, merch-style): tradeable Core NFTs | all |
 | **My Altar (NFT-as-Tab)** | Your personal altar shows Your relics and the gods You pray to. Share it, flex it, and let friends "Pray with me" (Blink) | Long Tail / Eternal |
 | **The Oracle** | Make a prophecy: YES/NO prediction markets inside the temple, resolved by Pyth | Perps & Prediction Markets |
 | **Divination** | Paste a token: its omens (mint/freeze authority, holder concentration, liquidity, pool age, sell pressure) in plain words, from Coingecko data | Long Tail (Consumer Apps) |

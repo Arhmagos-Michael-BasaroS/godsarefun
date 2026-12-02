@@ -27,7 +27,7 @@ flowchart LR
   subgraph Solana["Solana devnet"]
     OR[Anchor program `oracle`<br/>parimutuel prophecies]
     SH[Anchor program `shrine`<br/>pray → Grace · redeem → Relic]
-    GR[Grace mints per god<br/>Token-2022 NonTransferable]
+    GR[Grace per god<br/>transferable SPL on a bonding curve]
     PY[Pyth price updates]
     CO[Metaplex Core<br/>Temples · Altars · Relics · Offerings]
   end
@@ -61,7 +61,7 @@ flowchart LR
 | A2 | **Coingecko key only in the Worker** (`/api/cg/*`), cached in KV | a leaked key disqualifies a Long Tail entry; caching respects the rate limits |
 | A3 | **Metaplex Core** for temples and offerings | proven in aTalisman-M (`mintToBuyer`, `updateV1` URI swap); the Attributes plugin links offerings to temples |
 | A4 | **Relics are minted by the `shrine` program** (a PDA is the Relics collection authority). Temples/Altars: the user pays and signs; the Worker co-signs with a **fresh devnet-only key** | no server key for the economy's mints; no reuse of any production key |
-| A9 | **Grace = one Token-2022 NonTransferable mint per god** | devotion, not a tradeable coin: no speculation, no securities question, no confusion with a token-god's real token |
+| A9 | **Grace = one transferable SPL mint per god, sold on a bonding curve; every prayer is a buy** (Arhmagos, 2026-12-02: "let the market live") | the worship loop and the launchpad become one mechanic; the god's power is its market. Guardrails: no item yield in the MVP, VRF + legal sign-off for gacha, anti-rug launch rules |
 | A5 | **Parimutuel** prophecies, resolved permissionlessly from **Pyth** | the simplest correct market for a 6-day build; no AMM pricing risk |
 | A6 | **The forge worker pulls jobs** over an outbound connection | no inbound exposure of the home PC (our rule: no local cloudflared); blackouts degrade to a labelled gallery |
 | A7 | **Controlled generation:** users never send raw prompts | style consistency, safety, no real-person likeness |
@@ -94,7 +94,7 @@ Tests: happy path; no winners; a void market; double claim; early resolve; a sta
 ```mermaid
 flowchart LR
   P[Worshipper] -->|pray + bring an offering<br/>candle · incense · flowers| S[shrine program]
-  S -->|mints the god's Grace<br/>Token-2022, NonTransferable| P
+  S -->|the prayer buys the god's Grace<br/>on its bonding curve| P
   S -->|the offering burns on the god's Temple<br/>public candles, prayer wall| T[God's Temple<br/>NFT-as-Tab /t/id]
   P -->|redeem: burn Grace| S
   S -->|CPI: mint a Relic<br/>talisman · artifact · blessing scroll| R[Relic NFT<br/>Core 'godsarefun Relics']
@@ -109,19 +109,22 @@ flowchart LR
   - The layout is stored off-chain, keyed by the asset and signed by the owner's wallet.
   - A share card (an OG image) and a **"Pray with me" Blink** (Solana Actions) bring friends in.
 
-**The god's tokens = Grace:**
-- One **Token-2022 mint per god**, with the **NonTransferable** + TokenMetadata extensions ("godsarefun Grace · <god>"), whose mint authority is the `shrine` PDA.
-- It is earned by praying with an offering and spent (burned) on that god's relics.
-- It is non-transferable by design: devotion, not a tradeable coin. That means no speculation, no securities question, and no confusion with a token-god's real token. The UI says so in plain words.
+**The god's token = Grace** (v0.3, everything transferable):
+- One **transferable SPL mint per god** (with metadata "godsarefun Grace · <god>"); the mint authority is the `shrine` PDA.
+- **Every prayer is a buy:** the votive's SOL buys Grace on the god's **bonding curve** (v1; v0 for Perps uses a fixed rate). `sell` returns SOL from the curve's reserve. A fee on every trade is split between the platform and the god's keeper, on-chain and visible.
+- Grace is spent (burned) on that god's Relics, held, or traded. At a threshold the curve **graduates** to an AMM (phase C).
+- The UI says it plainly for token-gods: Grace is the temple's coin, not the token-god's real token.
+- **Guardrails:** no item yield in the MVP; Reliquaries (gacha) need VRF + a legal sign-off before mainnet; anti-rug rules (no keeper pre-mint, curve-only launch).
 
 **Program `shrine` (Anchor 1.1.x, Seshat; reviewed by Gemini Christina & Vitalik):**
 
 | Instruction | What it does | Key checks |
 |---|---|---|
-| `register_god(kind, mint?, meta_uri)` | creates the `God` PDA (`["god", temple_asset]`), its Grace mint (Token-2022 NonTransferable) and its treasury PDA | one God per temple asset; token-gods: the `mint` must be a real SPL mint |
-| `pray(god, offering_kind, lamports, prayer_hash)` | moves the offering (SOL on devnet) into the god's treasury and mints Grace to the worshipper = f(amount, streak, verified); records `last_prayer_ts` and the streak | minimum offering; a rate limit per worshipper per god (anti-farming); `prayer_hash` = sha256 of the text (the text lives off-chain, moderated) |
+| `register_god(kind, mint?, meta_uri)` | creates the `God` PDA (`["god", temple_asset]`), its transferable Grace mint, its curve reserve and its treasury PDA | one God per temple asset; token-gods: the `mint` must be a real SPL mint |
+| `pray(god, offering_kind, lamports, prayer_hash, min_out)` | **buys** Grace with the offering: v0 at a fixed rate, v1 on the bonding curve with slippage protection `min_out`; the fee goes to platform + keeper; records `last_prayer_ts` and the streak | minimum offering; a rate limit per worshipper per god (anti-farming); `prayer_hash` = sha256 of the text (the text lives off-chain, moderated) |
+| `sell(god, amount, min_out)` (v1) | sells Grace back to the curve for SOL from its reserve | curve invariant; slippage; the fee |
 | `list_relic(god, relic_id, grace_price, uri, max_supply)` | the keeper (or a curated Workshop creator) puts a relic into this god's shop | the keeper signs; price > 0; supply cap |
-| `redeem(god, relic_id)` | burns Grace, CPIs `mpl-core` CreateV2 into `godsarefun Relics` (Attributes `{god, relic_type, edition}`, royalties → creator) | the PDA is the collection authority; supply not exceeded; the Grace is of *this* god |
+| `redeem(god, relic_id, pay_with)` | burns the god's Grace (or takes SOL), CPIs `mpl-core` CreateV2 into `godsarefun Relics` (Attributes `{god, relic_type, edition}`, royalties → creator) | the PDA is the collection authority; supply not exceeded; the Grace is of *this* god |
 | `withdraw(god)` | the keeper's share from the treasury | keeper only; the protocol share goes to the treasury PDA |
 
 **Offerings in the god's temple:** these are not NFTs. Each `pray` event is a burning candle, incense or flowers on the god's Temple for 7 days, read from the program's events/accounts. That is cheap, and a full temple is visible social proof.
