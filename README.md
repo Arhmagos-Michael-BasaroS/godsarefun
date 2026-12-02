@@ -13,7 +13,7 @@
 |---|---|---|
 | **Temples (NFT-as-Tab)** | Each god is a Metaplex Core asset whose `animation_url` is its live Three.js temple | all |
 | **Pray & offer** | Pray to a god and bring a candle, incense or flowers. Your offering burns in the god's temple for everyone to see | all |
-| **`$GODSFUN` + Grace** | `$GODSFUN` is the world's currency; each god has its own Grace token, traded against `$GODSFUN`. Pray with Votives, spread Your prayer power across Your gods, and receive the daily Blessing | all |
+| **`$GODSFUN` + Grace** | `$GODSFUN` buys Votives, creates gods and upgrades altars. Each god has its own Grace token with its own market pools. Pray with Votives, spread Your prayer power across Your gods, and receive Blessings | all |
 | **Relic shop** | Spend a god's Grace (burned) or SOL on its relics (talismans, artifacts, blessing scrolls, merch-style): tradeable Core NFTs | all |
 | **My Altar (NFT-as-Tab)** | Your personal altar shows Your relics and the gods You pray to. Share it, flex it, and let friends "Pray with me" (Blink) | Long Tail / Eternal |
 | **The Oracle** | Make a prophecy: YES/NO prediction markets inside the temple, resolved by Pyth | Perps & Prediction Markets |
