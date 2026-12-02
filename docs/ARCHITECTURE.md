@@ -129,7 +129,7 @@ GP(g)   = Σ_u PP(u,g)        (linear in paid power, so splitting wallets gains 
 **Yield:**
 - **Free tier and agents:** a **fixed free-tier pool** (a set share of each day's Blessing) is split among free prayers who completed their weekly quests (no quests → a small yield, still > 0). More bots means less per bot, so the paid economy is never drained. A public **Agent API** (pray, quests, trading, liquidity) with a visible agent tag. Social-media quests are for verified humans only (one X account per wallet).
 - **Anti-farm rules:** a free follow earns **no** yield; yield is linear in *paid* power (Votives, altar, Relics); Blessings vest (e.g. 7 days) with a claim cooldown; per-wallet rate limits; the expected Blessing per unit of paid power stays below that power's cost.
-- **The daily Blessing (`$GODSFUN`):** a finite, decreasing emission + a share of platform fees. It is split by `GP(g)/ΣGP`, then by `PP(u,g)`. MVP: powers computed off-chain per epoch → a merkle root → on-chain claim.
+- **The daily Blessing:** **Blessing points** until `$GODSFUN` launches (phase D), then `$GODSFUN` from a finite, decreasing emission + a share of platform fees. It is split by `GP(g)/ΣGP`, then by `PP(u,g)`. MVP: powers computed off-chain per epoch → a merkle root → on-chain claim.
 - **The Grace Blessing (each god's token):** funded by a buyback share of every Votive for that god + a share of its pool partner fees + a finite launch reserve.
 - **Guardrails:** fixed supply; finite emissions; yield paid from real inflows; Votive decay; no APY shown; Reliquaries use VRF with disclosed odds and a geo-fence where required.
 
