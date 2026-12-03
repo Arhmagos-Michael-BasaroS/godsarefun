@@ -34,6 +34,7 @@ Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Tim
 | C5 | Relic designs: talisman, artifact and blessing scroll per god style (2.5D cards + 1 GLB each); the My Altar scene | Cuserob | Thoth | 11 Dec | ⏳ |
 | S18 | Curation tiers: free market (unverified, royalties, validator + AI moderation, report → takedown) · Blessed (curators + votes, seasonal drops) · the verified owner's canon (phase C) | Seshat + Cuserob | Gemini G3 | Eternal | ⏳ |
 | S19 | **Effort Grace:** the Prayer Reserve + the daily-prayer claim (MUST for Long Tail); the quest board + difficulty adjustment (Eternal) | Seshat | Gemini G3 | 12 Dec | ⏳ |
+| S24 | Shrines: subject credit in Astral + claim; the optional charity link; public/unlisted/private; Haron memorial offerings with a grief-safe UX + family consent (phase C) | Seshat + Cuserob | Gemini G3 | Eternal | ⏳ |
 | S20 | Agent API (pray, quests, trade, liquidity) with the agent tag (phase C) | Seshat + Gemini | Gemini G3 | Eternal | ⏳ |
 | S21 | World faiths locked (a neutral slot, no depictions) + the Arena leaderboard by temple power only (phase B) | Seshat + Cuserob | Gemini G3 | Eternal | ⏳ |
 | S23 | People-gods as kami: default title Kami + the owner's title chooser (authorized UI) (phase B) | Seshat + Cuserob | Gemini G3 | 13 Dec | ⏳ |
@@ -60,6 +61,7 @@ Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Tim
 
 ## Log
 - 2026-12-02 · Thoth: board created.
+- 2026-12-03 · Thoth: **🧊 v1.8**: "Shrine" adopted; the subject's credit = Astral (no money escrow) + an optional charity link; no raw token sends; Haron memorials + private Shrines (S24, phase C). MUST unchanged.
 - 2026-12-03 · Thoth: **🧊 v1.7**: the **Shrine** (a third space: give so it shines; the Giver line on the Altar; the subject's share held → charity after 12 months); tokens = mascot-gods + Shrines (Path C); Grace supply infinite with dynamic Effort issuance (e × the god's daily volume); the f2p ≈ $450/month content target. MUST: token Shrines (swapped for the token-god temple).
 - 2026-12-03 · Thoth: **🧊 v1.6**: Effort Grace (free prayer generates Grace from each god's Prayer Reserve; halving + difficulty + caps); token-gods defined (Coingecko weather + Divination); the daily prayer → Effort Grace in G1; the tithe-Blessing claim → later.
 - 2026-12-03 · Thoth: **🧊 v1.5**: the live 30-day measure adopted; Astral final; the free tier + quest board; **the Perps skipped, the Oracle deferred**; Long Tail must/should/later; new gates G1 Thu 10 Dec, G2 Sun 13 Dec.
