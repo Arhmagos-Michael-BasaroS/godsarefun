@@ -5,7 +5,7 @@ Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Tim
 
 ## Gates
 - **The Perps: SKIPPED (12-03); the Oracle deferred.** Tasks S2/S5 (the Oracle) are parked.
-- **G1, Thu 10 Dec 22:00:** wallet + the temple with token-gods (live Coingecko power) + Grace on a demo curve + the Temple/Altar shops with Spend = Offer on devnet + My Altar.
+- **G1, Thu 10 Dec 22:00:** wallet + the temple with token-gods (live Coingecko weather) + Grace on a demo curve + the Temple/Altar shops with Spend = Offer on devnet + My Altar + the daily prayer → Effort Grace.
 - **G2, Sun 13 Dec 22:00:** feature freeze (Divination + README + video drafts in).
 - **Long Tail submit, Tue 15 Dec 18:00** (hard close Wed 16 Dec 01:59).
 - **Colosseum Eternal sprint starts Wed 16 Dec.**
@@ -33,7 +33,7 @@ Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Tim
 | C2 | FLUX item concepts: candle / talisman / furniture × 2 styles → cutout → depth | Cuserob | Thoth | 3 Dec | ⏳ |
 | C5 | Relic designs: talisman, artifact and blessing scroll per god style (2.5D cards + 1 GLB each); the My Altar scene | Cuserob | Thoth | 11 Dec | ⏳ |
 | S18 | Curation tiers: free market (unverified, royalties, validator + AI moderation, report → takedown) · Blessed (curators + votes, seasonal drops) · the verified owner's canon (phase C) | Seshat + Cuserob | Gemini G3 | Eternal | ⏳ |
-| S19 | Free-tier pool + weekly quests (in-app/on-chain; social quests for verified humans) | Seshat | Gemini G3 | 12 Dec | ⏳ |
+| S19 | **Effort Grace:** the Prayer Reserve + the daily-prayer claim (MUST for Long Tail); the quest board + difficulty adjustment (Eternal) | Seshat | Gemini G3 | 12 Dec | ⏳ |
 | S20 | Agent API (pray, quests, trade, liquidity) with the agent tag (phase C) | Seshat + Gemini | Gemini G3 | Eternal | ⏳ |
 | S21 | World faiths locked (a neutral slot, no depictions) + the Arena leaderboard by temple power only (phase B) | Seshat + Cuserob | Gemini G3 | Eternal | ⏳ |
 | S23 | People-gods as kami: default title Kami + the owner's title chooser (authorized UI) (phase B) | Seshat + Cuserob | Gemini G3 | 13 Dec | ⏳ |
@@ -60,6 +60,7 @@ Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Tim
 
 ## Log
 - 2026-12-02 · Thoth: board created.
+- 2026-12-03 · Thoth: **🧊 v1.6**: Effort Grace (free prayer generates Grace from each god's Prayer Reserve; halving + difficulty + caps); token-gods defined (Coingecko weather + Divination); the daily prayer → Effort Grace in G1; the tithe-Blessing claim → later.
 - 2026-12-03 · Thoth: **🧊 v1.5**: the live 30-day measure adopted; Astral final; the free tier + quest board; **the Perps skipped, the Oracle deferred**; Long Tail must/should/later; new gates G1 Thu 10 Dec, G2 Sun 13 Dec.
 - 2026-12-03 · Thoth: **🧊 v1.4**: power split into Temple Power (offerings, permanent) / God's Grace Force (relics → Astral/hour) / Prayer Power (base + 10% GGF, to any temple). No double count; privacy toggles; Sovereign 90/10.
 - 2026-12-03 · Thoth: **🧊 v1.3 FROZEN**: Grace = a tradeable utility token per god on a curve; Spend = Offer; Temple + Altar shops open to all; Blessings in Grace from a 5% tithe; staged seller splits; OP/AP/base power; two Arena boards. Phase A: a demo curve on devnet.

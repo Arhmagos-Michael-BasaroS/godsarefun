@@ -126,14 +126,14 @@ PP(u)  Prayer Power  = base (wallet 1 · social login 10 · World ID 30) + 10% �
 ```
 - Astral is a final, non-convertible resource (levels, altar tiers, titles, keys). Worshippers can hide offering history, GGF, Astral and allocations; relics on the altar are always visible (UI privacy; on-chain data stays public).
 - The live measure (the offerings of the last 30 days) drives weekly God Wars and the daily Blessing split; the displayed Temple Power is permanent.
-- **The free tier:** each god's free pool (10% of its Blessing release) is shared among free followers by allocated PP × a weekly quest multiplier (floor 0.2). About 104 quests a month (3 daily, 3 weekly, 1 seasonal); quests grant a little Astral.
+- **Effort Grace:** each god's Prayer Reserve (20% of its Grace supply) streams over ~4 years with yearly halving. Verified prayer actions (the daily prayer, quests, a friend's first prayer) earn U × the human weight (wallet 1 · social 10 · World ID 30), with per-human caps, a monthly difficulty adjustment (the rate halves if the budget would be exceeded) and 7-day vesting. Each verified daily prayer adds +1 to the god's live measure. Independent of offerings. About 104 quests a month; quests also grant a little Astral.
 - **The Oracle (prediction markets) is deferred** (the Perps hackathon skipped).
 - The God Arena has two boards: **Power** and **Followers** (verified humans). Never ranked by token value.
 - **Living gods:** any user can create a god of themselves; the keeper booster above is capped at 20% of the power from other worshippers (0 followers → 0 boost); the excess altar power goes to other gods.
 - Abstract **NNOST** gods (the Essence of a phenomenon) and domains (Pantheon prayers). World faiths are locked; Islam is excluded; positive gods only for the ✶ badge.
 
 **Yield (Blessings, in Grace):**
-- Each god's Blessing pool = the 5% tithe on every sale in its shops + its launch-reserve stream. Released daily: 10% to the free-tier pool (free followers with weekly quests), 90% split by each worshipper's contribution to that temple (their offerings there + the PP they send there). Blessings vest over 7 days with a claim cooldown.
+- Each god's Blessing pool = the 5% tithe on every sale in its shops + its launch-reserve stream. Released daily and split by each worshipper's contribution to that temple (their offerings there + the PP they send there); free users earn Effort Grace instead. Blessings vest over 7 days with a claim cooldown.
 - **Holding Grace earns nothing; only devotion does.** No APY is shown and nothing is promised. The claim is feature-gated where counsel requires it.
 - **Anti-farm rules:** free follows earn only from the free pool; paid yield is linear in paid power; vesting; rate limits; the World ID weight.
 
