@@ -113,25 +113,25 @@ flowchart LR
 - **Grace of <god>:** the god's tradeable utility token (one SPL mint per god; fixed supply: the curve share + a Blessing launch reserve + a vested keeper share), launched on a **bonding curve paired with SOL** via an existing audited launchpad (a partner fee on every trade). Phase A uses a demo curve inside our program, devnet only.
 - **Two shops per god:** Temple (offering NFTs, decaying) and Altar (Relics). Anyone lists at any price. Prices are in Grace; the UI shows SOL/USD; paying with SOL swaps through the curve in one transaction, so **every purchase is a buy of the god's Grace**. Sellers are paid in Grace.
 - **Spend = Offer:** every $1 spent in a god's shops = 1 offering power for that god; the buyer receives the items 1:1.
-- **Seller splits** (after a 5% Blessing tithe): third-party creators by Steam-style marginal bands on lifetime sales (55/45 → 70/30 → 80/20 → 90/10); verified celebrities take their stage share first (Claimed 50% · Partner 75% · Sovereign 95%); platform items 100% platform.
+- **Seller splits** (after a 5% Blessing tithe): third-party creators by Steam-style marginal bands on lifetime sales (55/45 → 70/30 → 80/20 → 90/10); verified celebrities take their stage share first (Claimed 50% · Partner 75% · Sovereign 90%); platform items 100% platform.
 - **`$GODSFUN` comes in phase D** (a fair launch; utility for exclusive offerings and services).
 - Unverified real-person temples: name + a stylized symbol, generic and approved items only; real-person relics require the owner's verification and approval.
 - At creation, the god's symbol is checked against Coingecko, so it never collides with a real ticker.
 
-**Power:**
+**Power** (v1.4: three quantities, no double count):
 ```
-OP(u,g) = $ spent by u in g's shops, decaying to 0 over 30 days
-AP(u)   = 10% of the purchase price of the relics installed on u's altar (persistent); allocated by % across followed gods (= prayer)
-B(u)    = 1 wallet · 10 social login · 30 World ID
-PP(u,g) = (OP(u,g) + alloc(u,g)·AP(u) + B(u)) × Streak(u)
-GP(g)   = Σ_u PP(u,g) + min(β·AP(keeper), 0.2·GP_others(g))
+TP(g)  Temple Power  = Σ offerings in g's shops (permanent) + Σ_u alloc(u,g)·PP(u) + min(β·PP(keeper), 0.2·TP_others(g))
+GGF(u) Grace Force   = Σ purchase value of the relics on u's altar → accrues Astral/hour by tier (0.1 · 0.2 · 0.4 · 0.8 · 2.5)
+PP(u)  Prayer Power  = base (wallet 1 · social login 10 · World ID 30) + 10% · GGF(u); allocated by % to any temples
 ```
+- Astral is progression (levels, altar tiers, titles, keys), not convertible into tokens. Worshippers can hide offering history, GGF, Astral and allocations; relics on the altar are always visible (UI privacy; on-chain data stays public).
+- An optional live measure (the offerings of the last 30 days) for weekly God Wars and the daily Blessing split.
 - The God Arena has two boards: **Power** and **Followers** (verified humans). Never ranked by token value.
 - **Living gods:** any user can create a god of themselves; the keeper booster above is capped at 20% of the power from other worshippers (0 followers → 0 boost); the excess altar power goes to other gods.
 - Abstract **NNOST** gods (the Essence of a phenomenon) and domains (Pantheon prayers). World faiths are locked; Islam is excluded; positive gods only for the ✶ badge.
 
 **Yield (Blessings, in Grace):**
-- Each god's Blessing pool = the 5% tithe on every sale in its shops + its launch-reserve stream. Released daily: 10% to the free-tier pool (free followers with weekly quests), 90% split by paid PP. Blessings vest over 7 days with a claim cooldown.
+- Each god's Blessing pool = the 5% tithe on every sale in its shops + its launch-reserve stream. Released daily: 10% to the free-tier pool (free followers with weekly quests), 90% split by each worshipper's contribution to that temple (their offerings there + the PP they send there). Blessings vest over 7 days with a claim cooldown.
 - **Holding Grace earns nothing; only devotion does.** No APY is shown and nothing is promised. The claim is feature-gated where counsel requires it.
 - **Anti-farm rules:** free follows earn only from the free pool; paid yield is linear in paid power; vesting; rate limits; the World ID weight.
 
