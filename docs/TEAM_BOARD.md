@@ -60,6 +60,7 @@ Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Tim
 
 ## Log
 - 2026-12-02 · Thoth: board created.
+- 2026-12-03 · Thoth: **🧊 v1.3 FROZEN**: Grace = a tradeable utility token per god on a curve; Spend = Offer; Temple + Altar shops open to all; Blessings in Grace from a 5% tithe; staged seller splits; OP/AP/base power; two Arena boards. Phase A: a demo curve on devnet.
 - 2026-12-03 · Thoth: **🧊 v1.1 FROZEN** (Arhmagos: "few more edits and move"): SOL-first; creators paid in SOL; a 90-day settlement escrow for unclaimed real-person/IP gods; `$GODSFUN` in phase D (fair launch, no bundle vendor); Blessing points; base power 1/2/3; titles + Deity/Demiurge/Prophet.
 - 2026-12-02 · Thoth: **Architecture v1.0 FREEZE proposed** (awaiting Arhmagos's GO): world faiths locked; ranking by temple power only; kami + titles (S23); the celebrity launch program (M3); US/UK geo-block for token features.
 - 2026-12-02 · Thoth: Sanctuaries + Arena (Islam excluded); Ascension + Registration Kit (S21–S22); celebrity/IP gods are user-created only, shown in the MVP as a mock flow (no mint).

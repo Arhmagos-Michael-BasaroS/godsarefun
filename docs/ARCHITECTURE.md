@@ -109,29 +109,31 @@ flowchart LR
   - The layout is stored off-chain, keyed by the asset and signed by the owner's wallet.
   - A share card (an OG image) and a **"Pray with me" Blink** (Solana Actions) bring friends in.
 
-**Currencies** (v1.1 freeze, SOL-first):
-- **SOL is the everyday currency** (USDC later). Votives, Relics, god creation and altar upgrades are priced in SOL, and the platform takes a % of every transaction.
-- **Grace of <god>**: one transferable SPL token per god with a fixed supply (launch / Blessing reserve / vested keeper share), launched on a **launchpad bonding curve paired with SOL** (an existing audited launchpad SDK; buyers bootstrap the liquidity), migrating to its pool. Grace can pay for that god's Relics.
-- **A Relic sale:** the item creator's share is paid out **in SOL first**; the god's share is **swapped into Grace and burned**; the rest follows the god split. Paying with Grace works too (the creator's share is swapped into SOL). Every creator earns SOL.
-- **`$GODSFUN` comes in phase D:** a fair launch on a launchpad curve, utility for exclusive Votives and services. Until then the daily Blessing pays **Blessing points** (they may convert later, subject to the geo-block + counsel).
-- **The settlement window:** for unclaimed real-person/IP gods, every payout except the protocol fee (and the Grace-burn share, held in SOL) waits 90 days in escrow. On a valid takedown, items are burned via a disclosed platform-held PermanentBurnDelegate and buyers are refunded from the escrow.
+**Currencies and shops** (v1.3 freeze):
+- **Grace of <god>:** the god's tradeable utility token (one SPL mint per god; fixed supply: the curve share + a Blessing launch reserve + a vested keeper share), launched on a **bonding curve paired with SOL** via an existing audited launchpad (a partner fee on every trade). Phase A uses a demo curve inside our program, devnet only.
+- **Two shops per god:** Temple (offering NFTs, decaying) and Altar (Relics). Anyone lists at any price. Prices are in Grace; the UI shows SOL/USD; paying with SOL swaps through the curve in one transaction, so **every purchase is a buy of the god's Grace**. Sellers are paid in Grace.
+- **Spend = Offer:** every $1 spent in a god's shops = 1 offering power for that god; the buyer receives the items 1:1.
+- **Seller splits** (after a 5% Blessing tithe): third-party creators by Steam-style marginal bands on lifetime sales (55/45 → 70/30 → 80/20 → 90/10); verified celebrities take their stage share first (Claimed 50% · Partner 75% · Sovereign 95%); platform items 100% platform.
+- **`$GODSFUN` comes in phase D** (a fair launch; utility for exclusive offerings and services).
+- Unverified real-person temples: name + a stylized symbol, generic and approved items only; real-person relics require the owner's verification and approval.
 - At creation, the god's symbol is checked against Coingecko, so it never collides with a real ticker.
 
 **Power:**
 ```
-PP(u,g) = (Base(u) [following: wallet 1 · social login 2 · World ID 3; email gives no bonus] + alloc(u,g)·AltarPower(u) + Σ live Votive power(u,g) [decays] + RelicPower(u,g)) × Streak(u)
-GP(g)   = Σ_u PP(u,g)        (linear in paid power, so splitting wallets gains nothing; any breadth bonus counts only proven-human wallets)
+OP(u,g) = $ spent by u in g's shops, decaying to 0 over 30 days
+AP(u)   = 10% of the purchase price of the relics installed on u's altar (persistent); allocated by % across followed gods (= prayer)
+B(u)    = 1 wallet · 10 social login · 30 World ID
+PP(u,g) = (OP(u,g) + alloc(u,g)·AP(u) + B(u)) × Streak(u)
+GP(g)   = Σ_u PP(u,g) + min(β·AP(keeper), 0.2·GP_others(g))
 ```
-- **Living gods:** any user can create a god of themselves. The keeper's own altar boosts their temple, capped at 20% of the power from *other* worshippers: `GP(g) += min(β·AltarPower(keeper), 0.2·GP_others(g))`. With 0 followers the boost is 0: it amplifies a real community and can't replace one. The keeper allocates altar power above the cap to other gods; phase C adds Temple Sigils (keeper-only relics owned by the temple asset; fixed power per step at rising prices).
-- **Claimed gods:** anyone can create any god (open creation; the creator wallet is public; ToS + notice-and-takedown). The real person or brand can **claim** it (social OAuth, or a token-authority signature): the keeper's fee share (escrowed since launch) is redirected to them, plus a Verified badge and an optional **patron token** (their existing SPL token, accepted in the shop via a swap route; its data from Coingecko).
-- Abstract gods (kind `idea`: Singularity, Light, Crypto, Karma…) and **domains**. **World faiths launch locked:** a neutral slot with no names or depictions, opened only after their communities agree. Islam is excluded; there's no Chaos god. **The God Arena ranks by temple power** (paid offerings + verified-human followers), **never by token value.** People-gods are **kami** (the Shinto concept); the default title is *Kami*, and verified owners choose among God · Deity · Kami · Angel · Light Star · Spiritual Leader · Muse · Sage · Guardian · Patron · Oracle · Demiurge (Saint, Avatar and Prophet only for verified owners, with a note). Celebrities can launch their own temples (95% to them). Token features are geo-blocked for the US/UK at launch, and Reliquaries for BE/NL. The ✶ badge goes to positive gods only. **Ascension:** a god with enough verified-human followers (proof-of-personhood, e.g. World ID) can hold a one-human-one-vote petition and receive the Religion Registration Kit (phase C). A *Pantheon prayer* to a domain splits pro-rata across its gods.
+- The God Arena has two boards: **Power** and **Followers** (verified humans). Never ranked by token value.
+- **Living gods:** any user can create a god of themselves; the keeper booster above is capped at 20% of the power from other worshippers (0 followers → 0 boost); the excess altar power goes to other gods.
+- Abstract **NNOST** gods (the Essence of a phenomenon) and domains (Pantheon prayers). World faiths are locked; Islam is excluded; positive gods only for the ✶ badge.
 
-**Yield:**
-- **Free tier and agents:** a **fixed free-tier pool** (a set share of each day's Blessing) is split among free prayers who completed their weekly quests (no quests → a small yield, still > 0). More bots means less per bot, so the paid economy is never drained. A public **Agent API** (pray, quests, trading, liquidity) with a visible agent tag. Social-media quests are for verified humans only (one X account per wallet).
-- **Anti-farm rules:** a free follow earns **no** yield; yield is linear in *paid* power (Votives, altar, Relics); Blessings vest (e.g. 7 days) with a claim cooldown; per-wallet rate limits; the expected Blessing per unit of paid power stays below that power's cost.
-- **The daily Blessing:** **Blessing points** until `$GODSFUN` launches (phase D), then `$GODSFUN` from a finite, decreasing emission + a share of platform fees. It is split by `GP(g)/ΣGP`, then by `PP(u,g)`. MVP: powers computed off-chain per epoch → a merkle root → on-chain claim.
-- **The Grace Blessing (each god's token):** funded by a buyback share of every Votive for that god + a share of its pool partner fees + a finite launch reserve.
-- **Guardrails:** fixed supply; finite emissions; yield paid from real inflows; Votive decay; no APY shown; Reliquaries use VRF with disclosed odds and a geo-fence where required.
+**Yield (Blessings, in Grace):**
+- Each god's Blessing pool = the 5% tithe on every sale in its shops + its launch-reserve stream. Released daily: 10% to the free-tier pool (free followers with weekly quests), 90% split by paid PP. Blessings vest over 7 days with a claim cooldown.
+- **Holding Grace earns nothing; only devotion does.** No APY is shown and nothing is promised. The claim is feature-gated where counsel requires it.
+- **Anti-farm rules:** free follows earn only from the free pool; paid yield is linear in paid power; vesting; rate limits; the World ID weight.
 
 **Program `shrine` (Anchor 1.1.x, Seshat; reviewed by Gemini Christina & Vitalik):**
 
