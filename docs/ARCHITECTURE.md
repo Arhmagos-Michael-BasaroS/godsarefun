@@ -136,7 +136,7 @@ PP(u)  Prayer Power  = base (wallet 1 · social login 10 · World ID 30) + 10% �
 **Yield (Blessings, in Grace):**
 - Each god's Blessing pool = the 5% tithe on every sale in its shops + its launch-reserve stream. Released daily and split by each worshipper's contribution to that temple (their offerings there + the PP they send there); free users earn Effort Grace instead. Blessings vest over 7 days with a claim cooldown.
 - **Holding Grace earns nothing; only devotion does.** No APY is shown and nothing is promised. The claim is feature-gated where counsel requires it.
-- **Anti-farm rules:** free follows earn only from the free pool; paid yield is linear in paid power; vesting; rate limits; the World ID weight.
+- **Anti-farm rules:** free follows earn only capped, weighted Effort Grace; paid Blessings are linear in paid contribution; vesting + gradual unlock; rate limits; the World ID weight.
 
 **Program `shrine` (Anchor 1.1.x, Seshat; reviewed by Gemini Christina & Vitalik):**
 
