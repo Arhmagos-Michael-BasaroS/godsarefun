@@ -124,8 +124,10 @@ TP(g)  Temple Power  = Σ offerings in g's shops (permanent) + Σ_u alloc(u,g)·
 GGF(u) Grace Force   = Σ purchase value of the relics on u's altar → accrues Astral/hour by tier (0.1 · 0.2 · 0.4 · 0.8 · 2.5)
 PP(u)  Prayer Power  = base (wallet 1 · social login 10 · World ID 30) + 10% · GGF(u); allocated by % to any temples
 ```
-- Astral is progression (levels, altar tiers, titles, keys), not convertible into tokens. Worshippers can hide offering history, GGF, Astral and allocations; relics on the altar are always visible (UI privacy; on-chain data stays public).
-- An optional live measure (the offerings of the last 30 days) for weekly God Wars and the daily Blessing split.
+- Astral is a final, non-convertible resource (levels, altar tiers, titles, keys). Worshippers can hide offering history, GGF, Astral and allocations; relics on the altar are always visible (UI privacy; on-chain data stays public).
+- The live measure (the offerings of the last 30 days) drives weekly God Wars and the daily Blessing split; the displayed Temple Power is permanent.
+- **The free tier:** each god's free pool (10% of its Blessing release) is shared among free followers by allocated PP × a weekly quest multiplier (floor 0.2). About 104 quests a month (3 daily, 3 weekly, 1 seasonal); quests grant a little Astral.
+- **The Oracle (prediction markets) is deferred** (the Perps hackathon skipped).
 - The God Arena has two boards: **Power** and **Followers** (verified humans). Never ranked by token value.
 - **Living gods:** any user can create a god of themselves; the keeper booster above is capped at 20% of the power from other worshippers (0 followers → 0 boost); the excess altar power goes to other gods.
 - Abstract **NNOST** gods (the Essence of a phenomenon) and domains (Pantheon prayers). World faiths are locked; Islam is excluded; positive gods only for the ✶ badge.

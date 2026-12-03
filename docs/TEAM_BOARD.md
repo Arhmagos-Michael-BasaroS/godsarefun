@@ -4,9 +4,9 @@
 Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Times are Kyiv (EET).*
 
 ## Gates
-- **G1, Sat 5 Dec 22:00:** `oracle` + `shrine` v0 on devnet + the temple renders + one prophecy round-trip (create → prophesy → resolve → claim) + **one prayer minting Grace**. Fail → the Perps entry shrinks to what works (the Oracle first).
-- **Perps submit, Mon 7 Dec 22:00** (hard close Tue 8 Dec 23:00).
-- **G2, Sun 13 Dec 22:00:** feature freeze for Long Tail.
+- **The Perps: SKIPPED (12-03); the Oracle deferred.** Tasks S2/S5 (the Oracle) are parked.
+- **G1, Thu 10 Dec 22:00:** wallet + the temple with token-gods (live Coingecko power) + Grace on a demo curve + the Temple/Altar shops with Spend = Offer on devnet + My Altar.
+- **G2, Sun 13 Dec 22:00:** feature freeze (Divination + README + video drafts in).
 - **Long Tail submit, Tue 15 Dec 18:00** (hard close Wed 16 Dec 01:59).
 - **Colosseum Eternal sprint starts Wed 16 Dec.**
 
@@ -17,7 +17,7 @@ Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Tim
 | T0 | Repo skeleton, architecture, board, Workshop spec, temple sketch | Thoth | Seshat | 2 Dec | ✅ |
 | T1 | Toolchain: Rust 1.100.1, Agave CLI 3.1.10 (active, set by Anchor), Anchor 1.1.2 (`scripts/install_solana_minimal.sh`, ALL PASS 2 Dec). Left: `solana config set --url devnet` | Arhmagos / Seshat | Guardian | 3 Dec | ✅ |
 | S1 | App scaffold: Vite + React + TS + r3f/drei + wallet adapter | Seshat | Gemini G3 | 3 Dec | ⏳ |
-| S2 | Anchor `oracle` v0 + tests (all edge cases in ARCHITECTURE §3) | Seshat | Gemini G3 | 4 Dec | ⏳ |
+| S2 | ~~Anchor `oracle` v0~~: **deferred** (the Perps skipped) | Seshat | — | — | ⏸ |
 | S3 | Core collections on devnet (fresh key) + mint-offering path (user signs, Worker co-signs) | Seshat | Gemini G3 | 4 Dec | ⏳ |
 | S13 | ~~Devnet `$GODSFUN` + faucet~~ → **phase A runs on devnet SOL** (public faucet); Blessing points (v1.1 freeze) | Seshat | Gemini G3 | 4 Dec | ⏳ |
 | S9 | Anchor `shrine` v0: `register_god`, `pray` (a Votive in **SOL**, split + Votive power) → Grace at a fixed rate, rate limit + tests | Seshat | Gemini G3 (Christina & Vitalik) | 5 Dec | ⏳ |
@@ -28,7 +28,7 @@ Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Tim
 | S12 | **My Altar** NFT-as-Tab `/a/<id>`: free altar mint on the first prayer, relics in slots (owner-signed layout), gods followed, streak | Seshat + Cuserob | Gemini G3 | 12 Dec | ⏳ |
 | G5 | Share card (OG image of the altar) + **"Pray with me" Blink** (Solana Actions) | Gemini Division (Lupercal & Manus) | Seshat | 12 Dec | ⏳ |
 | S4 | Worker: `/api/cg/*` proxy + KV cache; `/api/mint/cosign` | Seshat | Gemini G3 | 5 Dec | ⏳ |
-| S5 | Oracle UI at the altar; devnet deploy; e2e round-trip | Seshat + Cuserob | Guardian | 5 Dec | ⏳ |
+| S5 | ~~Oracle UI~~: **deferred** | — | — | — | ⏸ |
 | C1 | Temple scene v0 in r3f from the sketch (altar, slots, parallax, power visuals) | Cuserob | Gemini G3 | 4 Dec | ⏳ |
 | C2 | FLUX item concepts: candle / talisman / furniture × 2 styles → cutout → depth | Cuserob | Thoth | 3 Dec | ⏳ |
 | C5 | Relic designs: talisman, artifact and blessing scroll per god style (2.5D cards + 1 GLB each); the My Altar scene | Cuserob | Thoth | 11 Dec | ⏳ |
@@ -60,6 +60,7 @@ Status: ⏳ todo · 🔨 doing · 👀 in review · ✅ done · ⛔ blocked. Tim
 
 ## Log
 - 2026-12-02 · Thoth: board created.
+- 2026-12-03 · Thoth: **🧊 v1.5**: the live 30-day measure adopted; Astral final; the free tier + quest board; **the Perps skipped, the Oracle deferred**; Long Tail must/should/later; new gates G1 Thu 10 Dec, G2 Sun 13 Dec.
 - 2026-12-03 · Thoth: **🧊 v1.4**: power split into Temple Power (offerings, permanent) / God's Grace Force (relics → Astral/hour) / Prayer Power (base + 10% GGF, to any temple). No double count; privacy toggles; Sovereign 90/10.
 - 2026-12-03 · Thoth: **🧊 v1.3 FROZEN**: Grace = a tradeable utility token per god on a curve; Spend = Offer; Temple + Altar shops open to all; Blessings in Grace from a 5% tithe; staged seller splits; OP/AP/base power; two Arena boards. Phase A: a demo curve on devnet.
 - 2026-12-03 · Thoth: **🧊 v1.1 FROZEN** (Arhmagos: "few more edits and move"): SOL-first; creators paid in SOL; a 90-day settlement escrow for unclaimed real-person/IP gods; `$GODSFUN` in phase D (fair launch, no bundle vendor); Blessing points; base power 1/2/3; titles + Deity/Demiurge/Prophet.

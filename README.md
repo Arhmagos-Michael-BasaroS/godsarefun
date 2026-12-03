@@ -18,7 +18,6 @@
 | **`$GODSFUN` + Grace** | `$GODSFUN` buys Votives, creates gods and upgrades altars. Each god has its own Grace token with its own market pools. Pray with Votives, spread Your prayer power across Your gods, and receive Blessings | all |
 | **Relic shop** | Spend a god's Grace (burned) or SOL on its relics (talismans, artifacts, blessing scrolls, merch-style): tradeable Core NFTs | all |
 | **My Altar (NFT-as-Tab)** | Your personal altar shows Your relics and the gods You pray to. Share it, flex it, and let friends "Pray with me" (Blink) | Long Tail / Eternal |
-| **The Oracle** | Make a prophecy: YES/NO prediction markets inside the temple, resolved by Pyth | Perps & Prediction Markets |
 | **Divination** | Paste a token: its omens (mint/freeze authority, holder concentration, liquidity, pool age, sell pressure) in plain words, from Coingecko data | Long Tail (Consumer Apps) |
 | **Token-gods & person-gods** | Summon any Solana token as a god (live power from Coingecko), or create a person-god with a stylized portrait | Long Tail |
 | **The Forge** | Choose a slot, a style and a wish; controlled AI (retrieval over our curated Canon) makes a 2.5D parallax item or a 3D GLB | Long Tail |
@@ -28,7 +27,6 @@
 
 | Event | Deadline | This repo's headline feature |
 |---|---|---|
-| Solana Foundation: Perps and Prediction Markets | 8 Dec 2026, 4 pm ET | The Oracle |
 | Coingecko × Superteam: Long Tail, Consumer Apps | 15 Dec 2026, 23:59 UTC | Divination + live god power |
 | Colosseum Eternal | sprint from 16 Dec 2026 | the full product |
 
