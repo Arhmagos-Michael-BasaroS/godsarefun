@@ -1,0 +1,5 @@
+# Force LF line endings in the repo, whatever the local core.autocrlf says
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.glb binary
