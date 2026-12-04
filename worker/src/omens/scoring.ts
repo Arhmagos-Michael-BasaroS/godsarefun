@@ -14,6 +14,7 @@ function safeExternalLabel(input: unknown, maxLen: number): string | null {
   return findForbiddenCopyTerms(cleaned).length === 0 ? cleaned : null;
 }
 import type {
+  AuthorityCheck,
   NormalizedCoingeckoOmensData,
   OmenCard,
   OmenSeverity,
@@ -76,22 +77,22 @@ export function resolveAuthorities(
   if (rpc.status === 'ok') {
     return {
       status: 'ok',
-      mintAuthorityStatus: 'ok',
-      freezeAuthorityStatus: 'ok',
       mintAuthority: rpc.mintAuthority,
       freezeAuthority: rpc.freezeAuthority,
       source: 'solana-rpc',
+      mint: { value: rpc.mintAuthority, status: 'ok', source: 'solana-rpc' },
+      freeze: { value: rpc.freezeAuthority, status: 'ok', source: 'solana-rpc' },
     };
   }
 
   if (rpc.status === 'not_found' || rpc.status === 'not_a_mint') {
     return {
       status: 'unknown',
-      mintAuthorityStatus: 'unknown',
-      freezeAuthorityStatus: 'unknown',
       mintAuthority: null,
       freezeAuthority: null,
       source: 'unknown',
+      mint: { value: null, status: 'unknown', source: 'unknown' },
+      freeze: { value: null, status: 'unknown', source: 'unknown' },
     };
   }
 
@@ -100,13 +101,24 @@ export function resolveAuthorities(
   const anyKnown = cgMint.status === 'ok' || cgFreeze.status === 'ok';
   const bothKnown = cgMint.status === 'ok' && cgFreeze.status === 'ok';
 
+  const mintCheck: AuthorityCheck = {
+    value: cgMint.value,
+    status: cgMint.status,
+    source: cgMint.status === 'ok' ? 'coingecko' : 'unknown',
+  };
+  const freezeCheck: AuthorityCheck = {
+    value: cgFreeze.value,
+    status: cgFreeze.status,
+    source: cgFreeze.status === 'ok' ? 'coingecko' : 'unknown',
+  };
+
   return {
     status: bothKnown ? 'ok' : 'unknown',
-    mintAuthorityStatus: cgMint.status,
-    freezeAuthorityStatus: cgFreeze.status,
     mintAuthority: cgMint.value,
     freezeAuthority: cgFreeze.value,
     source: anyKnown ? 'coingecko' : 'unknown',
+    mint: mintCheck,
+    freeze: freezeCheck,
   };
 }
 
@@ -129,14 +141,16 @@ export function scoreAuthoritiesCard(
           'Live Solana RPC and Coingecko fallback could not verify authorities.',
           'Do not assume mint or freeze authorities are revoked until verified.',
         ],
-        source: 'solana-rpc',
+        source: 'unknown',
       };
     }
 
-    const mintActive = auth.mintAuthorityStatus === 'ok' && auth.mintAuthority !== null;
-    const freezeActive = auth.freezeAuthorityStatus === 'ok' && auth.freezeAuthority !== null;
-    const mintUnknown = auth.mintAuthorityStatus === 'unknown';
-    const freezeUnknown = auth.freezeAuthorityStatus === 'unknown';
+    const mintStatus = auth.mint?.status ?? auth.status;
+    const freezeStatus = auth.freeze?.status ?? auth.status;
+    const mintActive = mintStatus === 'ok' && auth.mintAuthority !== null;
+    const freezeActive = freezeStatus === 'ok' && auth.freezeAuthority !== null;
+    const mintUnknown = mintStatus === 'unknown';
+    const freezeUnknown = freezeStatus === 'unknown';
 
     let severity: OmenSeverity = 'clear';
     if (mintActive || freezeActive) {

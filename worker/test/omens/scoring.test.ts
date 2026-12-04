@@ -233,11 +233,11 @@ describe('Omen scoring matrix and Freeze v1.10 public copy compliance', () => {
     });
     expect(cgBothRevoked.authorities).toEqual({
       status: 'ok',
-      mintAuthorityStatus: 'ok',
-      freezeAuthorityStatus: 'ok',
       mintAuthority: null,
       freezeAuthority: null,
       source: 'coingecko',
+      mint: { value: null, status: 'ok', source: 'coingecko' },
+      freeze: { value: null, status: 'ok', source: 'coingecko' },
     });
     expect(cgBothRevoked.cards[0].severity).toBe('clear');
     expect(cgBothRevoked.cards[0].source).toBe('coingecko');
@@ -255,11 +255,11 @@ describe('Omen scoring matrix and Freeze v1.10 public copy compliance', () => {
     });
     expect(cgPartialUnknown.authorities).toEqual({
       status: 'unknown',
-      mintAuthorityStatus: 'ok',
-      freezeAuthorityStatus: 'unknown',
       mintAuthority: null,
       freezeAuthority: null,
       source: 'coingecko',
+      mint: { value: null, status: 'ok', source: 'coingecko' },
+      freeze: { value: null, status: 'unknown', source: 'unknown' },
     });
     expect(cgPartialUnknown.cards[0].severity).toBe('caution');
     expect(cgPartialUnknown.cards[0].details.join(' ')).toContain('could not be verified');
@@ -270,7 +270,7 @@ describe('Omen scoring matrix and Freeze v1.10 public copy compliance', () => {
       mint: MINT,
       rpc: rpcErr,
       cg: healthyCg({
-        cgMintAuthority: { status: 'ok', value: 'yes' },
+        cgMintAuthority: { status: 'ok', value: 'active' },
         cgFreezeAuthority: { status: 'unknown', value: null },
       }),
       nowMs: NOW,
@@ -279,7 +279,7 @@ describe('Omen scoring matrix and Freeze v1.10 public copy compliance', () => {
     expect(cgMintActive.cards[0].headline).toContain('Mint authority is still active');
     assertPublicCopySafe(cgMintActive);
 
-    // 4) RPC failed + CG also unknown -> status=unknown, source=unknown, severity=caution
+    // 4) RPC failed + CG also unknown -> status=unknown, source=unknown, card.source=unknown, severity=caution
     const bothUnknown = buildOmensResponse({
       mint: MINT,
       rpc: rpcErr,
@@ -288,13 +288,14 @@ describe('Omen scoring matrix and Freeze v1.10 public copy compliance', () => {
     });
     expect(bothUnknown.authorities).toEqual({
       status: 'unknown',
-      mintAuthorityStatus: 'unknown',
-      freezeAuthorityStatus: 'unknown',
       mintAuthority: null,
       freezeAuthority: null,
       source: 'unknown',
+      mint: { value: null, status: 'unknown', source: 'unknown' },
+      freeze: { value: null, status: 'unknown', source: 'unknown' },
     });
     expect(bothUnknown.cards[0].severity).toBe('caution');
+    expect(bothUnknown.cards[0].source).toBe('unknown');
     assertPublicCopySafe(bothUnknown);
   });
 });

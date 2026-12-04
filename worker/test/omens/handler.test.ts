@@ -140,11 +140,11 @@ describe('handleOmensRequest worker handler', () => {
     expect(body1.symbol).toBe('BONK');
     expect(body1.authorities).toEqual({
       status: 'ok',
-      mintAuthorityStatus: 'ok',
-      freezeAuthorityStatus: 'ok',
       mintAuthority: null,
       freezeAuthority: ACTIVE_AUTH,
       source: 'solana-rpc',
+      mint: { value: null, status: 'ok', source: 'solana-rpc' },
+      freeze: { value: ACTIVE_AUTH, status: 'ok', source: 'solana-rpc' },
     });
     expect(body1.cards.map((c) => c.id)).toEqual(['authorities', 'holders', 'market_health']);
     expect(body1.attribution.label).toBe('Data by Coingecko API');
@@ -361,11 +361,11 @@ describe('handleOmensRequest worker handler', () => {
     const recoveredBody = (await recoveredRes.json()) as OmensResponse;
     expect(recoveredBody.authorities).toEqual({
       status: 'ok',
-      mintAuthorityStatus: 'ok',
-      freezeAuthorityStatus: 'ok',
       mintAuthority: null,
       freezeAuthority: ACTIVE_AUTH,
       source: 'solana-rpc',
+      mint: { value: null, status: 'ok', source: 'solana-rpc' },
+      freeze: { value: ACTIVE_AUTH, status: 'ok', source: 'solana-rpc' },
     });
   });
 });

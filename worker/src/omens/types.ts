@@ -4,16 +4,23 @@
  */
 
 export type OmenSeverity = 'clear' | 'caution' | 'warning';
+export type OmenCardSource = 'solana-rpc' | 'coingecko' | 'hybrid' | 'unknown';
 export type AuthorityStatus = 'ok' | 'unknown';
 export type AuthoritySource = 'solana-rpc' | 'coingecko' | 'unknown';
 
+export interface AuthorityCheck {
+  value: string | null;
+  status: AuthorityStatus;
+  source: AuthoritySource;
+}
+
 export interface OmensAuthorities {
   status: AuthorityStatus;
-  mintAuthorityStatus: AuthorityStatus;
-  freezeAuthorityStatus: AuthorityStatus;
   mintAuthority: string | null;
   freezeAuthority: string | null;
   source: AuthoritySource;
+  mint?: AuthorityCheck;
+  freeze?: AuthorityCheck;
 }
 
 export interface OmenCard {
@@ -22,7 +29,7 @@ export interface OmenCard {
   severity: OmenSeverity;
   headline: string;
   details: string[];
-  source: 'solana-rpc' | 'coingecko' | 'hybrid';
+  source: OmenCardSource;
 }
 
 export interface OmensResponse {

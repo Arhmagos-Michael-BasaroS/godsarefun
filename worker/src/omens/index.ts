@@ -1,10 +1,12 @@
 export type {
+  AuthorityCheck,
   AuthoritySource,
   AuthorityStatus,
   NormalizedCoingeckoOmensData,
   NormalizedHolderEntry,
   NormalizedPool,
   OmenCard,
+  OmenCardSource,
   OmenSeverity,
   OmensAuthorities,
   OmensEnv,

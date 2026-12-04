@@ -252,11 +252,11 @@ describe('coingecko client and null-safe normalizer', () => {
 
     expect(response.authorities).toEqual({
       status: 'ok',
-      mintAuthorityStatus: 'ok',
-      freezeAuthorityStatus: 'ok',
       mintAuthority: activeAuth,
       freezeAuthority: null,
       source: 'solana-rpc',
+      mint: { value: activeAuth, status: 'ok', source: 'solana-rpc' },
+      freeze: { value: null, status: 'ok', source: 'solana-rpc' },
     });
     expect(response.cards[0].severity).toBe('warning');
     expect(response.cards[0].headline).toContain('Mint authority is still active');
