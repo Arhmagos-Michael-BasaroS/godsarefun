@@ -7,6 +7,7 @@ import { cachedFetch } from './cache';
 import { ConfigError, upstreamConfig } from './coingecko';
 import { corsHeaders, json, respond } from './http';
 import { BadRequest, resolveRoute } from './routes';
+import { buildQuote } from './quote';
 
 export interface Env {
   CG_CACHE: KVNamespace;
@@ -14,6 +15,7 @@ export interface Env {
   COINGECKO_API_BASE?: string;
   ALLOWED_ORIGINS?: string; // comma-separated exact origins
   RATE_LIMITER?: RateLimit; // optional [[ratelimits]] binding
+  QUOTE_SIGNER_KEYPAIR?: string; // Worker secret: the devnet quote key (Solana keypair JSON); never a [var]
 }
 
 const CG_PREFIX = '/api/cg/';
@@ -41,7 +43,8 @@ export default {
       return json(200, { ok: upstream !== 'misconfigured', upstream, cache: Boolean(env.CG_CACHE) }, cors);
     }
 
-    if (!url.pathname.startsWith(CG_PREFIX)) return json(404, { error: 'not_found' }, cors);
+    const isQuote = url.pathname === '/api/quote';
+    if (!isQuote && !url.pathname.startsWith(CG_PREFIX)) return json(404, { error: 'not_found' }, cors);
 
     if (env.RATE_LIMITER) {
       const ip = req.headers.get('CF-Connecting-IP') ?? 'unknown';
@@ -53,6 +56,24 @@ export default {
         console.error('[cg] rate limiter unavailable; failing open:', String(e));
       }
       if (!allowed) return json(429, { error: 'rate_limited' }, { ...cors, 'Retry-After': '60' });
+    }
+
+    if (isQuote) {
+      let qcfg;
+      try {
+        qcfg = upstreamConfig(env);
+      } catch (e) {
+        if (e instanceof ConfigError) return json(500, { error: 'misconfigured' }, cors);
+        throw e;
+      }
+      const q = await buildQuote(env.CG_CACHE, ctx, qcfg, env.QUOTE_SIGNER_KEYPAIR, Date.now());
+      if (q.kind === 'error') {
+        return json(q.status, { error: q.error }, { ...cors, ...(q.retryAfter ? { 'Retry-After': q.retryAfter } : {}) });
+      }
+      return new Response(q.body, {
+        status: 200,
+        headers: { 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', ...cors },
+      });
     }
 
     let route;
