@@ -1,0 +1,58 @@
+import { PublicKey } from '@solana/web3.js';
+
+export const SHRINE_PROGRAM_ID = new PublicKey('BdEJT5Mpzuohn79vMoivnUQGDhPAP9nf1GbkC69Fgjur');
+export const MPL_CORE_PROGRAM_ID = new PublicKey('CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d');
+export const SPL_TOKEN_PROGRAM_ID = new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA');
+export const SPL_TOKEN_2022_PROGRAM_ID = new PublicKey(
+  'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'
+);
+export const ASSOCIATED_TOKEN_PROGRAM_ID = new PublicKey(
+  'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL'
+);
+export const INSTRUCTIONS_SYSVAR_ID = new PublicKey(
+  'Sysvar1nstructions1111111111111111111111111'
+);
+
+export const DEVNET_CONFIG_PDA = new PublicKey('DRWZePZVxRYJM6FhM7KgffC9gGQEbP5jjB5vGt75NCbA');
+export const DEVNET_RELICS_COLLECTION = new PublicKey(
+  '4nKRTy1ZDqzu7j7h7D5cF9Nx8tJysgjbBcoxiJujLoBo'
+);
+export const DEVNET_COLLECTION_AUTHORITY_PDA = new PublicKey(
+  'TRy8BP4xaWVXxZ9PWMqh5CoziovvzAp9251RefuxMdo'
+);
+export const DEVNET_QUOTE_SIGNER = new PublicKey('7oocVEXgd2NALhgU7ZWy2hgNHQp77UN17R9RFsDm8kH7');
+
+export interface DevnetLiveSpace {
+  spaceId: string;
+  spacePda: string;
+  symbol: string;
+  name: string;
+  kind: 'Temple' | 'Shrine';
+  badge: string;
+}
+
+export const DEVNET_LIVE_SPACES: readonly DevnetLiveSpace[] = [
+  {
+    spaceId: 'BQcJ61dxnzSBkURb4gGr1L9xxGzxfZZf9x2wKRfb1xpi',
+    spacePda: 'A84MQyYvN4qbbZumYRKmnUyAJh5tx1hFP1X5PdbrJ3nJ',
+    symbol: 'SMOKE',
+    name: 'SMOKE Temple',
+    kind: 'Temple',
+    badge: 'Live Devnet Temple',
+  },
+  {
+    spaceId: '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU',
+    spacePda: 'F8iLxNmYqSbkbpKzacjRAyEeC3JcxBDnkGA7LoPXU1di',
+    symbol: 'USDC',
+    name: 'Devnet USDC Token Shrine',
+    kind: 'Shrine',
+    badge: 'Live Token Shrine',
+  },
+];
+
+/**
+ * Formats a Solana Devnet Explorer URL for a transaction or account address.
+ */
+export function devnetExplorerUrl(kind: 'tx' | 'address', value: string): string {
+  return `https://explorer.solana.com/${kind}/${encodeURIComponent(value)}?cluster=devnet`;
+}

@@ -320,6 +320,94 @@ export async function fetchSolUsdQuote(signal?: AbortSignal): Promise<SolUsdQuot
   };
 }
 
+export interface SignedSolUsdQuote {
+  solUsdMicro: bigint;
+  expiresAt: bigint;
+  signature: Uint8Array;
+  quoteSigner: string;
+  fetchedAtIso?: string;
+}
+
+interface RawSignedQuotePayload {
+  sol_usd_micro?: string | number;
+  solUsdMicro?: string | number;
+  expires_at?: string | number;
+  expiresAt?: string | number;
+  signature_hex?: string;
+  signature_b64?: string;
+  signature?: string;
+  quote_signer?: string;
+  quoteSigner?: string;
+  meta?: WorkerMeta;
+}
+
+interface RawSignedQuoteResponse extends RawSignedQuotePayload {
+  data?: RawSignedQuotePayload;
+}
+
+function decodeSignatureBytes(raw: RawSignedQuotePayload): Uint8Array {
+  const hex = typeof raw.signature_hex === 'string' ? raw.signature_hex.trim() : '';
+  if (hex) {
+    const clean = hex.startsWith('0x') ? hex.slice(2) : hex;
+    if (!/^[0-9a-fA-F]{128}$/.test(clean)) {
+      throw new Error('Signed quote signature_hex is invalid.');
+    }
+    const out = new Uint8Array(64);
+    for (let i = 0; i < 64; i += 1) {
+      out[i] = Number.parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+    }
+    return out;
+  }
+
+  const b64 =
+    typeof raw.signature_b64 === 'string'
+      ? raw.signature_b64.trim()
+      : typeof raw.signature === 'string'
+        ? raw.signature.trim()
+        : '';
+  if (!b64) {
+    throw new Error('Signed quote is missing a signature.');
+  }
+  const binary = atob(b64);
+  if (binary.length !== 64) {
+    throw new Error('Signed quote signature must be 64 bytes.');
+  }
+  const out = new Uint8Array(64);
+  for (let i = 0; i < 64; i += 1) {
+    out[i] = binary.charCodeAt(i);
+  }
+  return out;
+}
+
+export async function fetchSignedSolUsdQuote(signal?: AbortSignal): Promise<SignedSolUsdQuote> {
+  const raw = await fetchJson<RawSignedQuoteResponse>('/api/quote', signal);
+  const payload = raw.data ?? raw;
+  const microRaw = payload.sol_usd_micro ?? payload.solUsdMicro;
+  const expRaw = payload.expires_at ?? payload.expiresAt;
+  const quoteSigner = (payload.quote_signer ?? payload.quoteSigner ?? '').trim();
+
+  if (microRaw === undefined || expRaw === undefined || !isValidSolanaAddress(quoteSigner)) {
+    throw new Error('Malformed signed quote response from Worker.');
+  }
+
+  const solUsdMicro = BigInt(microRaw);
+  const expiresAt = BigInt(expRaw);
+  if (solUsdMicro < 1_000_000n || solUsdMicro > 100_000_000_000n) {
+    throw new Error('Signed SOL/USD rate is out of bounds.');
+  }
+  if (expiresAt <= 0n) {
+    throw new Error('Signed quote expiry is invalid.');
+  }
+
+  return {
+    solUsdMicro,
+    expiresAt,
+    signature: decodeSignatureBytes(payload),
+    quoteSigner,
+    fetchedAtIso: raw.meta?.fetched_at ?? payload.meta?.fetched_at,
+  };
+}
+
 export async function fetchShrineMarketSky(
   mint: string,
   signal?: AbortSignal

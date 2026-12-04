@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   computeSkyWeatherFromOhlcv,
+  fetchSignedSolUsdQuote,
   formatCompactUsd,
   formatUsdToSol,
   parsePoolsEnvelope,
@@ -163,5 +164,101 @@ describe('USD and SOL formatting', () => {
     expect(formatCompactUsd(4_100_000)).toBe('$4.10M');
     expect(formatUsdToSol(12, 200)).toBe('~0.0600 SOL');
     expect(formatUsdToSol(12, null)).toBeNull();
+  });
+});
+
+describe('Worker /api/quote signed quote parser', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('decodes hex and base64 64-byte signatures cleanly', async () => {
+    const signer = '7oocVEXgd2NALhgU7ZWy2hgNHQp77UN17R9RFsDm8kH7';
+    const hexSig = 'ab'.repeat(64);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            sol_usd_micro: '185000000',
+            expires_at: 1800000000,
+            signature_hex: hexSig,
+            quote_signer: signer,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      )
+    );
+
+    const qHex = await fetchSignedSolUsdQuote();
+    expect(qHex.solUsdMicro).toBe(185_000_000n);
+    expect(qHex.expiresAt).toBe(1_800_000_000n);
+    expect(qHex.signature).toHaveLength(64);
+    expect(qHex.signature[0]).toBe(0xab);
+    expect(qHex.quoteSigner).toBe(signer);
+
+    const b64Sig = btoa(String.fromCharCode(...new Uint8Array(64).fill(7)));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            sol_usd_micro: 200_000_000,
+            expires_at: 1800000120,
+            signature_b64: b64Sig,
+            quote_signer: signer,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      )
+    );
+
+    const qB64 = await fetchSignedSolUsdQuote();
+    expect(qB64.solUsdMicro).toBe(200_000_000n);
+    expect(qB64.signature[63]).toBe(7);
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            data: {
+              sol_usd_micro: '195000000',
+              expires_at: 1800000240,
+              signature_hex: hexSig,
+              quote_signer: signer,
+            },
+            meta: {
+              fetched_at: '2026-12-04T19:00:00.000Z',
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      )
+    );
+
+    const qEnv = await fetchSignedSolUsdQuote();
+    expect(qEnv.solUsdMicro).toBe(195_000_000n);
+    expect(qEnv.expiresAt).toBe(1_800_000_240n);
+    expect(qEnv.quoteSigner).toBe(signer);
+    expect(qEnv.fetchedAtIso).toBe('2026-12-04T19:00:00.000Z');
+  });
+
+  it('rejects out-of-range SOL/USD quote rates', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            sol_usd_micro: 500,
+            expires_at: 1800000000,
+            signature_hex: '00'.repeat(64),
+            quote_signer: '7oocVEXgd2NALhgU7ZWy2hgNHQp77UN17R9RFsDm8kH7',
+          }),
+          { status: 200 }
+        )
+      )
+    );
+    await expect(fetchSignedSolUsdQuote()).rejects.toThrow(/out of bounds/i);
   });
 });

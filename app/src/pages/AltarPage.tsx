@@ -1,9 +1,12 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useWallet } from '@solana/wallet-adapter-react';
+import { useConnection, useWallet } from '@solana/wallet-adapter-react';
+import { PublicKey } from '@solana/web3.js';
 import { DevnetWalletModal } from '../components/DevnetWalletModal';
 import { MechanicsDrawer } from '../components/MechanicsDrawer';
+import { DEVNET_RELICS_COLLECTION } from '../config/shrine';
 import { isValidSolanaAddress, shortenAddress } from '../config/solana';
+import { fetchCoreAssetsByOwner, type AltarHoldingEntry } from '../lib/shrineClient';
 import type { AltarRelicItem } from '../scene/types';
 
 const LazyAltarScene = lazy(() =>
@@ -36,12 +39,49 @@ const DEMO_RELICS: AltarRelicItem[] = [
 
 export function AltarPage() {
   const { wallet = 'demo' } = useParams<{ wallet: string }>();
+  const { connection } = useConnection();
   const { connected, publicKey } = useWallet();
+
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [walletModalOpen, setWalletModalOpen] = useState(false);
+  const [holdings, setHoldings] = useState<AltarHoldingEntry[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   const isDemo = wallet === 'demo';
   const walletValid = isDemo || isValidSolanaAddress(wallet);
+
+  const loadHoldings = useCallback(
+    async (targetWallet: string) => {
+      setLoading(true);
+      setLoadError(null);
+      try {
+        const entries = await fetchCoreAssetsByOwner(
+          connection,
+          new PublicKey(targetWallet),
+          DEVNET_RELICS_COLLECTION
+        );
+        setHoldings(entries);
+      } catch (err) {
+        setHoldings([]);
+        setLoadError(
+          err instanceof Error ? err.message : 'Could not fetch devnet Core NFT holdings.'
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [connection]
+  );
+
+  useEffect(() => {
+    if (isDemo || !walletValid) {
+      setHoldings([]);
+      return;
+    }
+    void loadHoldings(wallet);
+  }, [isDemo, wallet, walletValid, reloadNonce, loadHoldings]);
 
   const displayLabel = useMemo(() => {
     if (isDemo) return 'Demo Altar Preview';
@@ -53,8 +93,8 @@ export function AltarPage() {
     if (isDemo) {
       return DEMO_RELICS;
     }
-    return [];
-  }, [isDemo]);
+    return holdings.map((entry) => entry.item);
+  }, [isDemo, holdings]);
 
   if (!walletValid) {
     return (
@@ -115,16 +155,38 @@ export function AltarPage() {
         </div>
 
         <aside className="shrine-hud" aria-label="My Altar holdings">
-          <h2>Collected Offerings &amp; Relics</h2>
+          <div className="hud-section__head">
+            <h2>Collected Offerings &amp; Relics</h2>
+            {!isDemo && (
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                disabled={loading}
+                onClick={() => setReloadNonce((n) => n + 1)}
+              >
+                {loading ? 'Loading...' : 'Refresh'}
+              </button>
+            )}
+          </div>
+
           <p className="hud-copy">
             {isDemo
               ? 'Previewing a sample Altar with three Core NFT artifacts. Connect your devnet wallet to open your own Altar.'
-              : 'Kept offerings and relics held by this devnet wallet appear on your Altar shelf.'}
+              : 'Metaplex Core NFTs held by this devnet wallet inside the godsare.fun Relics collection.'}
           </p>
 
-          {relicsToShow.length > 0 ? (
+          {loading && (
+            <div className="catalog-list" aria-busy="true">
+              <div className="omen-card">
+                <div className="skeleton-line skeleton-line--short" />
+                <div className="skeleton-line" />
+              </div>
+            </div>
+          )}
+
+          {!loading && isDemo && (
             <div className="catalog-list">
-              {relicsToShow.map((relic) => (
+              {DEMO_RELICS.map((relic) => (
                 <div key={relic.id} className="catalog-item">
                   <div>
                     <div className="catalog-item__title">{relic.name}</div>
@@ -132,13 +194,42 @@ export function AltarPage() {
                       Slot: {relic.slot} · GGF tier {relic.tierValue}
                     </div>
                   </div>
-                  <span className="pill pill--subtle">On Altar</span>
+                  <span className="pill pill--subtle">Preview</span>
                 </div>
               ))}
             </div>
-          ) : (
+          )}
+
+          {!loading && !isDemo && holdings.length > 0 && (
+            <div className="catalog-list">
+              {holdings.map((entry) => (
+                <div key={entry.item.id} className="catalog-item">
+                  <div>
+                    <div className="catalog-item__title">{entry.asset.name}</div>
+                    <div className="catalog-item__meta">
+                      Slot: {entry.item.slot} · {shortenAddress(entry.asset.pubkey.toBase58(), 4, 4)}
+                    </div>
+                  </div>
+                  <a
+                    href={entry.explorerUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn btn--secondary btn--sm"
+                  >
+                    Explorer ↗
+                  </a>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {!loading && !isDemo && holdings.length === 0 && (
             <div className="helper-box">
-              <span>No kept offerings or relics found in this Altar yet.</span>
+              <span>
+                {loadError
+                  ? `Could not load Core NFT holdings (${loadError}).`
+                  : 'No kept offerings or relics found in this devnet wallet yet.'}
+              </span>
               <Link to="/" className="btn btn--secondary btn--sm">
                 Explore Token Shrines
               </Link>

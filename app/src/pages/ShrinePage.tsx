@@ -1,17 +1,32 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useWallet } from '@solana/wallet-adapter-react';
+import { useConnection, useWallet } from '@solana/wallet-adapter-react';
+import { PublicKey, Transaction } from '@solana/web3.js';
 import { AttributionBadge } from '../components/AttributionBadge';
 import { DevnetWalletModal } from '../components/DevnetWalletModal';
 import { MechanicsDrawer } from '../components/MechanicsDrawer';
+import { DEVNET_LIVE_SPACES, devnetExplorerUrl } from '../config/shrine';
 import {
   isValidSolanaAddress,
   SAMPLE_TOKEN_SHRINES,
   shortenAddress,
 } from '../config/solana';
 import {
+  buildBuyTx,
+  buildListItemIx,
+  buildOpenAndPrayTx,
+  currentUtcDay,
+  fetchExistingRecipientAtas,
+  fetchOnChainSpaceBundle,
+  formatShrineError,
+  type DecodedItem,
+  type OnChainSpaceBundle,
+  type ShrineItemKind,
+} from '../lib/shrineClient';
+import {
   fetchShrineMarketSky,
   fetchShrineOmens,
+  fetchSignedSolUsdQuote,
   fetchSolUsdQuote,
   formatCompactUsd,
   formatUsdToSol,
@@ -27,7 +42,7 @@ const LazyShrineScene = lazy(() =>
 type ShrineTab = 'omens' | 'pray' | 'offer';
 type MintDisposition = 'keep' | 'gift';
 
-interface CatalogEntry {
+interface PreviewCatalogEntry {
   id: string;
   label: string;
   slot: 'candle' | 'incense' | 'talisman' | 'relic';
@@ -37,7 +52,7 @@ interface CatalogEntry {
   tint: string;
 }
 
-const SHRINE_CATALOG: readonly CatalogEntry[] = [
+const PREVIEW_CATALOG: readonly PreviewCatalogEntry[] = [
   {
     id: 'wax-candle',
     label: 'Vigil Wax Candle',
@@ -65,15 +80,6 @@ const SHRINE_CATALOG: readonly CatalogEntry[] = [
     effect: 'sparkle.gold+halo',
     tint: '#f59e0b',
   },
-  {
-    id: 'blessing-scroll',
-    label: 'Sanctuary Blessing Scroll',
-    slot: 'relic',
-    usdCost: 25,
-    kind: 'relic',
-    effect: 'sparkle.gold',
-    tint: '#38bdf8',
-  },
 ];
 
 const DEFAULT_WEATHER: SkyWeather = {
@@ -90,15 +96,26 @@ function authorityLabel(state: 'revoked' | 'active' | 'unknown', authority: stri
   return 'Unknown — could not verify';
 }
 
+function formatGraceTokens(raw: bigint): string {
+  const whole = raw / 1_000_000n;
+  return whole.toLocaleString('en-US');
+}
+
 export function ShrinePage() {
   const { mint = '' } = useParams<{ mint: string }>();
-  const { connected, publicKey } = useWallet();
+  const { connection } = useConnection();
+  const { connected, publicKey, sendTransaction } = useWallet();
 
   const [activeTab, setActiveTab] = useState<ShrineTab>('omens');
-  const [lanternCount, setLanternCount] = useState<number>(3);
+  const [localLanternBonus, setLocalLanternBonus] = useState<number>(3);
   const [prayerText, setPrayerText] = useState('');
   const [disposition, setDisposition] = useState<MintDisposition>('keep');
   const [statusNote, setStatusNote] = useState<string | null>(null);
+  const [txLink, setTxLink] = useState<{ signature: string; assetPubkey?: string; label: string } | null>(
+    null
+  );
+  const [txBusy, setTxBusy] = useState(false);
+
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [walletModalOpen, setWalletModalOpen] = useState(false);
 
@@ -110,8 +127,21 @@ export function ShrinePage() {
   const [solUsd, setSolUsd] = useState<SolUsdQuote | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
 
-  const [previewOfferings, setPreviewOfferings] = useState<NonNullable<ShrineSceneProps['offerings']>>([]);
-  const [previewRelics, setPreviewRelics] = useState<NonNullable<ShrineSceneProps['giftedRelics']>>([]);
+  const [onChain, setOnChain] = useState<OnChainSpaceBundle | null>(null);
+  const [onChainLoading, setOnChainLoading] = useState(false);
+  const [onChainNonce, setOnChainNonce] = useState(0);
+
+  const [listKind, setListKind] = useState<ShrineItemKind>('Offering');
+  const [listName, setListName] = useState('');
+  const [listUsd, setListUsd] = useState('1.00');
+  const [listUri, setListUri] = useState('https://godsare.fun/relics/candle.json');
+
+  const [previewOfferings, setPreviewOfferings] = useState<NonNullable<ShrineSceneProps['offerings']>>(
+    []
+  );
+  const [previewRelics, setPreviewRelics] = useState<NonNullable<ShrineSceneProps['giftedRelics']>>(
+    []
+  );
 
   const mintValid = isValidSolanaAddress(mint);
 
@@ -120,7 +150,12 @@ export function ShrinePage() {
     [mint]
   );
 
-  const loadShrineData = useCallback(async (targetMint: string, signal: AbortSignal) => {
+  const knownDevnetSpace = useMemo(
+    () => DEVNET_LIVE_SPACES.find((item) => item.spaceId === mint),
+    [mint]
+  );
+
+  const loadMarketData = useCallback(async (targetMint: string, signal: AbortSignal) => {
     setOmensLoading(true);
     setOmensError(null);
 
@@ -143,31 +178,63 @@ export function ShrinePage() {
       );
     }
 
-    if (skyResult.status === 'fulfilled') {
-      setMarketSky(skyResult.value);
-    } else {
-      setMarketSky(null);
-    }
-
-    if (solResult.status === 'fulfilled') {
-      setSolUsd(solResult.value);
-    } else {
-      setSolUsd(null);
-    }
-
+    setMarketSky(skyResult.status === 'fulfilled' ? skyResult.value : null);
+    setSolUsd(solResult.status === 'fulfilled' ? solResult.value : null);
     setOmensLoading(false);
   }, []);
 
   useEffect(() => {
     if (!mintValid) return undefined;
     const controller = new AbortController();
-    void loadShrineData(mint, controller.signal);
+    void loadMarketData(mint, controller.signal);
     return () => controller.abort();
-  }, [mint, mintValid, reloadNonce, loadShrineData]);
+  }, [mint, mintValid, reloadNonce, loadMarketData]);
+
+  useEffect(() => {
+    if (!mintValid) return undefined;
+    let active = true;
+    setOnChainLoading(true);
+    void fetchOnChainSpaceBundle(connection, new PublicKey(mint), publicKey ?? undefined)
+      .then((bundle) => {
+        if (active) setOnChain(bundle);
+      })
+      .catch(() => {
+        if (active) setOnChain(null);
+      })
+      .finally(() => {
+        if (active) setOnChainLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [connection, mint, mintValid, publicKey, onChainNonce]);
 
   const displaySymbol =
-    omensData?.symbol || marketSky?.symbol || knownMeta?.symbol || shortenAddress(mint || 'TOKEN', 4, 4);
-  const displayName = omensData?.name || marketSky?.name || knownMeta?.name || 'Token Shrine';
+    onChain?.space?.symbol ||
+    omensData?.symbol ||
+    marketSky?.symbol ||
+    knownDevnetSpace?.symbol ||
+    knownMeta?.symbol ||
+    shortenAddress(mint || 'TOKEN', 4, 4);
+
+  const displayName =
+    knownDevnetSpace?.name ||
+    omensData?.name ||
+    marketSky?.name ||
+    knownMeta?.name ||
+    (onChain?.space?.kind === 'Temple' ? `${displaySymbol} Temple` : 'Token Shrine');
+
+  const isTempleSpace =
+    onChain?.space?.kind === 'Temple' || knownDevnetSpace?.kind === 'Temple';
+
+  const canTransactOnDevnet = Boolean(
+    onChain && (onChain.space?.opened || onChain.isTokenMintOnDevnet)
+  );
+
+  const alreadyPrayedToday = useMemo(() => {
+    if (!onChain?.worshipper) return false;
+    return onChain.worshipper.lastPrayerDay >= currentUtcDay();
+  }, [onChain]);
 
   const weather: SkyWeather = useMemo(() => {
     if (marketSky?.weather) {
@@ -175,9 +242,23 @@ export function ShrinePage() {
     }
     return {
       ...DEFAULT_WEATHER,
-      mood: knownMeta?.mood ?? 'aurora',
+      mood: knownMeta?.mood ?? (isTempleSpace ? 'aurora' : 'calm'),
     };
-  }, [marketSky, knownMeta]);
+  }, [marketSky, knownMeta, isTempleSpace]);
+
+  const lanternCount = useMemo(() => {
+    if (onChain?.space) {
+      return Math.min(30, Math.max(1, Number(onChain.space.prayersTotal)));
+    }
+    return localLanternBonus;
+  }, [onChain, localLanternBonus]);
+
+  const giftedRelics = useMemo(() => {
+    if (onChain && onChain.spaceHoldings.length > 0) {
+      return [...onChain.spaceHoldings.map((h) => h.item), ...previewRelics];
+    }
+    return previewRelics;
+  }, [onChain, previewRelics]);
 
   const mintAuth = useMemo(
     () => resolveAuthorityState(omensData?.authorities, 'mint'),
@@ -205,18 +286,188 @@ export function ShrinePage() {
     );
   }
 
-  const handlePrayerPreview = () => {
-    setLanternCount((prev) => Math.min(30, prev + 1));
+  const handleOnChainPray = async () => {
+    if (!connected || !publicKey) {
+      setWalletModalOpen(true);
+      return;
+    }
+    setTxBusy(true);
+    setStatusNote(null);
+    setTxLink(null);
+    try {
+      const tx = buildOpenAndPrayTx({
+        wallet: publicKey,
+        spaceId: new PublicKey(mint),
+        spaceAlreadyOpen: Boolean(onChain?.space?.opened),
+      });
+      const signature = await sendTransaction(tx, connection);
+      const latest = await connection.getLatestBlockhash('confirmed');
+      await connection.confirmTransaction(
+        {
+          signature,
+          blockhash: latest.blockhash,
+          lastValidBlockHeight: latest.lastValidBlockHeight,
+        },
+        'confirmed'
+      );
+      setPrayerText('');
+      setTxLink({ signature, label: 'Prayer lantern confirmed on Solana devnet' });
+      setOnChainNonce((n) => n + 1);
+    } catch (err) {
+      setStatusNote(formatShrineError(err));
+    } finally {
+      setTxBusy(false);
+    }
+  };
+
+  const handleLocalPrayerPreview = () => {
+    setLocalLanternBonus((prev) => Math.min(30, prev + 1));
     const trimmed = prayerText.trim();
     setPrayerText('');
     setStatusNote(
-      connected
-        ? `Lantern lit${trimmed ? ` ("${trimmed}")` : ''}. First on-chain prayer opens this Shrine in one devnet transaction once the Shrine program attaches.`
-        : 'Preview lantern lit locally. Connect a devnet wallet to record your daily prayer on-chain.'
+      `Preview lantern lit${trimmed ? ` ("${trimmed}")` : ''}. This mint exists on mainnet only; open a devnet space below to pray on-chain.`
     );
   };
 
-  const handleOfferPreview = (entry: CatalogEntry) => {
+  const handleOnChainBuy = async (item: DecodedItem) => {
+    if (!connected || !publicKey) {
+      setWalletModalOpen(true);
+      return;
+    }
+    if (!onChain?.config || !onChain?.space) {
+      setStatusNote('On-chain space config is still loading.');
+      return;
+    }
+
+    setTxBusy(true);
+    setStatusNote(null);
+    setTxLink(null);
+
+    try {
+      let quote;
+      try {
+        quote = await fetchSignedSolUsdQuote();
+      } catch (quoteErr) {
+        const msg = quoteErr instanceof Error ? quoteErr.message : '';
+        throw new Error(
+          `Signed SOL/USD quote endpoint (/api/quote) is unavailable right now${msg ? ` (${msg})` : ''}.`
+        );
+      }
+
+      const existingAtas = await fetchExistingRecipientAtas(
+        connection,
+        onChain.config,
+        onChain.space,
+        item
+      ).catch(() => new Set<string>());
+
+      const destination =
+        disposition === 'keep' ? 'Keep' : item.kind === 'Offering' ? 'Offer' : 'Gift';
+
+      const { prepTransaction, transaction, assetKeypair } = buildBuyTx({
+        buyer: publicKey,
+        config: onChain.config,
+        space: onChain.space,
+        item,
+        destination,
+        quote,
+        existingAtas,
+      });
+
+      if (prepTransaction) {
+        setStatusNote('Initializing recipient Grace token accounts (step 1 of 2)...');
+        const prepSig = await sendTransaction(prepTransaction, connection);
+        const prepLatest = await connection.getLatestBlockhash('confirmed');
+        await connection.confirmTransaction(
+          {
+            signature: prepSig,
+            blockhash: prepLatest.blockhash,
+            lastValidBlockHeight: prepLatest.lastValidBlockHeight,
+          },
+          'confirmed'
+        );
+        setStatusNote('Confirming Relics & Grace purchase (step 2 of 2)...');
+      }
+
+      const signature = await sendTransaction(transaction, connection, {
+        signers: [assetKeypair],
+      });
+      const latest = await connection.getLatestBlockhash('confirmed');
+      await connection.confirmTransaction(
+        {
+          signature,
+          blockhash: latest.blockhash,
+          lastValidBlockHeight: latest.lastValidBlockHeight,
+        },
+        'confirmed'
+      );
+
+      setTxLink({
+        signature,
+        assetPubkey: assetKeypair.publicKey.toBase58(),
+        label: `Minted Core NFT "${item.name}" (${destination})`,
+      });
+      setOnChainNonce((n) => n + 1);
+    } catch (err) {
+      setStatusNote(formatShrineError(err));
+    } finally {
+      setTxBusy(false);
+    }
+  };
+
+  const handleListItem = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!connected || !publicKey) {
+      setWalletModalOpen(true);
+      return;
+    }
+    if (!onChain?.space?.opened) {
+      setStatusNote('Open this Shrine first with a prayer before listing items.');
+      return;
+    }
+    const parsedUsd = Number(listUsd);
+    if (!Number.isFinite(parsedUsd) || parsedUsd <= 0) {
+      setStatusNote('Enter a valid USD cost greater than $0.00.');
+      return;
+    }
+    const usdCents = BigInt(Math.round(parsedUsd * 100));
+
+    setTxBusy(true);
+    setStatusNote(null);
+    setTxLink(null);
+    try {
+      const ix = buildListItemIx({
+        creator: publicKey,
+        spaceId: new PublicKey(mint),
+        nextItemId: onChain.space.nextItemId,
+        kind: listKind,
+        usdCents,
+        name: listName.trim(),
+        uri: listUri.trim(),
+      });
+      const tx = new Transaction().add(ix);
+      tx.feePayer = publicKey;
+      const signature = await sendTransaction(tx, connection);
+      const latest = await connection.getLatestBlockhash('confirmed');
+      await connection.confirmTransaction(
+        {
+          signature,
+          blockhash: latest.blockhash,
+          lastValidBlockHeight: latest.lastValidBlockHeight,
+        },
+        'confirmed'
+      );
+      setListName('');
+      setTxLink({ signature, label: `Listed "${listName.trim()}" on devnet` });
+      setOnChainNonce((n) => n + 1);
+    } catch (err) {
+      setStatusNote(formatShrineError(err));
+    } finally {
+      setTxBusy(false);
+    }
+  };
+
+  const handlePreviewOffer = (entry: PreviewCatalogEntry) => {
     const modeLabel =
       entry.kind === 'offering'
         ? disposition === 'keep'
@@ -257,17 +508,8 @@ export function ShrinePage() {
       }
     }
 
-    if (!connected) {
-      setWalletModalOpen(true);
-      setStatusNote(
-        `Connect a devnet wallet to mint "${entry.label}" (${modeLabel}).`
-      );
-      return;
-    }
-
-    const solEstimate = formatUsdToSol(entry.usdCost, solUsd?.usdPerSol ?? null);
     setStatusNote(
-      `Prepared "${entry.label}" ($${entry.usdCost} USD${solEstimate ? ` · ${solEstimate}` : ''} in devnet SOL · ${modeLabel}).`
+      `Preview selected: "${entry.label}" ($${entry.usdCost} USD · ${modeLabel}). Open a devnet Shrine below to mint on-chain Core NFTs.`
     );
   };
 
@@ -294,27 +536,44 @@ export function ShrinePage() {
               activeEmbers={previewOfferings.length}
               emblemUri={marketSky?.emblemUri}
               offerings={previewOfferings}
-              giftedRelics={previewRelics}
+              giftedRelics={giftedRelics}
             />
           </Suspense>
 
           <div className="stage-overlay stage-overlay--top">
             <div>
-              <span className="pill pill--subtle">Token Shrine</span>
+              <span className="pill pill--subtle">
+                {isTempleSpace ? 'Temple' : 'Token Shrine'}
+              </span>
               <h1 className="stage-title">
                 ${displaySymbol} · {displayName}
               </h1>
               <code className="mint-chip">{mint}</code>
-              {marketSky && (
-                <div className="stage-market-pills">
-                  <span className="pill pill--subtle">
-                    Depth: {formatCompactUsd(marketSky.liquidityUsd)}
-                  </span>
-                  <span className="pill pill--subtle">
-                    24h Vol: {formatCompactUsd(marketSky.volume24hUsd)}
-                  </span>
-                </div>
-              )}
+              <div className="stage-market-pills">
+                {onChain?.space?.opened && (
+                  <a
+                    href={devnetExplorerUrl('address', onChain.space.address.toBase58())}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="pill pill--devnet"
+                  >
+                    Devnet Open · TP ${(Number(onChain.space.tpCents) / 100).toFixed(2)} ↗
+                  </a>
+                )}
+                {!onChainLoading && !onChain?.space?.opened && onChain?.isTokenMintOnDevnet && (
+                  <span className="pill pill--devnet">Devnet Mint · Opens on First Use</span>
+                )}
+                {marketSky && (
+                  <>
+                    <span className="pill pill--subtle">
+                      Depth: {formatCompactUsd(marketSky.liquidityUsd)}
+                    </span>
+                    <span className="pill pill--subtle">
+                      24h Vol: {formatCompactUsd(marketSky.volume24hUsd)}
+                    </span>
+                  </>
+                )}
+              </div>
             </div>
             <button
               type="button"
@@ -373,27 +632,52 @@ export function ShrinePage() {
           {activeTab === 'omens' && (
             <div className="hud-section" role="tabpanel">
               <div className="hud-section__head">
-                <h2>Three Plain-English Omens</h2>
+                <h2>{isTempleSpace ? 'Temple Status & Omens' : 'Three Plain-English Omens'}</h2>
                 <AttributionBadge
                   meta={marketSky?.meta}
                   updatedAtIso={omensData?.attribution.updatedAtIso}
                 />
               </div>
 
-              <div className="authority-bar">
-                <div className={`authority-chip authority-chip--${mintAuth.state}`}>
-                  <span>Mint Authority:</span>
-                  <strong>{authorityLabel(mintAuth.state, mintAuth.authority)}</strong>
+              {onChain?.space?.opened && (
+                <div className="onchain-stats-grid">
+                  <div className="stat-tile">
+                    <span className="stat-tile__label">Temple Power</span>
+                    <span className="stat-tile__value">
+                      ${(Number(onChain.space.tpCents) / 100).toFixed(2)}
+                    </span>
+                  </div>
+                  <div className="stat-tile">
+                    <span className="stat-tile__label">Prayers Lit</span>
+                    <span className="stat-tile__value">{onChain.space.prayersTotal.toString()}</span>
+                  </div>
+                  <div className="stat-tile">
+                    <span className="stat-tile__label">Grace Burned</span>
+                    <span className="stat-tile__value">
+                      {formatGraceTokens(onChain.space.burnedRaw)}
+                    </span>
+                  </div>
                 </div>
-                <div className={`authority-chip authority-chip--${freezeAuth.state}`}>
-                  <span>Freeze Authority:</span>
-                  <strong>{authorityLabel(freezeAuth.state, freezeAuth.authority)}</strong>
-                </div>
-              </div>
-              <p className="quiet-hint">
-                Freeze authority affects holdings of this specific token only, never your whole
-                wallet.
-              </p>
+              )}
+
+              {!isTempleSpace && (
+                <>
+                  <div className="authority-bar">
+                    <div className={`authority-chip authority-chip--${mintAuth.state}`}>
+                      <span>Mint Authority:</span>
+                      <strong>{authorityLabel(mintAuth.state, mintAuth.authority)}</strong>
+                    </div>
+                    <div className={`authority-chip authority-chip--${freezeAuth.state}`}>
+                      <span>Freeze Authority:</span>
+                      <strong>{authorityLabel(freezeAuth.state, freezeAuth.authority)}</strong>
+                    </div>
+                  </div>
+                  <p className="quiet-hint">
+                    Freeze authority affects holdings of this specific token only, never your whole
+                    wallet.
+                  </p>
+                </>
+              )}
 
               {omensLoading && (
                 <div className="omen-list" aria-busy="true" aria-label="Loading Omens">
@@ -428,17 +712,21 @@ export function ShrinePage() {
               {!omensLoading && !omensData && (
                 <div className="helper-box">
                   <span>
-                    {omensError
-                      ? `Live Omen data could not be loaded (${omensError}).`
-                      : 'Live Omen data is unavailable right now.'}
+                    {isTempleSpace
+                      ? 'Temples honor original communities and track Temple Power and offerings on-chain rather than external pool data.'
+                      : omensError
+                        ? `Live Omen data could not be loaded (${omensError}).`
+                        : 'Live Omen data is unavailable right now.'}
                   </span>
-                  <button
-                    type="button"
-                    className="btn btn--secondary btn--sm"
-                    onClick={() => setReloadNonce((n) => n + 1)}
-                  >
-                    Retry Omens Check
-                  </button>
+                  {!isTempleSpace && (
+                    <button
+                      type="button"
+                      className="btn btn--secondary btn--sm"
+                      onClick={() => setReloadNonce((n) => n + 1)}
+                    >
+                      Retry Omens Check
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -454,6 +742,30 @@ export function ShrinePage() {
               <p className="quiet-hint">
                 First prayer or offering opens this Shrine on Solana devnet in the same transaction.
               </p>
+
+              {onChain?.worshipper && (
+                <div className="onchain-stats-grid">
+                  <div className="stat-tile">
+                    <span className="stat-tile__label">Your Prayers</span>
+                    <span className="stat-tile__value">
+                      {onChain.worshipper.prayers.toString()}
+                    </span>
+                  </div>
+                  <div className="stat-tile">
+                    <span className="stat-tile__label">Promised Effort</span>
+                    <span className="stat-tile__value">
+                      {formatGraceTokens(onChain.worshipper.unvestedEffort)}
+                    </span>
+                  </div>
+                  <div className="stat-tile">
+                    <span className="stat-tile__label">Astral</span>
+                    <span className="stat-tile__value">
+                      {(Number(onChain.worshipper.astralMilli) / 1000).toFixed(1)}
+                    </span>
+                  </div>
+                </div>
+              )}
+
               <label htmlFor="prayer-note-input" className="field-label">
                 Prayer message (optional)
               </label>
@@ -466,26 +778,59 @@ export function ShrinePage() {
                 onChange={(e) => setPrayerText(e.target.value)}
                 placeholder="Write a short intention for this Shrine..."
               />
-              <button
-                type="button"
-                className="btn btn--primary btn--full"
-                onClick={handlePrayerPreview}
-              >
-                Light a Prayer Lantern
-              </button>
-              {!connected && (
-                <div className="helper-box">
-                  <span>Connect a Solana devnet wallet and grab test SOL to pray on-chain.</span>
-                  <div className="helper-box__actions">
-                    <button
-                      type="button"
-                      className="btn btn--secondary btn--sm"
-                      onClick={() => setWalletModalOpen(true)}
-                    >
-                      Connect Wallet &amp; Devnet Faucet
-                    </button>
+
+              {canTransactOnDevnet ? (
+                connected ? (
+                  <button
+                    type="button"
+                    className="btn btn--primary btn--full"
+                    onClick={() => void handleOnChainPray()}
+                    disabled={txBusy || alreadyPrayedToday}
+                  >
+                    {txBusy
+                      ? 'Confirming on Devnet...'
+                      : alreadyPrayedToday
+                        ? 'Already Prayed Today (00:00 UTC Reset)'
+                        : onChain?.space?.opened
+                          ? 'Light Daily Prayer Lantern (Devnet Tx)'
+                          : 'Open Shrine & Light First Lantern (Devnet Tx)'}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn--primary btn--full"
+                    onClick={() => setWalletModalOpen(true)}
+                  >
+                    Connect Devnet Wallet to Pray On-Chain
+                  </button>
+                )
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn--primary btn--full"
+                    onClick={handleLocalPrayerPreview}
+                  >
+                    Light Local Lantern Preview
+                  </button>
+                  <div className="helper-box">
+                    <span>
+                      This token mint lives on mainnet only. Try live devnet prayers and Core NFT
+                      offerings here:
+                    </span>
+                    <div className="helper-box__actions">
+                      {DEVNET_LIVE_SPACES.map((s) => (
+                        <Link
+                          key={s.spaceId}
+                          to={`/s/${s.spaceId}`}
+                          className="btn btn--secondary btn--sm"
+                        >
+                          {s.symbol} ({s.kind})
+                        </Link>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                </>
               )}
             </div>
           )}
@@ -521,34 +866,153 @@ export function ShrinePage() {
                 </button>
               </div>
 
-              <div className="catalog-list">
-                {SHRINE_CATALOG.map((item) => {
-                  const solEstimate = formatUsdToSol(item.usdCost, solUsd?.usdPerSol ?? null);
-                  return (
-                    <div key={item.id} className="catalog-item">
-                      <div>
-                        <div className="catalog-item__title">{item.label}</div>
-                        <div className="catalog-item__meta">
-                          {item.kind === 'offering' ? 'Offering Core NFT' : 'Relic Core NFT'} · $
-                          {item.usdCost} USD
-                          {solEstimate ? ` (${solEstimate} devnet)` : ' (devnet SOL)'}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        className="btn btn--secondary btn--sm"
-                        onClick={() => handleOfferPreview(item)}
-                      >
-                        {disposition === 'keep'
-                          ? 'Keep'
-                          : item.kind === 'offering'
-                            ? 'Offer'
-                            : 'Gift'}
-                      </button>
+              {canTransactOnDevnet ? (
+                <>
+                  {onChain && onChain.items.length > 0 ? (
+                    <div className="catalog-list">
+                      {onChain.items.map((item) => {
+                        const usdValue = Number(item.usdCents) / 100;
+                        const solEstimate = formatUsdToSol(usdValue, solUsd?.usdPerSol ?? null);
+                        return (
+                          <div key={item.itemId.toString()} className="catalog-item">
+                            <div>
+                              <div className="catalog-item__title">{item.name}</div>
+                              <div className="catalog-item__meta">
+                                {item.kind} Core NFT · ${usdValue.toFixed(2)} USD
+                                {solEstimate ? ` (${solEstimate} devnet)` : ' (devnet SOL)'} · Sold{' '}
+                                {item.sold.toString()}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              className="btn btn--secondary btn--sm"
+                              disabled={txBusy}
+                              onClick={() => void handleOnChainBuy(item)}
+                            >
+                              {txBusy
+                                ? 'Sending...'
+                                : disposition === 'keep'
+                                  ? 'Keep'
+                                  : item.kind === 'Offering'
+                                    ? 'Offer'
+                                    : 'Gift'}
+                            </button>
+                          </div>
+                        );
+                      })}
                     </div>
-                  );
-                })}
-              </div>
+                  ) : (
+                    <div className="helper-box">
+                      <span>
+                        {onChain?.space?.opened
+                          ? 'No items listed in this Shrine yet. List an offering or relic below to start.'
+                          : 'Light a first prayer lantern on the Pray tab to open this Shrine, then list items here.'}
+                      </span>
+                    </div>
+                  )}
+
+                  {onChain?.space?.opened && (
+                    <details className="list-item-details">
+                      <summary>List a Devnet Offering or Relic</summary>
+                      <form className="list-item-form" onSubmit={(e) => void handleListItem(e)}>
+                        <div className="list-item-row">
+                          <select
+                            className="text-input"
+                            aria-label="Item kind"
+                            value={listKind}
+                            onChange={(e) => setListKind(e.target.value as ShrineItemKind)}
+                          >
+                            <option value="Offering">Offering</option>
+                            <option value="Relic">Relic</option>
+                          </select>
+                          <input
+                            type="number"
+                            min="0.01"
+                            step="0.01"
+                            className="text-input"
+                            aria-label="USD cost"
+                            value={listUsd}
+                            onChange={(e) => setListUsd(e.target.value)}
+                            placeholder="USD cost"
+                          />
+                        </div>
+                        <input
+                          type="text"
+                          maxLength={32}
+                          required
+                          className="text-input"
+                          value={listName}
+                          onChange={(e) => setListName(e.target.value)}
+                          placeholder="Item name (1–32 chars)"
+                        />
+                        <input
+                          type="url"
+                          maxLength={200}
+                          required
+                          className="text-input"
+                          value={listUri}
+                          onChange={(e) => setListUri(e.target.value)}
+                          placeholder="Metadata URI (https://...)"
+                        />
+                        <button
+                          type="submit"
+                          className="btn btn--secondary btn--sm"
+                          disabled={txBusy}
+                        >
+                          {txBusy ? 'Submitting...' : 'List Item on Devnet'}
+                        </button>
+                      </form>
+                    </details>
+                  )}
+                </>
+              ) : (
+                <div className="catalog-list">
+                  {PREVIEW_CATALOG.map((item) => {
+                    const solEstimate = formatUsdToSol(item.usdCost, solUsd?.usdPerSol ?? null);
+                    return (
+                      <div key={item.id} className="catalog-item">
+                        <div>
+                          <div className="catalog-item__title">{item.label}</div>
+                          <div className="catalog-item__meta">
+                            {item.kind === 'offering' ? 'Offering Core NFT' : 'Relic Core NFT'} · $
+                            {item.usdCost} USD
+                            {solEstimate ? ` (${solEstimate} devnet)` : ' (devnet SOL)'}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn--secondary btn--sm"
+                          onClick={() => handlePreviewOffer(item)}
+                        >
+                          {disposition === 'keep'
+                            ? 'Keep'
+                            : item.kind === 'offering'
+                              ? 'Offer'
+                              : 'Gift'}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {txLink && (
+            <div className="tx-banner" role="status">
+              <strong>{txLink.label}</strong>
+              <a href={devnetExplorerUrl('tx', txLink.signature)} target="_blank" rel="noreferrer">
+                View Devnet Transaction ↗
+              </a>
+              {txLink.assetPubkey && (
+                <a
+                  href={devnetExplorerUrl('address', txLink.assetPubkey)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  View Minted Core NFT ({shortenAddress(txLink.assetPubkey, 4, 4)}) ↗
+                </a>
+              )}
             </div>
           )}
 
