@@ -6,7 +6,7 @@
   "description": "godsare.fun Cloudflare Worker: the Coingecko proxy (/api/cg/*) with a KV cache. The API key lives only here, as a Worker secret.",
   "license": "SEE LICENSE IN ../LICENSE",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "wrangler dev --env-file ../.env",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "smoke": "node scripts/smoke.mjs"
