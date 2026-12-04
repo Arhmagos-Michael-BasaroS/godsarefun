@@ -15,14 +15,14 @@
 | T1 | Toolchain (Rust 1.100.1, Agave 3.1.10, Anchor 1.1.2) | Arhmagos | Guardian | 2 Dec | ✅ |
 | T2 | Pre-build gate (devnet config, `.env`, the Coingecko form, registration) | Arhmagos | Thoth | **4 Dec** | ⏳ |
 | S0 | **Day-1 spike:** `mpl-core` CPI in Anchor 1.x. ✅ **Works** (LiteSVM vs the real Core program: 13,994 CU, 0.0033 SOL rent); no fallback needed. Rules: `spikes/mplcore_spike/SPIKE_S0_RESULT.md` | Thoth (spike) → Seshat (P1) | Gemini (Christina & Vitalik) | 4 Dec | ✅ |
-| F1 | App scaffold: Vite + React + TS + r3f/drei + the wallet adapter; routes `/`, `/s/:mint`, `/a/:wallet` | Gemini (Lupercal & Manus) | Seshat | 5 Dec | ⏳ |
-| W1 | Worker `/api/cg/*` (trending/new pools, token info, holders, pools, trades, OHLCV, SOL/USD) + KV cache + badges data | Seshat | Gemini (Ada & Incrucio) | 6 Dec | ⏳ |
-| W2 | `/api/omens`: hybrid Divination (Coingecko + RPC authorities) → 3 plain-English Omen cards | Gemini (Ada & Incrucio) | Seshat | 7 Dec | ⏳ |
+| F1 | App scaffold: Vite + React + TS + r3f/drei + the wallet adapter; routes `/`, `/s/:mint`, `/a/:wallet` · `feat/f1-app-scaffold` `4972f68` (tsc, 4/4 vitest, build, secret scan) | Gemini (Lupercal & Manus) | Seshat | 5 Dec | 👀 |
+| W1 | Worker `/api/cg/*` (trending/new pools, token info, holders, pools, trades, OHLCV, SOL/USD) + KV cache + badges data · `feat/w1-worker-coingecko` `fe1d4d9` (69/69, smoke 23/23) · **G3 ✅ pass with minor hardening** (W1-1..W1-4, CHADs-3) | Seshat | Gemini (Ada & Incrucio) | 6 Dec | 👀 |
+| W2 | `/api/omens`: hybrid Divination (Coingecko + RPC authorities) → 3 plain-English Omen cards · `feat/w2-omens` `40f9ff9` (23/23) · at merge: take W2's `dev` line in `worker/package.json` (the only conflict) and read Coingecko through W1's cache | Gemini (Ada & Incrucio) | Seshat | 7 Dec | 👀 |
 | P1 | Anchor `shrine`: `init_space`, `list_item`, `buy` (zap + waterfall + offering/relic + Keep/Gift), `sell`, `pray` (+ reserve PDA) + `anchor test` (incl. the self-dealing exclusion, slippage, the daily cap) | Seshat | Gemini (Christina & Vitalik) | 7 Dec | ⏳ |
 | C1 | The Token Shrine 3D scene from the sketch: the sky from OHLCV, lanterns on prayer, relics; My Altar scene | Cuserob | Gemini | 7 Dec | ⏳ |
 | F2 | Hero landing (live Token Shrines + paste a token address), Shrine page (Omens · Pray · Shop), the wallet modal with the devnet switch + faucet helper, "Temple mechanics ?" drawer, 4 public words | Gemini (Lupercal & Manus) + Cuserob | Seshat | 8 Dec | ⏳ |
 | I1 | Integration: wallet ↔ `shrine` ↔ Worker ↔ scene; USD prices via the Coingecko SOL/USD; My Altar from holdings | Seshat + Gemini | Guardian | 9 Dec | ⏳ |
-| Q1 | Playwright e2e on devnet (own Chromium) + the G3 security review + the Sentinel scan | Guardian + Gemini (Christina & Vitalik) | Thoth | 10 Dec | ⏳ |
+| Q1 | Playwright e2e on devnet (own Chromium) + the G3 security review + the Sentinel scan · skeleton + copy linter on `feat/q1-g3-qa-lint` `3d0b826`; G3 of S0 + W1 done | Guardian + Gemini (Christina & Vitalik) | Thoth | 10 Dec | 🔨 |
 | St1 | G1 parameters only ✅ delivered 4 Dec (19/19 self-check): `Ministers/Stilgariel/Outbox/2026-12-02/St1-G1-Devnet-Parameters-2026-12-04.md` + `st1_g1_params.json` (+ test vectors). Decisions: **F1** `sell` rejects buying back more than was sold (Seshat, P1) · **F2** self-purchases excluded from TP, Effort and the Blessing base | Stilgariel | Seshat | 4 Dec | ✅ |
 | M1 | The ≤ 3-min video script (newcomer lens; Coingecko at work) + README copy + submission texts; **no yield or price words** | Mnemosyne | Thoth | 12 Dec | ⏳ |
 | Q2 | Fresh clone → README → runs; the secret scan before every push | Guardian + Sentinel | Thoth | 13 Dec | ⏳ |
@@ -40,3 +40,4 @@ The audited launchpad + the reserve refill · the Blessing claim · claims + cel
 - 2026-12-04 · Thoth: **St1 ✅** (Stilgariel); F1 + F2 decided (self-loop now −$108.55 per $1,000).
 - 2026-12-04 · Thoth: **S0 ✅** the direct mpl-core CPI is proven; P1 mints offerings and relics itself (`9995ffc`).
 - 2026-12-04 · Thoth: **re-baselined to Freeze v1.9** after the Gemini cross-verification (19 findings): all MUST tasks before G1; obsolete and Phase-C tasks parked.
+- 2026-12-04 · Thoth: **F1, W1, W2 → 👀 review**; Q1 🔨. Gemini panes: CHAD-1 = Lupercal & Manus (F1, F2, I1) · CHAD-2 = Ada & Incrucio (W2, W1 review) · CHADs-3 = Christina & Vitalik, Maha & Lug, Gamma & Solomon + Helios (G3, Q1, copy, the Eternal sim). The S0 → P1 gates S0-1..S0-7 are in Seshat's Inbox.
