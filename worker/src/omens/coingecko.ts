@@ -2,11 +2,13 @@
  * Null-safe CoinGecko Onchain API client & payload normalizer for Divination.
  *
  * Security: The API key is sent strictly via header (`x-cg-pro-api-key` or `x-cg-demo-api-key`)
- * and ONLY to the two official CoinGecko API hosts. Authority fields from CoinGecko are
- * intentionally ignored — deterministic authority verification comes solely from Solana RPC.
+ * and ONLY to the two official CoinGecko API hosts. Authority order (Architecture A3):
+ * keyed Solana RPC is authoritative; CoinGecko `/info` authority fields are parsed strictly as
+ * a fallback when RPC fails, and `null`/`unknown` is never treated as revoked.
  */
 
 import type {
+  AuthorityStatus,
   NormalizedCoingeckoOmensData,
   NormalizedHolderEntry,
   NormalizedPool,
@@ -194,10 +196,35 @@ export function emptyCoingeckoOmensData(partialErrors: string[] = []): Normalize
     pools: [],
     fallbackTradeBuys: null,
     fallbackTradeSells: null,
+    cgMintAuthority: { status: 'unknown', value: null },
+    cgFreezeAuthority: { status: 'unknown', value: null },
     dataAvailable: false,
     oldestFetchedAtMs: null,
     partialErrors,
   };
+}
+
+/**
+ * Parses CoinGecko `/info` `mint_authority` / `freeze_authority` strictly for RPC-outage fallback.
+ * `null` or `"unknown"` always resolves to `status: 'unknown'` and is NEVER treated as revoked.
+ */
+export function parseCoingeckoAuthority(raw: unknown): { status: AuthorityStatus; value: string | null } {
+  if (raw === false) return { status: 'ok', value: null };
+  if (raw === true) return { status: 'ok', value: 'active' };
+  if (typeof raw !== 'string') return { status: 'unknown', value: null };
+
+  const trimmed = raw.trim();
+  const lower = trimmed.toLowerCase();
+  if (lower === '' || lower === 'unknown' || lower === 'null' || lower === 'n/a') {
+    return { status: 'unknown', value: null };
+  }
+  if (lower === 'no' || lower === 'false' || lower === 'revoked' || lower === 'none') {
+    return { status: 'ok', value: null };
+  }
+  if (lower === 'yes' || lower === 'true' || lower === 'active') {
+    return { status: 'ok', value: 'active' };
+  }
+  return { status: 'ok', value: trimmed };
 }
 
 function parseIsoTimestamp(value: unknown): string | null {
@@ -268,7 +295,7 @@ function extractTokenMetaFromPoolsIncluded(
 
 /**
  * Normalizes raw CoinGecko Onchain JSON payloads (`/info`, `/top_holders`, `/pools`, `/trades`)
- * with strict null-safety. Intentionally ignores CoinGecko's authority fields.
+ * with strict null-safety, including fallback authority parsing when Solana RPC is unavailable.
  */
 export function normalizeCoingeckoPayloads(raw: {
   mint?: string;
@@ -299,6 +326,9 @@ export function normalizeCoingeckoPayloads(raw: {
     honeypotRaw === true ||
     (typeof honeypotRaw === 'string' &&
       (honeypotRaw.trim().toLowerCase() === 'yes' || honeypotRaw.trim().toLowerCase() === 'true'));
+
+  const cgMintAuthority = parseCoingeckoAuthority(infoAttrs?.mint_authority);
+  const cgFreezeAuthority = parseCoingeckoAuthority(infoAttrs?.freeze_authority);
 
   const holdersBlock = isRecord(infoAttrs?.holders) ? infoAttrs.holders : null;
   const holderCountRaw = parseFiniteNumber(holdersBlock?.count);
@@ -396,6 +426,8 @@ export function normalizeCoingeckoPayloads(raw: {
     pools,
     fallbackTradeBuys,
     fallbackTradeSells,
+    cgMintAuthority,
+    cgFreezeAuthority,
     dataAvailable,
     oldestFetchedAtMs:
       typeof raw.oldestFetchedAtMs === 'number' && Number.isFinite(raw.oldestFetchedAtMs)

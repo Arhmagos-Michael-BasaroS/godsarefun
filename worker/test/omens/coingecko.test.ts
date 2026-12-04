@@ -8,6 +8,7 @@ import {
   fetchCoingeckoOmensData,
   inferW1RouteTtl,
   normalizeCoingeckoPayloads,
+  parseCoingeckoAuthority,
   resolveCoingeckoConfig,
 } from '../../src/omens/coingecko';
 import { buildOmensResponse } from '../../src/omens/scoring';
@@ -250,12 +251,28 @@ describe('coingecko client and null-safe normalizer', () => {
     });
 
     expect(response.authorities).toEqual({
+      status: 'ok',
+      mintAuthorityStatus: 'ok',
+      freezeAuthorityStatus: 'ok',
       mintAuthority: activeAuth,
       freezeAuthority: null,
       source: 'solana-rpc',
     });
     expect(response.cards[0].severity).toBe('warning');
     expect(response.cards[0].headline).toContain('Mint authority is still active');
+  });
+
+  it('parses CoinGecko /info fallback authority values safely without treating null/unknown as revoked', () => {
+    expect(parseCoingeckoAuthority('no')).toEqual({ status: 'ok', value: null });
+    expect(parseCoingeckoAuthority('false')).toEqual({ status: 'ok', value: null });
+    expect(parseCoingeckoAuthority('yes')).toEqual({ status: 'ok', value: 'active' });
+    expect(parseCoingeckoAuthority('BJE5MMbqXjVwjAF7oxwPYXnTXDyspzZyt4vwenNw5ruG')).toEqual({
+      status: 'ok',
+      value: 'BJE5MMbqXjVwjAF7oxwPYXnTXDyspzZyt4vwenNw5ruG',
+    });
+    expect(parseCoingeckoAuthority(null)).toEqual({ status: 'unknown', value: null });
+    expect(parseCoingeckoAuthority('unknown')).toEqual({ status: 'unknown', value: null });
+    expect(parseCoingeckoAuthority(undefined)).toEqual({ status: 'unknown', value: null });
   });
 
   it('skips trades flagged with is_anomalous=true in /trades fallback', () => {

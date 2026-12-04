@@ -17,6 +17,7 @@ import type {
   NormalizedCoingeckoOmensData,
   OmenCard,
   OmenSeverity,
+  OmensAuthorities,
   OmensResponse,
   SolanaMintInspection,
 } from './types';
@@ -65,20 +66,123 @@ export function formatAgeDays(ageDays: number): string {
 }
 
 /**
- * Card 1: Authorities (deterministic Solana RPC `getParsedAccountInfo`).
+ * Resolves token authorities following Architecture A3 order:
+ * keyed Solana RPC `getAccountInfo` -> CoinGecko `/info` -> `unknown` (never assumed safe).
  */
-export function scoreAuthoritiesCard(rpc: SolanaMintInspection): OmenCard {
+export function resolveAuthorities(
+  rpc: SolanaMintInspection,
+  cg?: NormalizedCoingeckoOmensData,
+): OmensAuthorities {
+  if (rpc.status === 'ok') {
+    return {
+      status: 'ok',
+      mintAuthorityStatus: 'ok',
+      freezeAuthorityStatus: 'ok',
+      mintAuthority: rpc.mintAuthority,
+      freezeAuthority: rpc.freezeAuthority,
+      source: 'solana-rpc',
+    };
+  }
+
+  if (rpc.status === 'not_found' || rpc.status === 'not_a_mint') {
+    return {
+      status: 'unknown',
+      mintAuthorityStatus: 'unknown',
+      freezeAuthorityStatus: 'unknown',
+      mintAuthority: null,
+      freezeAuthority: null,
+      source: 'unknown',
+    };
+  }
+
+  const cgMint = cg?.cgMintAuthority ?? { status: 'unknown', value: null };
+  const cgFreeze = cg?.cgFreezeAuthority ?? { status: 'unknown', value: null };
+  const anyKnown = cgMint.status === 'ok' || cgFreeze.status === 'ok';
+  const bothKnown = cgMint.status === 'ok' && cgFreeze.status === 'ok';
+
+  return {
+    status: bothKnown ? 'ok' : 'unknown',
+    mintAuthorityStatus: cgMint.status,
+    freezeAuthorityStatus: cgFreeze.status,
+    mintAuthority: cgMint.value,
+    freezeAuthority: cgFreeze.value,
+    source: anyKnown ? 'coingecko' : 'unknown',
+  };
+}
+
+/**
+ * Card 1: Authorities (deterministic Solana RPC `getAccountInfo`, with CoinGecko `/info` fallback).
+ */
+export function scoreAuthoritiesCard(
+  rpc: SolanaMintInspection,
+  cg?: NormalizedCoingeckoOmensData,
+): OmenCard {
   if (rpc.status === 'rpc_error') {
+    const auth = resolveAuthorities(rpc, cg);
+    if (auth.source === 'unknown') {
+      return {
+        id: 'authorities',
+        title: 'Authorities',
+        severity: 'caution',
+        headline: 'Authorities could not be checked right now',
+        details: [
+          'Live Solana RPC and Coingecko fallback could not verify authorities.',
+          'Do not assume mint or freeze authorities are revoked until verified.',
+        ],
+        source: 'solana-rpc',
+      };
+    }
+
+    const mintActive = auth.mintAuthorityStatus === 'ok' && auth.mintAuthority !== null;
+    const freezeActive = auth.freezeAuthorityStatus === 'ok' && auth.freezeAuthority !== null;
+    const mintUnknown = auth.mintAuthorityStatus === 'unknown';
+    const freezeUnknown = auth.freezeAuthorityStatus === 'unknown';
+
+    let severity: OmenSeverity = 'clear';
+    if (mintActive || freezeActive) {
+      severity = 'warning';
+    } else if (mintUnknown || freezeUnknown) {
+      severity = 'caution';
+    }
+
+    let headline: string;
+    if (mintActive && freezeActive) {
+      headline = 'Mint and freeze authorities are active';
+    } else if (mintActive) {
+      headline = 'Mint authority is still active';
+    } else if (freezeActive) {
+      headline = 'Freeze authority is still active';
+    } else if (mintUnknown || freezeUnknown) {
+      headline = 'Authorities are only partially verified';
+    } else {
+      headline = 'Mint and freeze authorities are reported revoked';
+    }
+
+    const details: string[] = [
+      mintUnknown
+        ? 'Mint authority: could not be verified (do not assume revoked).'
+        : mintActive
+          ? auth.mintAuthority === 'active'
+            ? 'Mint authority: active (additional tokens can be minted).'
+            : `Mint authority: ${shortenAddress(auth.mintAuthority!)} (additional tokens can be minted).`
+          : 'Mint authority: reported revoked (fixed supply).',
+      freezeUnknown
+        ? 'Freeze authority: could not be verified (do not assume revoked).'
+        : freezeActive
+          ? auth.freezeAuthority === 'active'
+            ? 'Freeze authority: active (holdings of this token can be frozen).'
+            : `Freeze authority: ${shortenAddress(auth.freezeAuthority!)} (holdings of this token can be frozen).`
+          : 'Freeze authority: reported revoked (holdings of this token cannot be frozen).',
+      'Fallback from Coingecko token info while live Solana RPC was unavailable.',
+    ];
+
     return {
       id: 'authorities',
       title: 'Authorities',
-      severity: 'caution',
-      headline: 'Authorities could not be checked right now',
-      details: [
-        'Live Solana RPC lookup did not complete — retry shortly.',
-        'Authorities remain unverified until Solana RPC responds.',
-      ],
-      source: 'solana-rpc',
+      severity,
+      headline,
+      details,
+      source: 'coingecko',
     };
   }
 
@@ -146,8 +250,8 @@ export function scoreAuthoritiesCard(rpc: SolanaMintInspection): OmenCard {
       ? `Mint authority: ${shortenAddress(rpc.mintAuthority)} (additional tokens can be minted).`
       : 'Mint authority: revoked (fixed supply on-chain).',
     rpc.freezeAuthority
-      ? `Freeze authority: ${shortenAddress(rpc.freezeAuthority)} (wallets can be frozen).`
-      : 'Freeze authority: revoked (wallets cannot be frozen).',
+      ? `Freeze authority: ${shortenAddress(rpc.freezeAuthority)} (holdings of this token can be frozen).`
+      : 'Freeze authority: revoked (holdings of this token cannot be frozen).',
   ];
 
   if (hasPermDelegate && ext.permanentDelegate) {
@@ -442,20 +546,9 @@ export function buildOmensResponse(input: {
     mint: input.mint,
     symbol: sanitizeDisplayString(input.cg.symbol ?? extSymbol, 24),
     name: sanitizeDisplayString(input.cg.name ?? extName, 64),
-    authorities:
-      input.rpc.status === 'ok'
-        ? {
-            mintAuthority: input.rpc.mintAuthority,
-            freezeAuthority: input.rpc.freezeAuthority,
-            source: 'solana-rpc',
-          }
-        : {
-            mintAuthority: null,
-            freezeAuthority: null,
-            source: 'solana-rpc',
-          },
+    authorities: resolveAuthorities(input.rpc, input.cg),
     cards: [
-      scoreAuthoritiesCard(input.rpc),
+      scoreAuthoritiesCard(input.rpc, input.cg),
       scoreHoldersCard(input.cg),
       scoreMarketHealthCard(input.cg, nowMs),
     ],

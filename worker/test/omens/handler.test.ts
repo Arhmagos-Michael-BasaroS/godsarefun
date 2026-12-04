@@ -139,6 +139,9 @@ describe('handleOmensRequest worker handler', () => {
     expect(body1.mint).toBe(VALID_MINT);
     expect(body1.symbol).toBe('BONK');
     expect(body1.authorities).toEqual({
+      status: 'ok',
+      mintAuthorityStatus: 'ok',
+      freezeAuthorityStatus: 'ok',
       mintAuthority: null,
       freezeAuthority: ACTIVE_AUTH,
       source: 'solana-rpc',
@@ -300,6 +303,69 @@ describe('handleOmensRequest worker handler', () => {
     expect(body.attribution).toEqual({
       label: 'Data by Coingecko API',
       updatedAtIso: '2026-12-04T12:00:00.000Z',
+    });
+  });
+
+  it('hardens against RATE_LIMITER errors (M2), malformed URI percent-encoding (L1), and caching degraded answers (L2)', async () => {
+    const kv = createMemoryKv();
+    const env: OmensEnv = {
+      COINGECKO_API_KEY: 'test-cg-key',
+      CG_CACHE: kv,
+      RATE_LIMITER: {
+        limit: vi.fn(async () => {
+          throw new Error('rate limiter binding down');
+        }),
+      },
+    };
+
+    // L1: malformed % encoding yields 400 invalid_mint instead of uncaught URIError
+    const malformedRes = await handleOmensRequest(
+      new Request('https://api.example/api/omens/%E0%A4%A'),
+      env,
+    );
+    expect(malformedRes.status).toBe(400);
+    expect((await malformedRes.json()) as { error: string }).toMatchObject({ error: 'invalid_mint' });
+
+    // M2 + L2: rate limiter fails open, RPC 502 falls back to CG/unknown, degraded response is NOT cached
+    const pending: Promise<unknown>[] = [];
+    const ctx = { waitUntil: (p: Promise<unknown>) => pending.push(p) };
+    const degradedRes = await handleOmensRequest(
+      new Request(`https://api.example/api/omens?mint=${VALID_MINT}`),
+      env,
+      ctx,
+      { fetchFn: createMockFetch({ rpcError: true }) },
+    );
+    await Promise.all(pending);
+
+    expect(degradedRes.status).toBe(200);
+    expect(degradedRes.headers.get('Cache-Control')).toBe('no-store');
+    expect((kv.put as unknown as ReturnType<typeof vi.fn>)).not.toHaveBeenCalled();
+
+    const degradedBody = (await degradedRes.json()) as OmensResponse;
+    expect(degradedBody.authorities.status).toBe('unknown');
+    expect(degradedBody.authorities.source).toBe('unknown');
+
+    // Recovery: next request immediately hits healthy RPC instead of serving stale degraded snapshot
+    const recoveredRes = await handleOmensRequest(
+      new Request(`https://api.example/api/omens?mint=${VALID_MINT}`),
+      env,
+      ctx,
+      { fetchFn: createMockFetch({ rpcError: false }) },
+    );
+    await Promise.all(pending);
+
+    expect(recoveredRes.status).toBe(200);
+    expect(recoveredRes.headers.get('X-Cache')).toBe('MISS');
+    expect(recoveredRes.headers.get('Cache-Control')).toBe('public, max-age=30');
+    expect((kv.put as unknown as ReturnType<typeof vi.fn>)).toHaveBeenCalledTimes(1);
+    const recoveredBody = (await recoveredRes.json()) as OmensResponse;
+    expect(recoveredBody.authorities).toEqual({
+      status: 'ok',
+      mintAuthorityStatus: 'ok',
+      freezeAuthorityStatus: 'ok',
+      mintAuthority: null,
+      freezeAuthority: ACTIVE_AUTH,
+      source: 'solana-rpc',
     });
   });
 });

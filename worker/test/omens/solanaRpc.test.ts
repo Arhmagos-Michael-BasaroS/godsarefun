@@ -7,6 +7,7 @@ import {
   TOKEN_2022_PROGRAM_ID,
   fetchSolanaMintInspection,
   parseMintAccountValue,
+  resolveRpcEndpoint,
 } from '../../src/omens/solanaRpc';
 
 function encodeBase64(bytes: Uint8Array): string {
@@ -276,5 +277,141 @@ describe('solanaRpc mint account parsing and client', () => {
     );
     expect(calls).toEqual([DEFAULT_MAINNET_RPC, DEFAULT_DEVNET_RPC]);
     expect(devnetRes).toMatchObject({ status: 'ok', cluster: 'devnet', mintAuthority: null });
+  });
+
+  it('sends getAccountInfo (jsonParsed) and supports recorded mainnet BONK & USDC responses (B1)', async () => {
+    const seenBodies: Array<{ method?: string; params?: unknown[] }> = [];
+    const bonkPayload = {
+      jsonrpc: '2.0',
+      result: {
+        context: { apiVersion: '4.4.2', slot: 477184741 },
+        value: {
+          data: {
+            parsed: {
+              info: {
+                decimals: 5,
+                freezeAuthority: null,
+                isInitialized: true,
+                mintAuthority: null,
+                supply: '8799426358599240575',
+              },
+              type: 'mint',
+            },
+            program: 'spl-token',
+            space: 82,
+          },
+          executable: false,
+          lamports: 1092343898134,
+          owner: SPL_TOKEN_PROGRAM_ID,
+          rentEpoch: 18446744073709551615,
+          space: 82,
+        },
+      },
+      id: 1,
+    };
+    const usdcPayload = {
+      jsonrpc: '2.0',
+      result: {
+        context: { apiVersion: '4.4.2', slot: 477184743 },
+        value: {
+          data: {
+            parsed: {
+              info: {
+                decimals: 6,
+                freezeAuthority: '7dGbd2QZcCKcTndnHcTL8q7SMVXAkp688NTQYwrRCrar',
+                isInitialized: true,
+                mintAuthority: 'BJE5MMbqXjVwjAF7oxwPYXnTXDyspzZyt4vwenNw5ruG',
+                supply: '7782017152641677',
+              },
+              type: 'mint',
+            },
+            program: 'spl-token',
+            space: 82,
+          },
+          executable: false,
+          lamports: 563953567918,
+          owner: SPL_TOKEN_PROGRAM_ID,
+          rentEpoch: 18446744073709551615,
+          space: 82,
+        },
+      },
+      id: 1,
+    };
+
+    const fetchMock = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      const parsed = JSON.parse(String(init?.body ?? '{}')) as { method?: string; params?: unknown[] };
+      seenBodies.push(parsed);
+      const mintArg = parsed.params?.[0];
+      return new Response(
+        JSON.stringify(mintArg === 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v' ? usdcPayload : bonkPayload),
+        { status: 200 },
+      );
+    });
+
+    const bonk = await fetchSolanaMintInspection(
+      'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263',
+      { HELIUS_API_KEY: 'test-helius-token' },
+      { fetchFn: fetchMock as unknown as typeof fetch },
+    );
+    const usdc = await fetchSolanaMintInspection(
+      'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+      { HELIUS_API_KEY: 'test-helius-token' },
+      { fetchFn: fetchMock as unknown as typeof fetch },
+    );
+
+    expect(seenBodies[0]).toEqual({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'getAccountInfo',
+      params: ['DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263', { encoding: 'jsonParsed', commitment: 'confirmed' }],
+    });
+    expect(seenBodies[1]?.method).toBe('getAccountInfo');
+
+    expect(bonk).toMatchObject({
+      status: 'ok',
+      program: 'spl-token',
+      mintAuthority: null,
+      freezeAuthority: null,
+      decimals: 5,
+      supply: '8799426358599240575',
+    });
+    expect(usdc).toMatchObject({
+      status: 'ok',
+      program: 'spl-token',
+      mintAuthority: 'BJE5MMbqXjVwjAF7oxwPYXnTXDyspzZyt4vwenNw5ruG',
+      freezeAuthority: '7dGbd2QZcCKcTndnHcTL8q7SMVXAkp688NTQYwrRCrar',
+      decimals: 6,
+      supply: '7782017152641677',
+    });
+  });
+
+  it('uses keyed Helius endpoints on both mainnet-beta and devnet and honors explicit RPC URLs (B2)', async () => {
+    expect(resolveRpcEndpoint({ HELIUS_API_KEY: 'test-helius-token' }, 'mainnet-beta')).toBe(
+      'https://mainnet.helius-rpc.com/?api-key=test-helius-token',
+    );
+    expect(resolveRpcEndpoint({ HELIUS_API_KEY: 'test-helius-token' }, 'devnet')).toBe(
+      'https://devnet.helius-rpc.com/?api-key=test-helius-token',
+    );
+    expect(
+      resolveRpcEndpoint(
+        { HELIUS_API_KEY: 'test-helius-token', SOLANA_RPC_URL: 'https://custom.mainnet.rpc' },
+        'mainnet-beta',
+      ),
+    ).toBe('https://custom.mainnet.rpc');
+    expect(
+      resolveRpcEndpoint(
+        { HELIUS_API_KEY: 'test-helius-token', SOLANA_DEVNET_RPC_URL: 'https://custom.devnet.rpc' },
+        'devnet',
+      ),
+    ).toBe('https://custom.devnet.rpc');
+
+    const blocked403 = vi.fn(async () => new Response('Your IP or provider is blocked', { status: 403 }));
+    const blockedRes = await fetchSolanaMintInspection(
+      'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263',
+      { HELIUS_API_KEY: 'test-helius-token' },
+      { fetchFn: blocked403 as unknown as typeof fetch },
+    );
+    expect(blockedRes).toEqual({ status: 'rpc_error', reason: 'rpc_http_403', cluster: 'mainnet-beta' });
+    expect(JSON.stringify(blockedRes)).not.toContain('test-helius-token');
   });
 });

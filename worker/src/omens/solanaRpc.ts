@@ -1,6 +1,6 @@
 /**
- * Deterministic Solana RPC `getParsedAccountInfo` client & SPL/Token-2022 mint parser.
- * Mint and freeze authorities are read strictly from Solana RPC — never from CoinGecko.
+ * Deterministic Solana RPC `getAccountInfo` (`encoding: "jsonParsed"`) client & SPL/Token-2022 mint parser.
+ * Mint and freeze authorities are read first from keyed Solana RPC; CoinGecko `/info` is only a fallback.
  */
 
 import { encodeBase58 } from './base58';
@@ -148,7 +148,7 @@ function parseRawMintBytes(
 }
 
 /**
- * Parses `result.value` returned by Solana JSON-RPC `getParsedAccountInfo`.
+ * Parses `result.value` returned by Solana JSON-RPC `getAccountInfo` (`encoding: "jsonParsed"`).
  */
 export function parseMintAccountValue(value: unknown, cluster: SolanaCluster): SolanaMintInspection {
   if (value === null || value === undefined) {
@@ -215,17 +215,20 @@ export function parseMintAccountValue(value: unknown, cluster: SolanaCluster): S
 }
 
 export function resolveRpcEndpoint(env: OmensEnv, cluster: SolanaCluster): string {
+  const heliusKey = env.HELIUS_API_KEY?.trim();
   if (cluster === 'devnet') {
     const explicit = env.SOLANA_DEVNET_RPC_URL?.trim();
     if (explicit) return explicit;
-    const heliusKey = env.HELIUS_API_KEY?.trim();
     if (heliusKey) return `https://devnet.helius-rpc.com/?api-key=${heliusKey}`;
     return DEFAULT_DEVNET_RPC;
   }
-  return env.SOLANA_RPC_URL?.trim() || DEFAULT_MAINNET_RPC;
+  const explicitMainnet = env.SOLANA_RPC_URL?.trim();
+  if (explicitMainnet) return explicitMainnet;
+  if (heliusKey) return `https://mainnet.helius-rpc.com/?api-key=${heliusKey}`;
+  return DEFAULT_MAINNET_RPC;
 }
 
-async function queryParsedAccountInfo(
+async function queryMintAccountInfo(
   mint: string,
   endpoint: string,
   cluster: SolanaCluster,
@@ -239,7 +242,7 @@ async function queryParsedAccountInfo(
       body: JSON.stringify({
         jsonrpc: '2.0',
         id: 1,
-        method: 'getParsedAccountInfo',
+        method: 'getAccountInfo',
         params: [mint, { encoding: 'jsonParsed', commitment: 'confirmed' }],
       }),
       signal: AbortSignal.timeout(timeoutMs),
@@ -278,7 +281,7 @@ async function queryParsedAccountInfo(
 }
 
 /**
- * Fetches deterministic mint and freeze authorities from Solana RPC `getParsedAccountInfo`.
+ * Fetches deterministic mint and freeze authorities from Solana RPC `getAccountInfo` (`jsonParsed`).
  * Live Token Shrines are read from mainnet-beta by default; when `SOLANA_CLUSTER=devnet`
  * and no explicit cluster is specified, falls back to devnet RPC if the mint is not on mainnet.
  */
@@ -296,7 +299,7 @@ export async function fetchSolanaMintInspection(
   const targetCluster: SolanaCluster = opts?.cluster ?? 'mainnet-beta';
 
   const primaryEndpoint = resolveRpcEndpoint(env, targetCluster);
-  const primary = await queryParsedAccountInfo(mint, primaryEndpoint, targetCluster, fetchFn, timeoutMs);
+  const primary = await queryMintAccountInfo(mint, primaryEndpoint, targetCluster, fetchFn, timeoutMs);
 
   if (
     primary.status === 'not_found' &&
@@ -304,7 +307,7 @@ export async function fetchSolanaMintInspection(
     env.SOLANA_CLUSTER?.trim() === 'devnet'
   ) {
     const devnetEndpoint = resolveRpcEndpoint(env, 'devnet');
-    const devnetResult = await queryParsedAccountInfo(mint, devnetEndpoint, 'devnet', fetchFn, timeoutMs);
+    const devnetResult = await queryMintAccountInfo(mint, devnetEndpoint, 'devnet', fetchFn, timeoutMs);
     if (devnetResult.status !== 'not_found') {
       return devnetResult;
     }

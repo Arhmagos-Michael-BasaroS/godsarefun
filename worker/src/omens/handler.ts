@@ -1,7 +1,7 @@
 /**
  * Cloudflare Worker route handler for `/api/omens` (hybrid Divination).
  *
- * Combines deterministic Solana RPC `getParsedAccountInfo` authority inspection with
+ * Combines keyed Solana RPC `getAccountInfo` (`jsonParsed`) authority inspection with
  * CoinGecko Onchain token/holder/pool data, cached in Workers KV with stale-if-error fallback.
  */
 
@@ -73,7 +73,11 @@ function extractMintFromRequest(url: URL): string {
   if (queryMint) return queryMint;
 
   if (url.pathname.startsWith(`${OMENS_PATH_PREFIX}/`)) {
-    return decodeURIComponent(url.pathname.slice(OMENS_PATH_PREFIX.length + 1)).trim();
+    try {
+      return decodeURIComponent(url.pathname.slice(OMENS_PATH_PREFIX.length + 1)).trim();
+    } catch {
+      return '';
+    }
   }
   return '';
 }
@@ -164,9 +168,13 @@ export async function handleOmensRequest(
 
   if (env.RATE_LIMITER) {
     const clientIp = request.headers.get('CF-Connecting-IP') || 'unknown';
-    const { success } = await env.RATE_LIMITER.limit({ key: `omens:${clientIp}` });
-    if (!success) {
-      return jsonResponse(429, { error: 'rate_limited' }, cors);
+    try {
+      const { success } = await env.RATE_LIMITER.limit({ key: `omens:${clientIp}` });
+      if (!success) {
+        return jsonResponse(429, { error: 'rate_limited' }, cors);
+      }
+    } catch (err) {
+      console.error('[omens] rate limiter failed; allowing request', String(err));
     }
   }
 
@@ -218,7 +226,7 @@ export async function handleOmensRequest(
       status: 200,
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
-        'Cache-Control': 'public, max-age=15',
+        'Cache-Control': 'public, max-age=0',
         'X-Cache': 'STALE',
         'X-Data-Attribution': 'Data by Coingecko API',
         ...cors,
@@ -228,8 +236,9 @@ export async function handleOmensRequest(
 
   const responsePayload = buildOmensResponse({ mint, rpc, cg, nowMs });
   const serialized = JSON.stringify(responsePayload);
+  const isDegraded = rpc.status === 'rpc_error' || !cg.dataAvailable;
 
-  if (rpc.status !== 'rpc_error' || cg.dataAvailable) {
+  if (!isDegraded) {
     scheduleCacheWrite(kv, ctx, cacheKey, serialized, nowMs);
   }
 
@@ -237,7 +246,7 @@ export async function handleOmensRequest(
     status: 200,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'public, max-age=30',
+      'Cache-Control': isDegraded ? 'no-store' : 'public, max-age=30',
       'X-Cache': 'MISS',
       'X-Data-Attribution': 'Data by Coingecko API',
       ...cors,

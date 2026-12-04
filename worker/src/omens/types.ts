@@ -4,6 +4,17 @@
  */
 
 export type OmenSeverity = 'clear' | 'caution' | 'warning';
+export type AuthorityStatus = 'ok' | 'unknown';
+export type AuthoritySource = 'solana-rpc' | 'coingecko' | 'unknown';
+
+export interface OmensAuthorities {
+  status: AuthorityStatus;
+  mintAuthorityStatus: AuthorityStatus;
+  freezeAuthorityStatus: AuthorityStatus;
+  mintAuthority: string | null;
+  freezeAuthority: string | null;
+  source: AuthoritySource;
+}
 
 export interface OmenCard {
   id: 'authorities' | 'holders' | 'market_health';
@@ -18,11 +29,7 @@ export interface OmensResponse {
   mint: string;
   symbol: string | null;
   name: string | null;
-  authorities: {
-    mintAuthority: string | null;
-    freezeAuthority: string | null;
-    source: 'solana-rpc';
-  };
+  authorities: OmensAuthorities;
   cards: [OmenCard, OmenCard, OmenCard];
   attribution: {
     label: 'Data by Coingecko API';
@@ -101,6 +108,8 @@ export interface NormalizedCoingeckoOmensData {
   pools: NormalizedPool[];
   fallbackTradeBuys: number | null;
   fallbackTradeSells: number | null;
+  cgMintAuthority: { status: AuthorityStatus; value: string | null };
+  cgFreezeAuthority: { status: AuthorityStatus; value: string | null };
   dataAvailable: boolean;
   oldestFetchedAtMs: number | null;
   partialErrors: string[];

@@ -16,7 +16,7 @@ export const FORBIDDEN_COPY_RULES: readonly ForbiddenCopyRule[] = [
   { name: 'yield', pattern: /\byields?\b/i },
   { name: 'returns', pattern: /\breturns?\b/i },
   { name: 'rises', pattern: /\b(rises?|rising)\b/i },
-  { name: 'price', pattern: /\b(prices?|pricing)\b/i },
+  { name: 'price', pattern: /\bpric(?:e|es|ed|ing)\b/i },
   { name: 'per_month_dollars', pattern: /\$\s*[\d,.]*\s*\/\s*(mo|month)\b/i },
   { name: 'volatility', pattern: /\bvolatil(e|ity)\b/i },
   { name: 'nnost', pattern: /\bNNOST\b/i },

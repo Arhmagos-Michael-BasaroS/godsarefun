@@ -51,6 +51,8 @@ function healthyCg(overrides: Partial<NormalizedCoingeckoOmensData> = {}): Norma
     ],
     fallbackTradeBuys: null,
     fallbackTradeSells: null,
+    cgMintAuthority: { status: 'unknown', value: null },
+    cgFreezeAuthority: { status: 'unknown', value: null },
     dataAvailable: true,
     oldestFetchedAtMs: null,
     partialErrors: [],
@@ -208,10 +210,91 @@ describe('Omen scoring matrix and Freeze v1.10 public copy compliance', () => {
 
     expect(findForbiddenCopyTerms('Earn 12% yield and steady returns')).toEqual(['yield', 'returns']);
     expect(findForbiddenCopyTerms('Token price rises with low volatility')).toEqual(['rises', 'price', 'volatility']);
+    expect(findForbiddenCopyTerms('Offered and priced in USD')).toEqual(['price']);
     expect(findForbiddenCopyTerms('Target $450/month from NNOST World Faiths (Locked)')).toEqual([
       'per_month_dollars',
       'nnost',
       'world_faiths_locked',
     ]);
+  });
+
+  it('implements M1 hybrid authority order (RPC -> CoinGecko -> unknown) and never marks unknown as safe', () => {
+    const rpcErr: SolanaMintInspection = { status: 'rpc_error', reason: 'rpc_http_403', cluster: 'mainnet-beta' };
+
+    // 1) RPC failed + CG reports both revoked -> ok / coingecko / clear
+    const cgBothRevoked = buildOmensResponse({
+      mint: MINT,
+      rpc: rpcErr,
+      cg: healthyCg({
+        cgMintAuthority: { status: 'ok', value: null },
+        cgFreezeAuthority: { status: 'ok', value: null },
+      }),
+      nowMs: NOW,
+    });
+    expect(cgBothRevoked.authorities).toEqual({
+      status: 'ok',
+      mintAuthorityStatus: 'ok',
+      freezeAuthorityStatus: 'ok',
+      mintAuthority: null,
+      freezeAuthority: null,
+      source: 'coingecko',
+    });
+    expect(cgBothRevoked.cards[0].severity).toBe('clear');
+    expect(cgBothRevoked.cards[0].source).toBe('coingecko');
+    assertPublicCopySafe(cgBothRevoked);
+
+    // 2) RPC failed + CG has mint revoked & freeze null (unknown) -> status=unknown, severity=caution (NEVER clear!)
+    const cgPartialUnknown = buildOmensResponse({
+      mint: MINT,
+      rpc: rpcErr,
+      cg: healthyCg({
+        cgMintAuthority: { status: 'ok', value: null },
+        cgFreezeAuthority: { status: 'unknown', value: null },
+      }),
+      nowMs: NOW,
+    });
+    expect(cgPartialUnknown.authorities).toEqual({
+      status: 'unknown',
+      mintAuthorityStatus: 'ok',
+      freezeAuthorityStatus: 'unknown',
+      mintAuthority: null,
+      freezeAuthority: null,
+      source: 'coingecko',
+    });
+    expect(cgPartialUnknown.cards[0].severity).toBe('caution');
+    expect(cgPartialUnknown.cards[0].details.join(' ')).toContain('could not be verified');
+    assertPublicCopySafe(cgPartialUnknown);
+
+    // 3) RPC failed + CG reports active mint authority -> warning
+    const cgMintActive = buildOmensResponse({
+      mint: MINT,
+      rpc: rpcErr,
+      cg: healthyCg({
+        cgMintAuthority: { status: 'ok', value: 'yes' },
+        cgFreezeAuthority: { status: 'unknown', value: null },
+      }),
+      nowMs: NOW,
+    });
+    expect(cgMintActive.cards[0].severity).toBe('warning');
+    expect(cgMintActive.cards[0].headline).toContain('Mint authority is still active');
+    assertPublicCopySafe(cgMintActive);
+
+    // 4) RPC failed + CG also unknown -> status=unknown, source=unknown, severity=caution
+    const bothUnknown = buildOmensResponse({
+      mint: MINT,
+      rpc: rpcErr,
+      cg: emptyCoingeckoOmensData(['coingecko:not_configured']),
+      nowMs: NOW,
+    });
+    expect(bothUnknown.authorities).toEqual({
+      status: 'unknown',
+      mintAuthorityStatus: 'unknown',
+      freezeAuthorityStatus: 'unknown',
+      mintAuthority: null,
+      freezeAuthority: null,
+      source: 'unknown',
+    });
+    expect(bothUnknown.cards[0].severity).toBe('caution');
+    assertPublicCopySafe(bothUnknown);
   });
 });
