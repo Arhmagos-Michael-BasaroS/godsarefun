@@ -62,3 +62,35 @@ pub fn verify_quote(
     require!(msg == quote_message(sol_usd_micro, expires_at).as_slice(), ShrineError::QuoteInvalid);
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn hex(b: &[u8]) -> String {
+        b.iter().map(|x| format!("{x:02x}")).collect()
+    }
+
+    /// The same vector the Worker's `/api/quote` test uses (computed independently with Python struct.pack).
+    #[test]
+    fn quote_message_matches_the_worker_vector() {
+        assert_eq!(
+            hex(&quote_message(69_340_000, 1_796_345_000)),
+            "676f647361726566756e3a736f6c7573643a7631600b220400000000a80c126b00000000"
+        );
+    }
+
+    /// Cross-language: Ed25519 is deterministic (RFC 8032), so the Worker's WebCrypto signature
+    /// (seed [7;32], a TEST seed) must equal a Solana Keypair's signature over the same message.
+    #[test]
+    fn worker_webcrypto_signature_equals_a_solana_keypair_signature() {
+        use solana_keypair::Keypair;
+        use solana_signer::Signer;
+        let kp = Keypair::new_from_array([7u8; 32]);
+        let sig = kp.sign_message(&quote_message(69_340_000, 1_796_345_000));
+        assert_eq!(
+            hex(sig.as_ref()),
+            "fbf327015bf95d5ac2ce1d55949a06c7b0fd0f83eb70cb22fb1456f6ab6d37726c6de478fa0da8bf6abf34b5202a7c2351e289614f89b2f2b0ddd5d9054e3f08"
+        );
+    }
+}
