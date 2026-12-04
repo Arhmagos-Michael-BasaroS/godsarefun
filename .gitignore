@@ -31,3 +31,7 @@ Thumbs.db
 # spikes: binary fixtures are re-downloaded, never committed
 spikes/**/tests/fixtures/*.so
 spikes/**/app/
+
+# --- Worker local secrets (wrangler dev) ---
+.dev.vars
+.dev.vars.*
