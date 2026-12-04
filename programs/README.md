@@ -13,7 +13,7 @@ Files on `/mnt/g` get mtimes **~84 s behind the WSL clock**, so cargo silently r
 cd ~/.cache/godsarefun-build/p1-src && export CARGO_TARGET_DIR=~/.cache/godsarefun-target/p1
 cargo build-sbf --manifest-path shrine/Cargo.toml --sbf-out-dir $CARGO_TARGET_DIR/deploy
 solana program dump CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d shrine/tests/fixtures/mpl_core.so --url devnet   # once; git-ignored
-cargo test -p shrine          # 14 unit (St1 vectors) + 11 LiteSVM integration (real mpl-core + ed25519 precompile)
+cargo test -p shrine          # 14 unit (St1 vectors) + 12 LiteSVM integration (real mpl-core + ed25519 precompile)
 ```
 
 The SBF build reports three mpl-core functions over the 4 KB stack frame (`hooked::…deserialize`, `registry_records_to_plugin_list`). They are **never called** by `shrine` (S0-3: CPI builders only). Any OTHER stack warning is a bug.
@@ -22,7 +22,7 @@ The SBF build reports three mpl-core functions over the 4 KB stack frame (`hooke
 
 | Instruction | Who | What |
 |---|---|---|
-| `init_config(treasury, quote_signer, curve, params)` | admin (first caller, or `SHRINE_ADMIN` pinned at build) | the one whitelisted `CURVE` (anything else → `NonDefaultCurve`), the St1 params (burn ≥ 5%) |
+| `init_config(treasury, quote_signer, curve, params)` | **the program's upgrade authority only** (checked via its ProgramData) | the one whitelisted `CURVE` (anything else → `NonDefaultCurve`), the St1 params (burn ≥ 5%) |
 | `update_config(treasury, quote_signer, params)` | admin | rotate the treasury or the Worker quote key; params apply to NEW spaces |
 | `init_collection(name, uri)` | admin | the Core "godsarefun Relics" collection; update authority = PDA `[b"authority"]` |
 | `init_space(space_id, kind, symbol, keeper)` | admin (G1) | a Temple (or non-token Shrine): Grace mint + vaults, 800M on the curve + 200M Effort Reserve, **mint authority → None** |
@@ -66,7 +66,7 @@ Signers: the buyer, and a fresh `asset` keypair. Price: `ceil(usd_cents · 10^13
 
 ## Known G1 limits (by design or for later)
 
-- **The admin:** pinned only with `SHRINE_ADMIN=<pubkey> cargo build-sbf`. Otherwise the first `init_config` caller is the admin, so the deploy script runs `init_config` immediately after `deploy`.
+- **The admin = the upgrade authority at `init_config`.** Nobody can front-run the deploy (a LiteSVM test proves it). Deploy with the intended admin wallet as the upgrade authority; making the program immutable before `init_config` would leave it uninitializable (by design).
 - **The Grace mint has no Metaplex metadata:** wallets show "Unknown token". The app shows names from the Space.
 - **Effort Grace is a promise** (`unvested_effort`, `reserve_committed`) and never leaves the reserve in G1. Burn-only spending is SHOULD; withdrawal is Eternal.
 - **Not yet on-chain:** charity links and verified-owner stages (always 0 in G1), the keeper booster, LM/GGF/PP reads (computed client-side from the stored rings and holdings).

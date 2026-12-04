@@ -5,14 +5,6 @@ use crate::constants::*;
 use crate::error::ShrineError;
 use crate::state::*;
 
-/// A devnet/mainnet build can pin the admin at compile time: `SHRINE_ADMIN=<pubkey> anchor build`.
-/// Without it (local tests), the first `init_config` caller becomes the admin, so the deploy
-/// runbook must run `init_config` right after `deploy`.
-pub const PINNED_ADMIN: Option<Pubkey> = match option_env!("SHRINE_ADMIN") {
-    Some(s) => Some(Pubkey::from_str_const(s)),
-    None => None,
-};
-
 pub fn validate_params(p: &Params) -> Result<()> {
     require!(p.burn_bps >= MIN_BURN_BPS && p.burn_bps <= 2_000, ShrineError::InvalidParams);
     require!(p.tithe_bps <= 2_000, ShrineError::InvalidParams);
@@ -34,6 +26,13 @@ pub struct InitConfig<'info> {
     /// CHECK: the authority PDA holds no data; only its address and bump are recorded.
     #[account(seeds = [SEED_AUTHORITY], bump)]
     pub authority: UncheckedAccount<'info>,
+    /// The program itself, to find its ProgramData. Only the program's UPGRADE AUTHORITY may
+    /// initialize the config, so nobody can front-run the deploy and take the treasury and the
+    /// quote key (automated security review of efb2961, 2026-12-04).
+    #[account(constraint = program.programdata_address()? == Some(program_data.key()) @ ShrineError::Unauthorized)]
+    pub program: Program<'info, crate::program::Shrine>,
+    #[account(constraint = program_data.upgrade_authority_address == Some(admin.key()) @ ShrineError::Unauthorized)]
+    pub program_data: Account<'info, ProgramData>,
     pub system_program: Program<'info, System>,
 }
 
@@ -44,9 +43,6 @@ pub fn handle_init_config(
     curve: CurveConfig,
     params: Params,
 ) -> Result<()> {
-    if let Some(admin) = PINNED_ADMIN {
-        require_keys_eq!(ctx.accounts.admin.key(), admin, ShrineError::Unauthorized);
-    }
     // St1 addendum v1.11: the curve is the one whitelisted config, never caller input.
     require!(curve == CURVE, ShrineError::NonDefaultCurve);
     validate_params(&params)?;

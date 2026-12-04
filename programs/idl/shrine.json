@@ -436,6 +436,18 @@
           }
         },
         {
+          "name": "program",
+          "docs": [
+            "The program itself, to find its ProgramData. Only the program's UPGRADE AUTHORITY may",
+            "initialize the config, so nobody can front-run the deploy and take the treasury and the",
+            "quote key (automated security review of efb2961, 2026-12-04)."
+          ],
+          "address": "BdEJT5Mpzuohn79vMoivnUQGDhPAP9nf1GbkC69Fgjur"
+        },
+        {
+          "name": "program_data"
+        },
+        {
           "name": "system_program",
           "address": "11111111111111111111111111111111"
         }

@@ -59,6 +59,20 @@ fn creator_pda(w: &Pubkey) -> Pubkey {
 fn worshipper_pda(space: &Pubkey, w: &Pubkey) -> Pubkey {
     pda(&[SEED_WORSHIPPER, space.as_ref(), w.as_ref()])
 }
+const BPF_LOADER_UPGRADEABLE: Pubkey = anchor_lang::prelude::pubkey!("BPFLoaderUpgradeab1e11111111111111111111111");
+fn program_data_pda() -> Pubkey {
+    Pubkey::find_program_address(&[shrine::ID.as_ref()], &BPF_LOADER_UPGRADEABLE).0
+}
+/// LiteSVM deploys with the upgradeable loader but records no upgrade authority. Write one, as a
+/// real `solana program deploy` would (bincode: tag u32 = 3 · slot u64 · Option<Pubkey>).
+fn set_upgrade_authority(svm: &mut LiteSVM, authority: &Pubkey) {
+    let key = program_data_pda();
+    let mut acc = svm.get_account(&key).expect("ProgramData exists");
+    assert_eq!(&acc.data[0..4], &[3, 0, 0, 0], "UpgradeableLoaderState::ProgramData");
+    acc.data[12] = 1;
+    acc.data[13..45].copy_from_slice(authority.as_ref());
+    svm.set_account(key, acc).unwrap();
+}
 fn code(e: ShrineError) -> String {
     format!("Custom({})", u32::from(e))
 }
@@ -129,8 +143,15 @@ fn init_config_ix(admin: &Pubkey, treasury: Pubkey, quote: Pubkey, curve: CurveC
     Instruction::new_with_bytes(
         shrine::ID,
         &shrine::instruction::InitConfig { treasury, quote_signer: quote, curve, params }.data(),
-        shrine::accounts::InitConfig { admin: *admin, config: config_pda(), authority: authority_pda(), system_program: sys() }
-            .to_account_metas(None),
+        shrine::accounts::InitConfig {
+            admin: *admin,
+            config: config_pda(),
+            authority: authority_pda(),
+            program: shrine::ID,
+            program_data: program_data_pda(),
+            system_program: sys(),
+        }
+        .to_account_metas(None),
     )
 }
 
@@ -144,6 +165,7 @@ fn setup_with(params: Params) -> Env {
     let quote = Keypair::new();
     svm.airdrop(&admin.pubkey(), 100 * SOL).unwrap();
     svm.airdrop(&treasury.pubkey(), SOL).unwrap();
+    set_upgrade_authority(&mut svm, &admin.pubkey());
     let mut env = Env { svm, admin, treasury, quote, collection: Pubkey::default() };
     env.set_time(T0);
     let admin_pk = env.admin.pubkey();
@@ -397,6 +419,7 @@ fn init_config_rejects_a_non_default_curve() {
     svm.add_program(shrine::ID, include_bytes!(concat!(env!("CARGO_TARGET_TMPDIR"), "/../deploy/shrine.so"))).unwrap();
     let admin = Keypair::new();
     svm.airdrop(&admin.pubkey(), 10 * SOL).unwrap();
+    set_upgrade_authority(&mut svm, &admin.pubkey());
     let mut env = Env { svm, admin: admin.insecure_clone(), treasury: Keypair::new(), quote: Keypair::new(), collection: Pubkey::default() };
     let mut cheap = CURVE;
     cheap.v_sol0 = 10_000_000; // 0.01 SOL: the first buyer would take 77% of the next buyer's SOL
@@ -408,6 +431,37 @@ fn init_config_rejects_a_non_default_curve() {
     let err = env.send(&[init_config_ix(&admin.pubkey(), t, q, CURVE, low_burn)], &admin, &[]).unwrap_err();
     assert!(err.contains(&code(ShrineError::InvalidParams)), "{err}");
     env.send(&[init_config_ix(&admin.pubkey(), t, q, CURVE, DEFAULT_PARAMS)], &admin, &[]).expect("the default curve is accepted");
+}
+
+#[test]
+fn only_the_upgrade_authority_can_init_config_no_front_running() {
+    let mut svm = LiteSVM::new();
+    svm.add_program(shrine::ID, include_bytes!(concat!(env!("CARGO_TARGET_TMPDIR"), "/../deploy/shrine.so"))).unwrap();
+    let deployer = Keypair::new();
+    let attacker = Keypair::new();
+    for k in [&deployer, &attacker] {
+        svm.airdrop(&k.pubkey(), 10 * SOL).unwrap();
+    }
+    set_upgrade_authority(&mut svm, &deployer.pubkey());
+    let mut env = Env { svm, admin: deployer.insecure_clone(), treasury: Keypair::new(), quote: Keypair::new(), collection: Pubkey::default() };
+    let (t, q) = (attacker.pubkey(), attacker.pubkey());
+    // The attacker gets there first, with their own treasury and quote key: refused.
+    let err = env.send(&[init_config_ix(&attacker.pubkey(), t, q, CURVE, DEFAULT_PARAMS)], &attacker, &[]).unwrap_err();
+    assert!(err.contains(&code(ShrineError::Unauthorized)), "{err}");
+    // Lying about which ProgramData belongs to the program: refused.
+    let mut ix = init_config_ix(&attacker.pubkey(), t, q, CURVE, DEFAULT_PARAMS);
+    let fake = Keypair::new().pubkey();
+    for m in ix.accounts.iter_mut() {
+        if m.pubkey == program_data_pda() {
+            m.pubkey = fake;
+        }
+    }
+    assert!(env.send(&[ix], &attacker, &[]).is_err());
+    // The deployer (the upgrade authority) initializes.
+    let (t, q) = (env.treasury.pubkey(), env.quote.pubkey());
+    env.send(&[init_config_ix(&deployer.pubkey(), t, q, CURVE, DEFAULT_PARAMS)], &deployer, &[]).expect("the upgrade authority inits");
+    let c: Config = env.state(&config_pda());
+    assert_eq!(c.admin, deployer.pubkey());
 }
 
 #[test]
