@@ -86,57 +86,96 @@ export function buildMockOmens(mint: string): OmensResponse {
   };
 }
 
+function makeCgMeta(cache: 'hit' | 'miss' | 'stale' = 'hit') {
+  return {
+    source: 'CoinGecko',
+    fetched_at: new Date().toISOString(),
+    age_s: cache === 'miss' ? 0 : 12,
+    cache,
+  };
+}
+
+export const MOCK_HEALTH_RESPONSE = {
+  ok: true,
+  upstream: 'pro-api.coingecko.com',
+  cache: true,
+};
+
 export const MOCK_POOLS_RESPONSE = {
-  attribution: {
-    label: 'Data by Coingecko API',
-    updatedAtIso: new Date().toISOString(),
-    cached: true,
+  meta: makeCgMeta('hit'),
+  data: {
+    data: [
+      {
+        id: 'solana_8QaXeHBrShJTdtN1rWHbp3pDTG6Q6x4Q8jQ2k1rJpump',
+        type: 'pool',
+        attributes: {
+          name: 'BONK / SOL',
+          address: '8QaXeHBrShJTdtN1rWHbp3pDTG6Q6x4Q8jQ2k1rJpump',
+          reserve_in_usd: '4250000',
+          pool_created_at: '2024-01-01T00:00:00Z',
+        },
+        relationships: {
+          base_token: { data: { id: `solana_${SAMPLE_MINTS.BONK}`, type: 'token' } },
+          quote_token: {
+            data: { id: 'solana_So11111111111111111111111111111111111111112', type: 'token' },
+          },
+        },
+      },
+      {
+        id: 'solana_EP2ib6dYdEeqD8MfE2ezHCxX3kP3K2eLKbd22b18A4eN',
+        type: 'pool',
+        attributes: {
+          name: 'WIF / SOL',
+          address: 'EP2ib6dYdEeqD8MfE2ezHCxX3kP3K2eLKbd22b18A4eN',
+          reserve_in_usd: '3100000',
+          pool_created_at: '2024-02-01T00:00:00Z',
+        },
+        relationships: {
+          base_token: { data: { id: `solana_${SAMPLE_MINTS.WIF}`, type: 'token' } },
+          quote_token: {
+            data: { id: 'solana_So11111111111111111111111111111111111111112', type: 'token' },
+          },
+        },
+      },
+    ],
+    included: [
+      {
+        id: `solana_${SAMPLE_MINTS.BONK}`,
+        type: 'token',
+        attributes: { address: SAMPLE_MINTS.BONK, name: 'Bonk', symbol: 'BONK' },
+      },
+      {
+        id: `solana_${SAMPLE_MINTS.WIF}`,
+        type: 'token',
+        attributes: { address: SAMPLE_MINTS.WIF, name: 'dogwifhat', symbol: 'WIF' },
+      },
+    ],
   },
-  pools: [
-    {
-      mint: SAMPLE_MINTS.BONK,
-      symbol: 'BONK',
-      name: 'Bonk',
-      poolAddress: '8QaXeHBrShJTdtN1rWHbp3pDTG6Q6x4Q8jQ2k1rJpump',
-      liquidityUsd: 4_250_000,
-      volume24hUsd: 1_850_000,
-      momentum24hPct: 4.2,
-      mood: 'aurora',
-    },
-    {
-      mint: SAMPLE_MINTS.WIF,
-      symbol: 'WIF',
-      name: 'dogwifhat',
-      poolAddress: 'EP2ib6dYdEeqD8MfE2ezHCxX3kP3K2eLKbd22b18A4eN',
-      liquidityUsd: 3_100_000,
-      volume24hUsd: 920_000,
-      momentum24hPct: -1.4,
-      mood: 'ember',
-    },
-  ],
 };
 
 export const MOCK_SOL_USD_QUOTE = {
-  solUsd: 185.42,
-  solUsdMicro: 185_420_000,
-  issuedAt: Math.floor(Date.now() / 1000),
-  validUntil: Math.floor(Date.now() / 1000) + 120,
-  attribution: {
-    label: 'Data by Coingecko API',
-    updatedAtIso: new Date().toISOString(),
+  meta: makeCgMeta('hit'),
+  data: {
+    solana: {
+      usd: 185.42,
+      last_updated_at: Math.floor(Date.now() / 1000),
+    },
   },
 };
 
 export const MOCK_OHLCV_RESPONSE = {
-  mint: SAMPLE_MINTS.BONK,
-  timeframe: 'hour',
-  candles: [
-    [1_764_800_000, 0.000021, 0.000023, 0.000020, 0.000022, 120_000],
-    [1_764_803_600, 0.000022, 0.000024, 0.000021, 0.0000235, 145_000],
-  ],
-  attribution: {
-    label: 'Data by Coingecko API',
-    updatedAtIso: new Date().toISOString(),
+  meta: makeCgMeta('hit'),
+  data: {
+    data: {
+      id: 'solana_8QaXeHBrShJTdtN1rWHbp3pDTG6Q6x4Q8jQ2k1rJpump',
+      type: 'pool',
+      attributes: {
+        ohlcv_list: [
+          [1_764_803_600, 0.000022, 0.000024, 0.000021, 0.0000235, 145_000],
+          [1_764_800_000, 0.000021, 0.000023, 0.000020, 0.000022, 120_000],
+        ],
+      },
+    },
   },
 };
 
@@ -153,11 +192,19 @@ const SECRET_LEAK_PATTERNS = [
 ];
 
 /**
- * Installs deterministic Worker API mocks for `/api/cg/*` and `/api/omens`
- * when running `E2E_MODE=mock` against the local Vite app.
+ * Installs deterministic Worker API mocks matching W1 (`worker/README.md`)
+ * and W2 (`/api/omens`) when running `E2E_MODE=mock` against the local Vite app.
  */
 export async function installMockApi(page: Page): Promise<void> {
-  await page.route('**/api/cg/trending_pools*', async (route) => {
+  await page.route('**/api/health', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(MOCK_HEALTH_RESPONSE),
+    });
+  });
+
+  await page.route('**/api/cg/pools/trending*', async (route) => {
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -165,7 +212,7 @@ export async function installMockApi(page: Page): Promise<void> {
     });
   });
 
-  await page.route('**/api/cg/new_pools*', async (route) => {
+  await page.route('**/api/cg/pools/new*', async (route) => {
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -173,7 +220,7 @@ export async function installMockApi(page: Page): Promise<void> {
     });
   });
 
-  await page.route('**/api/cg/sol_usd*', async (route) => {
+  await page.route('**/api/cg/sol-usd*', async (route) => {
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -181,7 +228,7 @@ export async function installMockApi(page: Page): Promise<void> {
     });
   });
 
-  await page.route('**/api/cg/ohlcv*', async (route) => {
+  await page.route('**/api/cg/pool/*/ohlcv/*', async (route) => {
     await route.fulfill({
       status: 200,
       contentType: 'application/json',

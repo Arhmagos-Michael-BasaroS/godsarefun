@@ -182,3 +182,28 @@ test('exits 1 via CLI when error findings exist and 0 when clean', () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('skips copyGuard.ts definition files while still linting sibling source files', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'copy-lint-guard-'));
+  try {
+    const omensDir = path.join(tmpDir, 'worker/src/omens');
+    fs.mkdirSync(omensDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(omensDir, 'copyGuard.ts'),
+      "export const RULES = [{ name: 'yield', pattern: /yield/i }];\n",
+      'utf8'
+    );
+    fs.writeFileSync(
+      path.join(omensDir, 'handler.ts'),
+      "export const banner = 'Pray. Collect. Flex.';\n",
+      'utf8'
+    );
+
+    const report = lintTargets({ paths: ['worker/src'], rootDir: tmpDir });
+    assert.equal(report.filesScanned, 1);
+    assert.equal(report.errorCount, 0);
+    assert.deepEqual(report.files, ['worker/src/omens/handler.ts']);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

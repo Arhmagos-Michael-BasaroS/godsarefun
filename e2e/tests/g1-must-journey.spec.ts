@@ -24,7 +24,7 @@ test.describe('Q1 G1 MUST User Journey', () => {
 
     await page.goto('/');
 
-    await expect(page.getByText('DEVNET ONLY')).toBeVisible();
+    await expect(page.getByText('DEVNET ONLY', { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/Shrine/i);
     await expect(page.getByText(/Data by Coingecko API/i).first()).toBeVisible();
 

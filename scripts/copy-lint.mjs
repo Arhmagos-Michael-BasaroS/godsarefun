@@ -42,6 +42,7 @@ const SKIP_FILE_PATTERNS = [
   /\.spec\.[cm]?[jt]sx?$/i,
   /\.d\.ts$/i,
   /(?:^|\/)copy-lint(?:\.test)?\.mjs$/i,
+  /(?:^|\/)copyGuard\.[cm]?[jt]s$/i,
 ];
 
 const ALLOWLISTED_STRING_PATTERNS = [
