@@ -1,0 +1,110 @@
+# godsare.fun Worker: `/api/cg/*` (W1)
+
+A Cloudflare Worker that proxies a **fixed set** of Coingecko endpoints for the app, with a KV cache.
+**The Coingecko key lives only here**, as a Worker secret. The browser never sees it (a leaked key disqualifies a Long Tail entry).
+
+Owner: Seshat (The Forge) · Reviewer: Gemini (Ada & Incrucio) · Consumers: F1/F2 (the app), W2 (`/api/omens`).
+
+## Run it
+
+```bash
+cd worker
+npm ci
+npm test                       # 69 unit tests (fake KV + stubbed fetch, no network)
+npm run typecheck
+npx wrangler dev --env-file /mnt/g/Chas_Ars/godsarefun/.env --ip 127.0.0.1 --port 8787
+node scripts/smoke.mjs http://127.0.0.1:8787 /mnt/g/Chas_Ars/godsarefun/.env   # 23 live checks + the key-leak check
+```
+
+`--env-file` reads the git-ignored repo `.env` in place (`COINGECKO_API_KEY`, `COINGECKO_API_BASE`), so the key is never copied. Local KV and the rate limiter are simulated by wrangler.
+
+**Deploy (only on Arhmagos's GO, in his Cloudflare account):**
+1. `npx wrangler kv namespace create CG_CACHE` → put the id in `wrangler.toml`.
+2. `npx wrangler secret put COINGECKO_API_KEY`.
+3. Set `ALLOWED_ORIGINS` to the real app origins.
+4. `npx wrangler deploy`, then `node scripts/smoke.mjs https://<worker-url>`.
+
+## The contract
+
+All routes are `GET`. Solana addresses are base58, 32–44 characters. Unknown routes answer **404**; this is not an open proxy.
+Parameters not listed here are **dropped** (never forwarded).
+
+### Success envelope
+
+```json
+{
+  "meta": { "source": "CoinGecko", "fetched_at": "2026-12-04T00:39:54.000Z", "age_s": 12, "cache": "hit" },
+  "data": { "...": "the Coingecko JSON, unchanged" }
+}
+```
+
+- `data` is Coingecko's body as is. The on-chain routes use JSON:API (`data` / `included` / `relationships`), so the app reads `body.data.data…`.
+- **The badge** "Data by CoinGecko API · updated Xs ago": `X = meta.age_s + seconds since the response arrived` (or compute it from `meta.fetched_at`).
+- `meta.cache`:
+  - `miss`: fresh from Coingecko;
+  - `hit`: served from KV inside the route's freshness window;
+  - `stale`: Coingecko failed (429 / 5xx / timeout / auth), so this is the last good answer, up to 1 h old. Show its real age.
+- Headers: `X-Cache` mirrors `meta.cache`. `Cache-Control: public, max-age=<freshness left>` (0 when stale).
+
+### Routes
+
+| Route | Params (default) | Coingecko path | Fresh for |
+|---|---|---|---|
+| `/api/cg/sol-usd` | — | `/simple/price?ids=solana&vs_currencies=usd&include_last_updated_at=true` | 30 s |
+| `/api/cg/pools/trending` | `duration` 5m\|1h\|6h\|**24h** · `page` **1**–10 | `/onchain/networks/solana/trending_pools?include=base_token,quote_token` | 60 s |
+| `/api/cg/pools/new` | `page` **1**–10 | `/onchain/networks/solana/new_pools?include=base_token,quote_token` | 60 s |
+| `/api/cg/token/:mint` | — | `/onchain/networks/solana/tokens/:mint` | 60 s |
+| `/api/cg/token/:mint/info` | — | `…/tokens/:mint/info` | 10 min |
+| `/api/cg/token/:mint/holders` | — | `…/tokens/:mint/top_holders` | 5 min |
+| `/api/cg/token/:mint/pools` | `page` **1**–10 | `…/tokens/:mint/pools?include=base_token,quote_token` | 2 min |
+| `/api/cg/token/:mint/trades` | — | `…/tokens/:mint/trades` (last 24 h, up to 300) | 30 s |
+| `/api/cg/pool/:pool/trades` | — | `…/pools/:pool/trades` | 30 s |
+| `/api/cg/pool/:pool/ohlcv/:tf` | `tf` day\|hour\|minute · `aggregate` day: **1** · hour: **1**\|4\|12 · minute: **1**\|5\|15 · `limit` 1–1000 (**100**) · `token` **base**\|quote | `…/pools/:pool/ohlcv/:tf?…&currency=usd` | minute 60 s · hour 5 min · day 30 min |
+| `/api/health` | — | — (`{ ok, upstream, cache }`; never the key) | — |
+
+Every path was verified live on 2026-12-04 with the Analyst key (12/12 → 200).
+
+### Errors
+
+Errors are JSON, with `Cache-Control: no-store`. The upstream body is never echoed.
+
+| Status | `error` | Meaning |
+|---|---|---|
+| 400 | `bad_request` (+ `detail`) | a bad address or parameter (validated before any upstream call) |
+| 400 | `upstream_rejected_params` | Coingecko answered 400/422 |
+| 404 | `not_found` | an unknown route, or Coingecko doesn't know the token/pool (negative-cached for 60 s) |
+| 405 | `method_not_allowed` | only `GET` (and CORS `OPTIONS`) |
+| 429 | `rate_limited` | over 120 requests/min from one IP (`Retry-After: 60`) |
+| 500 | `misconfigured` | no key, or a base URL that isn't the official Coingecko API |
+| 502 | `upstream_unavailable` · `upstream_auth` · `upstream_bad_response` | Coingecko failed and there was no stale copy |
+| 503 | `upstream_rate_limited` | Coingecko answered 429 and there was no stale copy (`Retry-After`) |
+
+## Notes for the consumers
+
+**W2 (`/api/omens`, hybrid Divination):**
+- `/info` carries `mint_authority`, `freeze_authority`, `gt_score` (+ `gt_score_details`), `holders`, `is_honeypot`, `developer_holding_percentage`, `categories`.
+  - When an authority field is `null` (fresh tokens), fall back to the RPC `getParsedAccountInfo` (ARCHITECTURE A3).
+- 24 h buy/sell pressure: `/token/:mint/trades` rows carry `kind` (buy/sell), `volume_in_usd` and `is_anomalous`. Skip anomalous rows.
+- Pool age and liquidity: `/token/:mint/pools`, `attributes.pool_created_at` and `reserve_in_usd`.
+
+**F2 (hero + the Shrine sky):**
+- In trending/new pools, a token's `relationships.base_token.data.id` is `solana_<mint>`. Its name, symbol and image are in `included[]`.
+- An OHLCV row is `[unix_ts, open, high, low, close, volume_usd]`, newest first (`body.data.data.attributes.ohlcv_list`).
+- For a Token Shrine, take the token's top pool from `/token/:mint/pools`, then that pool's OHLCV with `token=base` when the token is the pool's base.
+- USD tags: `body.data.solana.usd` from `/sol-usd`.
+
+## Security choices (for the reviewer)
+
+1. **A route table, not a pass-through.** One public route = one upstream path. The query string is rebuilt from validated values (enums, bounded integers, base58), so a client can't reach other Coingecko endpoints, inject `include=` or forge cache keys.
+2. **The key goes in a header only, and only to `pro-api.coingecko.com` or `api.coingecko.com`.** Any other base URL makes the Worker answer 500 without calling out. A unit test asserts the key never appears in any response body or header, and the live smoke run checks the same.
+3. **Quota protection:**
+   - the per-IP limiter (120/min);
+   - the KV cache with per-route freshness;
+   - 404s negative-cached for 60 s (random-address spam costs one call a minute);
+   - stale-if-error when Coingecko throttles us.
+4. **The entry module exports only the handler.** workerd treats any other named export of `src/index.ts` as an entrypoint and won't start. The first real `wrangler dev` run caught this; a unit test now guards it.
+
+**Known limits (fine for the Long Tail, revisit for Eternal):**
+- No request coalescing: a cold key under a burst can make a few parallel upstream calls (bounded by the limiter and the 500/min plan).
+- KV is eventually consistent across PoPs, so another region may refetch within its window.
+- The KV id in `wrangler.toml` is a placeholder until the deploy.

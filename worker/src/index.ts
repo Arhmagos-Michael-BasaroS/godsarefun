@@ -1,0 +1,75 @@
+// godsare.fun Worker: GET /api/cg/* (the Coingecko proxy with a KV cache) + GET /api/health.
+// The contract for the app and for /api/omens is in ../README.md.
+// This entry module exports ONLY the handler (and types): workerd treats any other named export
+// as an entrypoint and refuses to start. Helpers live in ./http.ts.
+
+import { cachedFetch } from './cache';
+import { ConfigError, upstreamConfig } from './coingecko';
+import { corsHeaders, json, respond } from './http';
+import { BadRequest, resolveRoute } from './routes';
+
+export interface Env {
+  CG_CACHE: KVNamespace;
+  COINGECKO_API_KEY?: string; // Worker secret (wrangler secret put COINGECKO_API_KEY); never a [var]
+  COINGECKO_API_BASE?: string;
+  ALLOWED_ORIGINS?: string; // comma-separated exact origins
+  RATE_LIMITER?: RateLimit; // optional [[ratelimits]] binding
+}
+
+const CG_PREFIX = '/api/cg/';
+
+export default {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const url = new URL(req.url);
+    const cors = corsHeaders(req.headers.get('Origin'), env.ALLOWED_ORIGINS);
+
+    if (req.method === 'OPTIONS') {
+      return new Response(null, {
+        status: 204,
+        headers: { ...cors, 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Max-Age': '86400' },
+      });
+    }
+    if (req.method !== 'GET') return json(405, { error: 'method_not_allowed' }, { ...cors, Allow: 'GET, OPTIONS' });
+
+    if (url.pathname === '/api/health') {
+      let upstream = 'misconfigured';
+      try {
+        upstream = new URL(upstreamConfig(env).base).host;
+      } catch {
+        /* reported as misconfigured */
+      }
+      return json(200, { ok: upstream !== 'misconfigured', upstream, cache: Boolean(env.CG_CACHE) }, cors);
+    }
+
+    if (!url.pathname.startsWith(CG_PREFIX)) return json(404, { error: 'not_found' }, cors);
+
+    if (env.RATE_LIMITER) {
+      const ip = req.headers.get('CF-Connecting-IP') ?? 'unknown';
+      const { success } = await env.RATE_LIMITER.limit({ key: ip });
+      if (!success) return json(429, { error: 'rate_limited' }, { ...cors, 'Retry-After': '60' });
+    }
+
+    let route;
+    try {
+      route = resolveRoute(url.pathname.slice(CG_PREFIX.length), url.searchParams);
+    } catch (e) {
+      if (e instanceof BadRequest) return json(400, { error: 'bad_request', detail: e.message }, cors);
+      throw e;
+    }
+    if (!route) return json(404, { error: 'not_found' }, cors);
+
+    let cfg;
+    try {
+      cfg = upstreamConfig(env);
+    } catch (e) {
+      if (e instanceof ConfigError) {
+        console.error('[cg] misconfigured:', e.message);
+        return json(500, { error: 'misconfigured' }, cors);
+      }
+      throw e;
+    }
+
+    const outcome = await cachedFetch(env.CG_CACHE, ctx, cfg, route, Date.now());
+    return respond(outcome, cors, Date.now());
+  },
+} satisfies ExportedHandler<Env>;
