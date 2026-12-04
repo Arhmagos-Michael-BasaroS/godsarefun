@@ -10,6 +10,7 @@
 #                                                                             Arhmagos typed the GO in Seshat's window
 #
 # The CLI's default RPC on this machine is MAINNET, so every solana call passes -u explicitly.
+# There is no default CLI keypair either (by design), so calls that want a signer get --keypair.
 set -euo pipefail
 
 MODE=""; GO=0
@@ -121,7 +122,7 @@ pass "admin balance $(python3 -c "print($HAVE/1e9)") SOL ≥ $(python3 -c "print
 if [ "$MODE" = check ]; then echo; echo "PREFLIGHT OK: nothing was sent. Deploy only after Arhmagos's GO."; exit 0; fi
 
 step 6 "Program state before the deploy"
-if solana program show -u "$URL" "$PROGRAM_ID" --output json >"$BUILD/show-before.json" 2>/dev/null; then
+if solana program show -u "$URL" --keypair "$ADMIN_KP" "$PROGRAM_ID" --output json >"$BUILD/show-before.json" 2>/dev/null; then
   AUTH=$(python3 -c "import json;print(json.load(open('$BUILD/show-before.json')).get('authority',''))")
   [ "$AUTH" = "$ADMIN" ] || fail "the program exists with upgrade authority $AUTH (not $ADMIN): refusing"
   pass "existing program, our authority: this is an UPGRADE"
@@ -135,7 +136,7 @@ solana program deploy -u "$URL" --keypair "$ADMIN_KP" --fee-payer "$ADMIN_KP" --
 pass "$(grep -E 'Signature|Program Id' "$BUILD/deploy.log" | tr '\n' ' ')"
 
 step 8 "Verify the deployed program"
-solana program show -u "$URL" "$PROGRAM_ID" --output json >"$BUILD/show-after.json" || fail "program show failed"
+solana program show -u "$URL" --keypair "$ADMIN_KP" "$PROGRAM_ID" --output json >"$BUILD/show-after.json" || fail "program show failed"
 python3 - "$BUILD/show-after.json" "$ADMIN" "$PROGRAM_ID" "$SO_SIZE" <<'PY' || fail "on-chain program state does not match"
 import json, sys
 d = json.load(open(sys.argv[1])); admin, pid, size = sys.argv[2], sys.argv[3], int(sys.argv[4])
@@ -143,7 +144,7 @@ assert d.get("programId") == pid, f"programId {d.get('programId')}"
 assert d.get("authority") == admin, f"authority {d.get('authority')}"
 assert int(d.get("dataLen", 0)) >= size, f"dataLen {d.get('dataLen')} < {size}"
 PY
-solana program dump -u "$URL" "$PROGRAM_ID" "$BUILD/onchain.so" >/dev/null || fail "program dump failed"
+solana program dump -u "$URL" --keypair "$ADMIN_KP" "$PROGRAM_ID" "$BUILD/onchain.so" >/dev/null || fail "program dump failed"
 [ "$(head -c "$SO_SIZE" "$BUILD/onchain.so" | sha256sum | cut -c1-64)" = "$SO_SHA" ] || fail "the on-chain bytes differ from the built shrine.so"
 pass "program id, upgrade authority = admin, and the on-chain bytes = the built .so (sha256 ${SO_SHA:0:16}…)"
 
