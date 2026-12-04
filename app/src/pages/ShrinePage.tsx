@@ -80,7 +80,7 @@ const DEFAULT_WEATHER: SkyWeather = {
   momentum: 0.15,
   liquidityDepth: 0.45,
   mood: 'calm',
-  volatility: 0.18,
+  turbulence: 0.18,
   ridge: [0.35, 0.48, 0.44, 0.62, 0.58],
 };
 

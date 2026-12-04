@@ -20,6 +20,7 @@ const FORBIDDEN_PUBLIC_COPY_RE = new RegExp(
     '\\bretu' + 'rns\\b',
     '\\bri' + 'ses\\b',
     '\\$/mon' + 'th',
+    '\\bvolat' + 'il(?:e|ity)\\b',
     '\\bNNO' + 'ST\\b',
     'World Faiths \\(Lock' + 'ed\\)',
     '\\bea' + 'rn(?:s|ed|ing|ings)?\\b',

@@ -943,3 +943,25 @@ code {
   border-radius: 8px;
   font-size: 0.86rem;
 }
+
+/* C1 3D scene overlay tags & optional dev perf HUD */
+.c1-tag {
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(18, 12, 26, 0.85);
+  border: 1px solid rgba(255, 200, 120, 0.4);
+  color: #ffe9c4;
+  font: 12px/1.2 system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+.c1-perf {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #9effa9;
+  font: 12px/1.2 ui-monospace, monospace;
+}

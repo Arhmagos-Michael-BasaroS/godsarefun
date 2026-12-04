@@ -12,7 +12,7 @@ export interface SkyWeather {
   /** High-level sky mood palette selector. */
   mood: 'calm' | 'aurora' | 'ember' | 'storm';
   /** C1: normalized restlessness in [0, 1] (stdev of candle log-changes): cloud speed, wind, lightning. */
-  volatility?: number;
+  turbulence?: number;
   /** C1: far ridge silhouette from recent closes, normalized to [0, 1], oldest to newest. */
   ridge?: number[];
 }

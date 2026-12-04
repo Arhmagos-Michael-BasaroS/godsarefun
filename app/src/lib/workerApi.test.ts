@@ -101,7 +101,7 @@ describe('OHLCV market sky mapping', () => {
     ];
     const weather = computeSkyWeatherFromOhlcv(volatileRows, 50_000);
     expect(weather.mood).toBe('storm');
-    expect(weather.volatility).toBeGreaterThanOrEqual(0.72);
+    expect(weather.turbulence).toBeGreaterThanOrEqual(0.72);
   });
 });
 

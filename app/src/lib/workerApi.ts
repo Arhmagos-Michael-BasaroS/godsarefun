@@ -202,7 +202,7 @@ export function computeSkyWeatherFromOhlcv(
       momentum: 0,
       liquidityDepth,
       mood: 'calm',
-      volatility: 0.15,
+      turbulence: 0.15,
       ridge: [0.5, 0.5],
     };
   }
@@ -210,10 +210,11 @@ export function computeSkyWeatherFromOhlcv(
   // Coingecko provides newest-first; sort ascending by timestamp so ridge flows oldest -> newest.
   const chronological = [...validRows].sort((a, b) => a[0] - b[0]);
   const closes = chronological.map((row) => row[4]);
-  const minClose = Math.min(...closes);
-  const maxClose = Math.max(...closes);
+  const recentCloses = closes.slice(-48);
+  const minClose = Math.min(...recentCloses);
+  const maxClose = Math.max(...recentCloses);
   const span = maxClose - minClose;
-  const ridge = closes.map((c) => (span > 0 ? Number(((c - minClose) / span).toFixed(4)) : 0.5));
+  const ridge = recentCloses.map((c) => (span > 0 ? Number(((c - minClose) / span).toFixed(4)) : 0.5));
 
   const firstClose = closes[0];
   const lastClose = closes[closes.length - 1];
@@ -249,7 +250,7 @@ export function computeSkyWeatherFromOhlcv(
     momentum,
     liquidityDepth,
     mood,
-    volatility: normalizedRestless,
+    turbulence: normalizedRestless,
     ridge,
   };
 }
@@ -352,7 +353,7 @@ export async function fetchShrineMarketSky(
     momentum: 0,
     liquidityDepth: scaleLiquidityDepth(liquidityUsd),
     mood: moodFromChange(change24hPct),
-    volatility: 0.15,
+    turbulence: 0.15,
     ridge: [0.5, 0.5],
   };
   let meta: WorkerMeta | null = poolsEnv.meta ?? null;
@@ -362,7 +363,7 @@ export async function fetchShrineMarketSky(
     const tokenRole = quoteRelId === `solana_${mint}` ? 'quote' : 'base';
     try {
       const ohlcvEnv = await fetchJson<WorkerEnvelope<CgOhlcvBody>>(
-        `/api/cg/pool/${encodeURIComponent(poolAddress)}/ohlcv/hour?aggregate=1&limit=24&token=${tokenRole}`,
+        `/api/cg/pool/${encodeURIComponent(poolAddress)}/ohlcv/hour?aggregate=1&limit=48&token=${tokenRole}`,
         signal
       );
       const list = ohlcvEnv?.data?.data?.attributes?.ohlcv_list;
