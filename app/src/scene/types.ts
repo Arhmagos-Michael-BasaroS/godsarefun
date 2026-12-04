@@ -61,10 +61,43 @@ export interface ShrineSceneProps {
   offerings?: ShrineOffering[];
   /** C1: relics gifted to this Shrine. */
   giftedRelics?: AltarRelicItem[];
-  /** C1: deterministic clock override in ms for screenshots/tests. */
+  /** C1: "now" override in ms for deterministic screenshots / tests. */
   nowMs?: number;
-  /** C1 (dev only): show performance HUD. */
+  /** C1 (dev only): show fps / draw calls / triangles HUD. */
   debugPerf?: boolean;
+  /** C1 (dev only): start with this card focused up close. */
+  debugFocus?: string;
+  /** C1 (dev only): show the back side of the focused card. */
+  debugFlip?: boolean;
+}
+
+/** C1: the aTalisman-M tier ladder. */
+export type CardTier =
+  | 'common'
+  | 'uncommon'
+  | 'rare'
+  | 'epic'
+  | 'legendary'
+  | 'sovereign'
+  | 'cosmic'
+  | 'mythic';
+
+/** C1: holofoil shader preset family. */
+export type FoilPreset = 'none' | 'spectrum' | 'stellar' | 'aureum' | 'radiant' | 'crosshatch';
+
+/**
+ * C1: an NFT rendered as an aTalisman-M style card in Shrine wall ledges or on My Altar easels.
+ */
+export interface NftCardData {
+  id: string;
+  name: string;
+  imageUri?: string;
+  plateUri?: string;
+  glyphUri?: string;
+  foilUri?: string;
+  tier: CardTier;
+  foil: FoilPreset;
+  lore?: string;
 }
 
 export interface AltarRelicItem {
@@ -78,6 +111,8 @@ export interface AltarRelicItem {
   design?: OfferingDesign;
   /** C1: relic sub-type for placeholder styling when no image is present. */
   relicType?: 'talisman' | 'artifact' | 'blessing_scroll';
+  /** C1: display this NFT as an interactive aTalisman-M style card (takes precedence over placeholders). */
+  card?: NftCardData;
 }
 
 export interface AltarSceneProps {
@@ -87,6 +122,10 @@ export interface AltarSceneProps {
   relics: AltarRelicItem[];
   /** Optional ambient mood accent. */
   accentMood?: SkyWeather['mood'];
-  /** C1 (dev only): show performance HUD. */
+  /** C1 (dev only): show fps / draw calls / triangles HUD. */
   debugPerf?: boolean;
+  /** C1 (dev only): start with this card focused up close. */
+  debugFocus?: string;
+  /** C1 (dev only): show the back side of the focused card. */
+  debugFlip?: boolean;
 }

@@ -19,6 +19,12 @@ import {
   devnetExplorerUrl,
 } from '../config/shrine';
 import type { AltarRelicItem } from '../scene/types';
+import {
+  cardFromMetadata,
+  cardTierToValue,
+  fetchCoreJsonMetadata,
+  normalizeAssetUri,
+} from './cardMetadata';
 import type { SignedSolUsdQuote } from './workerApi';
 
 const textEncoder = new TextEncoder();
@@ -956,10 +962,13 @@ export async function fetchShrineConfig(
   return decodeConfigAccount(info.data);
 }
 
+const MAX_CORE_METADATA_FETCH = 16;
+
 export async function fetchCoreAssetsByOwner(
   connection: Connection,
   owner: PublicKey,
-  collection: PublicKey = DEVNET_RELICS_COLLECTION
+  collection: PublicKey = DEVNET_RELICS_COLLECTION,
+  options?: { fetchMetadata?: boolean }
 ): Promise<AltarHoldingEntry[]> {
   const accounts = await connection.getProgramAccounts(MPL_CORE_PROGRAM_ID, {
     commitment: 'confirmed',
@@ -971,25 +980,46 @@ export async function fetchCoreAssetsByOwner(
     ],
   });
 
-  const out: AltarHoldingEntry[] = [];
+  const decodedRows: DecodedCoreAsset[] = [];
   for (const row of accounts) {
     const decoded = decodeCoreAssetV1(row.pubkey, row.account.data);
-    if (!decoded) continue;
-    const slot = inferSlotFromAssetName(decoded.name);
-    out.push({
-      asset: decoded,
-      explorerUrl: devnetExplorerUrl('address', decoded.pubkey.toBase58()),
-      item: {
-        id: decoded.pubkey.toBase58(),
-        name: decoded.name,
-        slot,
-        tierValue: 10,
-        imageUri: inferImageFromUri(decoded.uri),
-        relicType: slot === 'talisman' ? 'talisman' : 'artifact',
-      },
-    });
+    if (decoded) decodedRows.push(decoded);
   }
-  return out;
+
+  const shouldFetchMeta = options?.fetchMetadata !== false;
+  const metaResults = shouldFetchMeta
+    ? await Promise.all(
+        decodedRows.map((asset, index) =>
+          index < MAX_CORE_METADATA_FETCH
+            ? fetchCoreJsonMetadata(asset.uri).catch(() => null)
+            : Promise.resolve(null)
+        )
+      )
+    : decodedRows.map(() => null);
+
+  return decodedRows.map((decoded, index) => {
+    const id = decoded.pubkey.toBase58();
+    const slot = inferSlotFromAssetName(decoded.name);
+    const normalizedUri = normalizeAssetUri(decoded.uri) ?? '';
+    const directImageUri = inferImageFromUri(normalizedUri);
+    const metaJson = metaResults[index];
+    const card = cardFromMetadata(id, metaJson, decoded.name, directImageUri);
+    const imageUri = card.imageUri ?? directImageUri;
+
+    return {
+      asset: decoded,
+      explorerUrl: devnetExplorerUrl('address', id),
+      item: {
+        id,
+        name: card.name,
+        slot,
+        tierValue: cardTierToValue(card.tier),
+        imageUri,
+        relicType: slot === 'talisman' ? 'talisman' : 'artifact',
+        card,
+      },
+    };
+  });
 }
 
 export async function fetchOnChainSpaceBundle(
