@@ -109,18 +109,33 @@ pub struct OpenShrine<'info> {
     pub system_program: Program<'info, System>,
 }
 
-/// A classic SPL mint is 82 bytes; a Token-2022 mint is 82 bytes plus extensions (with the
-/// account-type byte at offset 165). Byte 45 = is_initialized.
+/// Is `info` a real, initialized token mint? (G3 P1-1: a 355-byte Token-2022 Multisig must not pass.)
+/// - SPL Token: a Mint is exactly 82 bytes (a token Account is 165, a Multisig 355).
+/// - Token-2022: a plain Mint is 82 bytes. An EXTENDED Mint is the 82-byte base, zero padding up to
+///   165, the AccountType byte (1 = Mint) at 165, then TLV extensions. spl-token-2022 never creates an
+///   extended account of Multisig::LEN (355) bytes, which is how it tells the two apart.
+/// Byte 45 = is_initialized in every case.
 fn is_token_mint(info: &AccountInfo) -> bool {
+    const MINT_LEN: usize = 82;
+    const ACCOUNT_LEN: usize = 165;
+    const MULTISIG_LEN: usize = 355;
+    const ACCOUNT_TYPE_MINT: u8 = 1;
     let owner = info.owner;
     let data = match info.try_borrow_data() {
         Ok(d) => d,
         Err(_) => return false,
     };
+    if data.len() < MINT_LEN || data[45] != 1 {
+        return false;
+    }
     if *owner == token::ID {
-        data.len() == 82 && data[45] == 1
+        data.len() == MINT_LEN
     } else if owner.to_bytes() == SPL_TOKEN_2022_ID.to_bytes() {
-        (data.len() == 82 || (data.len() > 165 && data[165] == 1)) && data[45] == 1
+        data.len() == MINT_LEN
+            || (data.len() > ACCOUNT_LEN
+                && data.len() != MULTISIG_LEN
+                && data[ACCOUNT_LEN] == ACCOUNT_TYPE_MINT
+                && data[MINT_LEN..ACCOUNT_LEN].iter().all(|b| *b == 0))
     } else {
         false
     }

@@ -840,3 +840,73 @@ fn admin_only_spaces_and_listing_rules() {
         assert!(err.contains(&code(e)), "{name}/{uri}: {err}");
     }
 }
+
+const TOKEN_2022: Pubkey = anchor_lang::prelude::pubkey!("TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb");
+
+fn set_raw_account(env: &mut Env, data: Vec<u8>, owner: Pubkey) -> Pubkey {
+    let key = Keypair::new().pubkey();
+    env.svm
+        .set_account(key, solana_account::Account { lamports: 10_000_000, data, owner, executable: false, rent_epoch: 0 })
+        .unwrap();
+    key
+}
+
+#[test]
+fn p1_1_a_token_2022_multisig_is_not_a_mint() {
+    let mut env = setup();
+    let visitor = env.user(5);
+    // A 355-byte Token-2022 Multisig whose signer bytes happen to put 1 at offsets 45 and 165.
+    let mut data = vec![0u8; 355];
+    data[0] = 2; // m
+    data[1] = 3; // n
+    data[2] = 1; // is_initialized
+    data[45] = 1;
+    data[165] = 1;
+    let fake = set_raw_account(&mut env, data, TOKEN_2022);
+    let err = env.send(&[open_shrine_ix(&visitor.pubkey(), fake)], &visitor, &[]).unwrap_err();
+    assert!(err.contains(&code(ShrineError::NotATokenMint)), "{err}");
+}
+
+#[test]
+fn p1_3_a_token_2022_extended_mint_is_accepted() {
+    let mut env = setup();
+    let visitor = env.user(5);
+    // Base Mint (82) + padding to 165 + AccountType::Mint (1) at 165 + one TLV extension (68 bytes) = 234.
+    let mut data = vec![0u8; 234];
+    data[44] = 6; // decimals
+    data[45] = 1; // is_initialized
+    data[165] = 1; // AccountType::Mint
+    data[166] = 3; // a TLV type (MintCloseAuthority), little-endian u16
+    data[168] = 32; // TLV length 32 (u16 LE) + a 32-byte value
+    let mint = set_raw_account(&mut env, data, TOKEN_2022);
+    env.send(&[open_shrine_ix(&visitor.pubkey(), mint)], &visitor, &[]).expect("a Token-2022 extended mint opens a Shrine");
+    assert!(env.state::<SpaceState>(&space_pda(&mint)).opened);
+}
+
+#[test]
+fn p1_3_a_pre_funded_grace_mint_pda_cannot_block_the_shrine() {
+    let mut env = setup();
+    let visitor = env.user(5);
+    let griefer = env.user(1);
+    let token_mint = fake_spl_mint(&mut env);
+    let grace = grace_pda(&space_pda(&token_mint));
+    // The griefer sends lamports to the future Grace-mint address first (create_account would fail on it).
+    let ix = anchor_lang::solana_program::system_instruction::transfer(&griefer.pubkey(), &grace, 1_000_000);
+    env.send(&[ix], &griefer, &[]).expect("pre-fund");
+    env.send(&[open_shrine_ix(&visitor.pubkey(), token_mint)], &visitor, &[]).expect("open_shrine still succeeds (allocate + assign path)");
+    assert_eq!(env.mint_supply(&grace), CURVE.supply_raw);
+}
+
+#[test]
+fn p1_4_list_item_refuses_control_characters() {
+    let mut env = setup();
+    let t = temple_with_relic(&mut env, 500);
+    let c = t.creator.insecure_clone();
+    for (name, uri, e) in [
+        ("Candle\u{0}", "https://x.y/a.json", ShrineError::InvalidName),
+        ("Candle", "https://x.y/\u{1b}a.json", ShrineError::InvalidUri),
+    ] {
+        let err = env.send(&[list_item_ix(&c.pubkey(), t.space, 1, ItemKind::Relic, 100, name, uri)], &c, &[]).unwrap_err();
+        assert!(err.contains(&code(e)), "{name:?}/{uri:?}: {err}");
+    }
+}

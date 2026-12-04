@@ -5,16 +5,17 @@ use crate::error::ShrineError;
 use crate::events::ItemListed;
 use crate::state::*;
 
-/// S0-5: a non-empty URI with an https://, ar:// or ipfs:// scheme, ≤ 200 bytes, no whitespace.
+/// S0-5 + G3 P1-4: a non-empty URI with an https://, ar:// or ipfs:// scheme, ≤ 200 bytes, no
+/// whitespace or control characters.
 pub fn uri_ok(uri: &str) -> bool {
     !uri.is_empty()
         && uri.len() <= MAX_URI_LEN
-        && !uri.chars().any(char::is_whitespace)
+        && !uri.chars().any(|c| c.is_whitespace() || c.is_control())
         && ["https://", "ar://", "ipfs://"].iter().any(|p| uri.starts_with(p) && uri.len() > p.len())
 }
 
 pub fn name_ok(name: &str) -> bool {
-    !name.trim().is_empty() && name.len() <= MAX_NAME_LEN
+    !name.trim().is_empty() && name.len() <= MAX_NAME_LEN && !name.chars().any(char::is_control)
 }
 
 /// Anyone lists an offering or a relic in an open space, at any USD price (Freeze §5).
@@ -98,5 +99,15 @@ mod tests {
         assert!(!name_ok("   "));
         assert!(!name_ok(""));
         assert!(!name_ok(&"n".repeat(33)));
+    }
+
+    #[test]
+    fn p1_4_control_characters_are_refused() {
+        assert!(!name_ok("Candle\u{0}"));
+        assert!(!name_ok("Candle\u{1b}[31m"));
+        assert!(!name_ok("Can\u{7f}dle"));
+        assert!(!uri_ok("https://godsare.fun/a\u{0}b.json"));
+        assert!(!uri_ok("https://godsare.fun/\u{1b}.json"));
+        assert!(name_ok("Свічка Сатоші ✶")); // non-ASCII letters and symbols stay allowed
     }
 }

@@ -13,7 +13,7 @@ Files on `/mnt/g` get mtimes **~84 s behind the WSL clock**, so cargo silently r
 cd ~/.cache/godsarefun-build/p1-src && export CARGO_TARGET_DIR=~/.cache/godsarefun-target/p1
 cargo build-sbf --arch v2 --manifest-path shrine/Cargo.toml --sbf-out-dir $CARGO_TARGET_DIR/deploy
 solana program dump CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d shrine/tests/fixtures/mpl_core.so --url devnet   # once; git-ignored
-cargo test -p shrine          # 14 unit (St1 vectors) + 12 LiteSVM integration (real mpl-core + ed25519 precompile)
+cargo test -p shrine          # 16 unit (St1 vectors, quote cross-language) + 16 LiteSVM (real mpl-core + ed25519); build a v0 twin for LiteSVM
 ```
 
 **Build for SBPF v2.** Devnet runs Agave 4.x, which refuses new SBPFv0 deployments (the build-sbf default; found on the first devnet deploy, 2026-12-04). v2 is the newest version devnet enables. The tests run against whichever `.so` you built, so test the v2 one.
@@ -65,6 +65,13 @@ Signers: the buyer, and a fresh `asset` keypair. Price: `ceil(usd_cents · 10^13
 - **Self-purchases:** ONE function, `math::apply_self_purchase`. The policy is the one-line switch `SELF_PURCHASE_POLICY`:
   - **F2** (shipping): no TP, no Blessing base, no band progress; shares unchanged.
   - **S1** (pending Arhmagos): counts for TP/base/ranks, but the buyer's own keeper/owner/creator shares burn.
+
+## Mainnet gates (from G3, 2026-12-04; not needed on devnet)
+
+- **P1-2:** pre-fund `config.treasury` above the rent floor (≥ 0.01 SOL). Otherwise the first small fee fails with `InsufficientFundsForRent`. On devnet, treasury = admin is funded.
+- **P1-5:** before any burn-from-reserve (`spend_unvested`) or an Eternal refill, `pray` must read the live `reserve_vault.amount`, not the static `curve.reserve_tokens`.
+- **P1-6:** use separate `quote_signer` keys per cluster, and add the cluster/program id to the quote domain (`…:v2`) before mainnet.
+- **§6.3-5:** run the full negative / Token Shrine burn / Offer-Gift / fuzz suite directly against the deployed SBPF v3 binary once a v3-capable harness (LiteSVM ≥ 4.x line, Mollusk, or a validator harness) is in place.
 
 ## Known G1 limits (by design or for later)
 

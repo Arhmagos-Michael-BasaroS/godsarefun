@@ -58,10 +58,20 @@ fail() { echo "  FAIL  $*"; exit 1; }
 VALIDATOR_PID=""
 cleanup() { if [ -n "$VALIDATOR_PID" ]; then kill "$VALIDATOR_PID" 2>/dev/null || true; fi; }
 trap cleanup EXIT
-# A gate is active iff its account is owned by Feature111… and holds Some(activated_at) (byte 0 = 1).
-# Read by key: an older CLI's `feature status` list doesn't know newer gates (the 12-04 lesson).
-feature_active() {
-  solana account -u "$URL" "$1" --output json 2>/dev/null | python3 -c "import json,sys,base64; d=json.load(sys.stdin)['account']; raw=base64.b64decode(d['data'][0]); sys.exit(0 if d['owner']=='Feature111111111111111111111111111111111111' and raw[:1]==b'\x01' else 1)" 2>/dev/null
+# A gate's state, read from its ACCOUNT by key (an older CLI's `feature status` list doesn't know newer
+# gates; the 12-04 lesson). Prints active|inactive. FAILS CLOSED (G3 §6.3-4): only an explicit
+# AccountNotFound means "inactive"; any other RPC error returns non-zero, and the caller aborts.
+feature_state() {
+  local out
+  if out=$(solana account -u "$URL" "$1" --output json 2>&1); then
+    python3 -c "import json,sys,base64; d=json.loads(sys.stdin.read())['account']; raw=base64.b64decode(d['data'][0]); print('active' if d['owner']=='Feature111111111111111111111111111111111111' and raw[:1]==b'\x01' else 'inactive')" <<<"$out" || return 2
+  elif [[ "$out" =~ ^Error:\ AccountNotFound:\ pubkey=[1-9A-HJ-NP-Za-km-z]{32,44}$ ]]; then
+    # exactly "account not found", nothing more. The CLI reports a NETWORK error as
+    # "AccountNotFound: pubkey=…: error sending request…", and that must fail closed.
+    echo inactive
+  else
+    return 2
+  fi
 }
 sbpf_of() { python3 -c "import struct,sys; print(struct.unpack_from('<I', open(sys.argv[1],'rb').read(64), 48)[0])" "$1"; }
 
@@ -136,13 +146,23 @@ if [ "$MODE" = localnet ]; then
   LOCAL_V=$(solana cluster-version -u "$URL"); DEV_V=$(solana cluster-version -u devnet 2>/dev/null || echo "?")
   pass "local validator $LOCAL_V up (pid $VALIDATOR_PID; devnet's feature set cloned; devnet runs $DEV_V), admin funded"
   [ "$LOCAL_V" = "$DEV_V" ] || echo "  WARN  local $LOCAL_V ≠ devnet $DEV_V: the rehearsal may accept what devnet refuses"
+  # Rehearse the UPGRADE path (as on devnet, where the program + config already exist): pre-deploy the
+  # currently-live build and bootstrap it, so steps 6-9 below take the upgrade branch.
+  if [ -n "${LOCALNET_PREDEPLOY_SO:-}" ]; then
+    [ -f "$LOCALNET_PREDEPLOY_SO" ] || fail "LOCALNET_PREDEPLOY_SO not found: $LOCALNET_PREDEPLOY_SO"
+    solana program deploy -u "$URL" --keypair "$ADMIN_KP" --fee-payer "$ADMIN_KP" --upgrade-authority "$ADMIN_KP" \
+      --program-id "$PROGRAM_KP" "$LOCALNET_PREDEPLOY_SO" >"$BUILD/predeploy.log" 2>&1 || fail "the pre-deploy failed (see $BUILD/predeploy.log)"
+    SHRINE_ALLOW_LOCALNET=1 "$INIT_BIN" "$URL" "$ADMIN_KP" "$QUOTE" "$TREASURY" >"$BUILD/predeploy-init.log" 2>&1 || fail "the pre-deploy bootstrap failed"
+    pass "pre-deployed + bootstrapped the previous build (sha256 $(sha256sum "$LOCALNET_PREDEPLOY_SO" | cut -c1-16)…): the deploy below is an UPGRADE"
+  fi
 else
   [ "$(solana genesis-hash -u devnet)" = "$DEVNET_GENESIS" ] || fail "-u devnet did not reach devnet (genesis mismatch)"
   pass "devnet confirmed by genesis hash (cluster $(solana cluster-version -u devnet))"
 fi
 solana account -u "$URL" "$MPL_CORE" --output json >/dev/null 2>&1 || fail "Metaplex Core is not on this cluster"
 pass "Metaplex Core present"
-if feature_active "$SIMD_0500_GATE"; then
+GATE=$(feature_state "$SIMD_0500_GATE") || fail "could not read the SIMD-0500 gate (an RPC error): refusing to guess"
+if [ "$GATE" = active ]; then
   [ "$SO_SBPF" = 3 ] || fail "SIMD-0500 is active here: only SBPF v3 can be deployed, this binary is v$SO_SBPF"
   pass "SIMD-0500 active: SBPF v3 artifact as required"
 else
