@@ -38,6 +38,9 @@ solana-keypair = "3.0.1"
 solana-ed25519-program = "3.0.0"
 solana-clock = "3.0"
 solana-account = "3.2"
+# examples/devnet_init.rs (the devnet bootstrap, run by programs/scripts/deploy-devnet.sh)
+solana-rpc-client = "3.1"
+solana-commitment-config = "3"
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }
