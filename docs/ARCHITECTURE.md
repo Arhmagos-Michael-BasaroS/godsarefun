@@ -21,7 +21,7 @@ flowchart LR
     SH[Anchor program `shrine`<br/>spaces · demo curve · shop · pray]
     RV[Effort Reserve PDA<br/>pre-minted Grace]
     CORE[Metaplex Core<br/>Relics collection]
-    RPC[(RPC getParsedAccountInfo<br/>mint/freeze authority)]
+    RPC[(keyed RPC getAccountInfo jsonParsed<br/>mint/freeze authority)]
   end
   CGAPI[(Coingecko API<br/>onchain + simple/price)]
   H --> CG
@@ -42,7 +42,7 @@ flowchart LR
 |---|---|---|
 | A1 | **Devnet only** | no real money until the simulation, an audit and counsel |
 | A2 | **The Coingecko key lives only in the Worker** (`/api/cg/*`), cached in KV | a leaked key disqualifies a Long Tail entry; the cache respects rate limits |
-| A3 | **Hybrid Divination:** Coingecko on-chain data + the Solana RPC for mint/freeze authority | Coingecko can return null authority fields for fresh tokens; the RPC is deterministic |
+| A3 | **Hybrid Divination:** Coingecko on-chain data + the Solana RPC for mint/freeze authority. The method is `getAccountInfo` (jsonParsed) on a **keyed RPC** (Helius), because the public RPCs answer 403 to Workers. Order: the RPC → Coingecko `/info` → **unknown**. An Omen never shows unknown as safe | Coingecko can return null authority fields for fresh tokens; the RPC is deterministic; "couldn't check" must never read as "revoked" |
 | A4 | **Grace: a fixed supply per space**, sold on a curve paired with SOL (a demo curve in our program on devnet; an audited launchpad later) + a pre-minted **Effort Reserve PDA** | a fixed supply keeps the curve solvent; effort rewards are never unbacked mints |
 | A5 | **USD prices**, paid in SOL (swapped through the curve in the same transaction) or in Grace. **Power is computed from the USD settled value** | no spot-price manipulation of power |
 | A6 | **One unified shop instruction; offerings and relics are both Core NFTs** (Keep / Offer / Gift) | one mint path for both; hundreds of offering designs are collectible. Mainnet: compressed NFTs for cheap offerings (rent) |
@@ -54,7 +54,8 @@ flowchart LR
 
 | Instruction | What it does | Key checks |
 |---|---|---|
-| `init_space(kind, symbol, supply, curve_params, reserve_bps)` | creates a Space PDA (kind = `Shrine` \| `Temple`), its Grace mint (**fixed supply**), the demo curve state and the **Effort Reserve PDA** (reserve_bps of the supply, e.g. 20%) | the symbol is non-empty; supply > 0; reserve ≤ 30% · **a Token Shrine opens on first use:** seeds `[b"space", token_mint]` (one Shrine per token, idempotent); anyone may open it, and the first visitor's Pray or buy carries `init_space` in the same transaction (the visitor pays the rent: test SOL on devnet); `token_mint` must be owned by SPL Token or Token-2022; G1 Token Shrines have no keeper, so the keeper share burns (t). Omens and the sky work for any pasted mint with no on-chain account at all |
+| `init_space(kind, symbol, supply, curve_params, reserve_bps)` | creates a Space PDA (kind = `Shrine` \| `Temple`), its Grace mint (**fixed supply**), the demo curve state and the **Effort Reserve PDA** (reserve_bps of the supply, e.g. 20%) | the symbol is non-empty; supply > 0; reserve ≤ 30% |
+| `open_shrine(token_mint)` | **a Token Shrine opens on first use:** creates the Space (kind = `Shrine`) for that mint with its Grace mint, curve and reserve. Idempotent: a no-op when already open (`init_if_needed` + an `opened` flag). The client prepends it to the first visitor's Pray or buy in the same transaction, or sends it alone if the transaction is too big. Omens and the sky need no on-chain account | seeds `[b"space", token_mint]` (one Shrine per mint); `token_mint` owned by SPL Token or Token-2022; the visitor pays the rent (test SOL on devnet); never re-initializes an open Shrine; G1 Token Shrines have no keeper, so the keeper share burns (t) |
 | `list_item(space, item_id, kind, usd_price, uri, creator)` | lists an offering (event) or a relic (Core) at a USD price | price > 0; the creator signs |
 | `buy(space, item_id, max_sol, keep_or_gift)` | **the SOL zap:** buys Grace on the curve, then the **waterfall** (§4); mints the item as a Core NFT (offering or relic) via the mpl-core CPI; **Keep** → the buyer's wallet; **Offer/Gift** → the space PDA (an offering then burns for its lifetime and stays as an ember); TP += USD value and the buyer's paid_offerings_30d += USD, **unless buyer = the item's creator or the space's keeper/owner** (self-purchases earn no TP, Effort or Blessing base) | slippage (`max_sol`); the price oracle (devnet: a signed Worker quote of the Coingecko SOL/USD rate, with expiry; **the Worker never signs a stale rate**: refuse when the cache is stale or older than 60 s, per G3 W1-1); **buyer ≠ creator/keeper → else no Effort eligibility** |
 | `sell(space, amount, min_sol)` | sells Grace back to the demo curve | curve invariant; slippage; **reject if it would buy back more Grace than the curve has sold** (`vt + dy > v_tok0`), so reserve Grace can never drain the SOL vault (St1-F1); Anchor-tested, no UI in G1 |
@@ -97,6 +98,6 @@ PP(u)  = base (wallet 1 · social login 3 · proof-of-personhood 30) + 10% · GG
 
 - **Hero:** on-chain `trending_pools` / `new_pools` on Solana.
 - **The Shrine sky:** pool OHLCV (momentum → weather; liquidity → aura).
-- **Omens:** token info (incl. GT score), top holders, pools (age, liquidity), recent trades (24h buy/sell pressure); RPC `getParsedAccountInfo` for mint/freeze authority.
+- **Omens:** token info (incl. GT score), top holders, pools (age, liquidity), recent trades (24h buy/sell pressure); RPC `getAccountInfo` with `encoding: jsonParsed` for mint/freeze authority (`getParsedAccountInfo` is only the web3.js wrapper, not an RPC method).
 - **Prices:** `simple/price` SOL/USD for USD price tags.
 - **Attribution:** "Data by Coingecko API · updated Xs ago" on every sky, Omen card and price.
