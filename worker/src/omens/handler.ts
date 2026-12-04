@@ -23,7 +23,7 @@ export const OMENS_STALE_MAX_S = 3600;
 const OMENS_CACHE_PREFIX = 'omens:v1:';
 const OMENS_PATH_PREFIX = '/api/omens';
 const DEFAULT_ALLOWED_ORIGINS =
-  'http://localhost:5173,http://localhost:4173,https://godsare.fun,https://www.godsare.fun,https://gods.michaelism.org';
+  'http://localhost:5173,http://localhost:4173,http://127.0.0.1:5173,http://127.0.0.1:4173,https://godsare.fun,https://www.godsare.fun,https://gods.michaelism.org';
 
 interface CacheMeta {
   fetched_at: number;
