@@ -13,7 +13,7 @@ Every token has a **Shrine**. Before You buy, open its Shrine and **read the Ome
 | You | What happens |
 |---|---|
 | **Browse** | Live Token Shrines from Solana's trending and new pools, or paste any token address |
-| **Read the Omens** | Three plain cards: can more tokens still be minted or wallets be frozen, who holds the supply, how old and deep the pools are, and whether people are buying or selling |
+| **Read the Omens** | Three plain cards: can more tokens still be minted or holdings of it be frozen, who holds the supply, how old and deep the pools are, and whether people are buying or selling |
 | **Pray** | Once a day per Shrine: light a lantern for everyone to see, and receive a little Grace (the Shrine's own coin) and Astral |
 | **Offer** | Choose an offering or a relic: its cost is shown in USD (via Coingecko) and paid in devnet SOL. Each one is a Metaplex Core NFT: keep it on Your Altar, or gift it to the Shrine |
 | **My Altar** | Your relics in one place, to share with friends |
