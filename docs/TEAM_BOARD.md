@@ -14,7 +14,7 @@
 |---|---|---|---|---|---|
 | T1 | Toolchain (Rust 1.100.1, Agave 3.1.10, Anchor 1.1.2) | Arhmagos | Guardian | 2 Dec | ✅ |
 | T2 | Pre-build gate (devnet config, `.env`, the Coingecko form, registration) | Arhmagos | Thoth | **4 Dec** | ⏳ |
-| S0 | **Day-1 spike:** `mpl-core` CPI in Anchor 1.1.2 (2 h); otherwise the fallback (receipt PDA + validated Worker co-sign) | Seshat | Gemini (Christina & Vitalik) | **4–5 Dec** | ⏳ |
+| S0 | **Day-1 spike:** `mpl-core` CPI in Anchor 1.x. ✅ **Works** (LiteSVM vs the real Core program: 13,994 CU, 0.0033 SOL rent); no fallback needed. Rules: `spikes/mplcore_spike/SPIKE_S0_RESULT.md` | Thoth (spike) → Seshat (P1) | Gemini (Christina & Vitalik) | 4 Dec | ✅ |
 | F1 | App scaffold: Vite + React + TS + r3f/drei + the wallet adapter; routes `/`, `/s/:mint`, `/a/:wallet` | Gemini (Lupercal & Manus) | Seshat | 5 Dec | ⏳ |
 | W1 | Worker `/api/cg/*` (trending/new pools, token info, holders, pools, trades, OHLCV, SOL/USD) + KV cache + badges data | Seshat | Gemini (Ada & Incrucio) | 6 Dec | ⏳ |
 | W2 | `/api/omens`: hybrid Divination (Coingecko + RPC authorities) → 3 plain-English Omen cards | Gemini (Ada & Incrucio) | Seshat | 7 Dec | ⏳ |
@@ -37,4 +37,5 @@ The audited launchpad + the reserve refill · the Blessing claim · claims + cel
 ## Log
 - 2026-12-02 · Thoth: board created.
 - 2026-12-03 · Thoth: the Perps skipped; the Long Tail first.
+- 2026-12-04 · Thoth: **S0 ✅** the direct mpl-core CPI is proven; P1 mints offerings and relics itself (`9995ffc`).
 - 2026-12-04 · Thoth: **re-baselined to Freeze v1.9** after the Gemini cross-verification (19 findings): all MUST tasks before G1; obsolete and Phase-C tasks parked.
