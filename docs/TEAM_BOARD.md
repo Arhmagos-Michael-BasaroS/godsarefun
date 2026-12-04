@@ -32,7 +32,7 @@
 Idea-God and seed Temples · token mascot art (Gemini) · the Giver line · the share card · quests beyond the daily prayer · the `/search` ticker-collision guard · titles · privacy toggles · `spend_unvested`.
 
 ## Parked for Colosseum Eternal (from 16 Dec) ⏸
-The audited launchpad + the reserve refill · the Blessing claim · claims + celebrity stages · Reliquaries (Astral keys) · Sigils · God Wars + Ascension · the Agent API · curation tiers · the forge (Canon, worker) · Workshop uploads · the Blink · Haron (NGO, pending Arhmagos) · the Oracle (deferred).
+The audited launchpad + the reserve refill · the Blessing claim · claims + celebrity stages · Reliquaries (Astral keys) · Sigils · God Wars + Ascension · the Agent API · curation tiers · the forge (Canon, worker) · Workshop uploads · the Blink · Memorial mode (Family + Public figure; Haron rites by the NGO; no tokens) · the Oracle (deferred).
 
 ## Log
 - 2026-12-02 · Thoth: board created.
