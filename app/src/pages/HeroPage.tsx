@@ -1,15 +1,66 @@
-import { useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { AttributionBadge } from '../components/AttributionBadge';
 import {
   isValidSolanaAddress,
   SAMPLE_TOKEN_SHRINES,
   shortenAddress,
 } from '../config/solana';
+import {
+  fetchNewShrines,
+  fetchTrendingShrines,
+  formatCompactUsd,
+} from '../lib/workerApi';
+import type { LivePoolShrine, WorkerMeta } from '../types/api';
+
+type DiscoveryTab = 'trending' | 'new';
 
 export function HeroPage() {
   const navigate = useNavigate();
   const [mintInput, setMintInput] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const [activeFeed, setActiveFeed] = useState<DiscoveryTab>('trending');
+  const [liveShrines, setLiveShrines] = useState<LivePoolShrine[]>([]);
+  const [feedMeta, setFeedMeta] = useState<WorkerMeta | null>(null);
+  const [loadingFeed, setLoadingFeed] = useState(true);
+  const [feedUnavailable, setFeedUnavailable] = useState(false);
+  const [reloadNonce, setReloadNonce] = useState(0);
+
+  const loadFeed = useCallback(
+    async (tab: DiscoveryTab, signal: AbortSignal) => {
+      setLoadingFeed(true);
+      setFeedUnavailable(false);
+      try {
+        const result =
+          tab === 'trending'
+            ? await fetchTrendingShrines('24h', signal)
+            : await fetchNewShrines(signal);
+        if (signal.aborted) return;
+        setLiveShrines(result.shrines.slice(0, 9));
+        setFeedMeta(result.meta);
+        if (result.shrines.length === 0) {
+          setFeedUnavailable(true);
+        }
+      } catch {
+        if (signal.aborted) return;
+        setLiveShrines([]);
+        setFeedMeta(null);
+        setFeedUnavailable(true);
+      } finally {
+        if (!signal.aborted) {
+          setLoadingFeed(false);
+        }
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadFeed(activeFeed, controller.signal);
+    return () => controller.abort();
+  }, [activeFeed, reloadNonce, loadFeed]);
 
   const handleOpenShrine = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -32,9 +83,9 @@ export function HeroPage() {
           Read the Omens before you enter. Every Solana token has a Shrine.
         </h1>
         <p className="hero-panel__subtitle">
-          Browse live Token Shrines with plain-English Omens drawn from market structure and
-          on-chain authorities, light a daily prayer lantern, make an offering, and arrange relics
-          on My Altar — no wallet required to explore.
+          Browse live Token Shrines with plain-English Omens drawn from on-chain authorities and
+          market activity, light a daily prayer lantern, make an offering, and keep relics on My
+          Altar — no wallet required to explore.
         </p>
 
         <form className="mint-search" onSubmit={handleOpenShrine} noValidate>
@@ -67,43 +118,152 @@ export function HeroPage() {
 
         <div className="hero-panel__meta">
           <span className="pill">4 core pillars: Omens · Pray · Offer / Relics · My Altar</span>
-          <span className="attribution-badge">Data by Coingecko API · live feed connects in F2</span>
+          <AttributionBadge meta={feedMeta} pendingText="Data by Coingecko API · Solana live pools" />
         </div>
       </section>
 
       <section className="section-block" aria-labelledby="shrines-heading">
         <div className="section-header">
           <div>
-            <h2 id="shrines-heading">Featured Token Shrines</h2>
+            <h2 id="shrines-heading">Live Token Shrines</h2>
             <p className="section-sub">
-              Preview shrines scaffolded for F1. Live Coingecko trending &amp; new pools attach in
-              W1/F2.
+              Open any Shrine to read its three plain-English Omens, watch the market sky, light a
+              lantern, or place a Core NFT offering.
             </p>
           </div>
-          <span className="attribution-badge">Data by Coingecko API · updated —</span>
+          <div className="feed-controls">
+            <div className="tab-strip tab-strip--compact" role="tablist" aria-label="Pool feeds">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeFeed === 'trending'}
+                className={`tab-btn${activeFeed === 'trending' ? ' tab-btn--active' : ''}`}
+                onClick={() => setActiveFeed('trending')}
+              >
+                Trending Pools
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeFeed === 'new'}
+                className={`tab-btn${activeFeed === 'new' ? ' tab-btn--active' : ''}`}
+                onClick={() => setActiveFeed('new')}
+              >
+                New Pools
+              </button>
+            </div>
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              onClick={() => setReloadNonce((n) => n + 1)}
+              disabled={loadingFeed}
+            >
+              {loadingFeed ? 'Refreshing...' : 'Refresh'}
+            </button>
+            <AttributionBadge meta={feedMeta} />
+          </div>
         </div>
 
-        <div className="shrine-grid">
-          {SAMPLE_TOKEN_SHRINES.map((shrine) => (
-            <article key={shrine.mint} className="shrine-card">
-              <div className="shrine-card__top">
-                <span className={`mood-dot mood-dot--${shrine.mood}`} aria-hidden="true" />
-                <span className="shrine-card__symbol">${shrine.symbol}</span>
-                <span className="pill pill--subtle">Token Shrine</span>
+        {loadingFeed && (
+          <div className="shrine-grid" aria-busy="true" aria-label="Loading live Token Shrines">
+            {[0, 1, 2].map((idx) => (
+              <div key={idx} className="shrine-card shrine-card--skeleton">
+                <div className="skeleton-line skeleton-line--short" />
+                <div className="skeleton-line skeleton-line--title" />
+                <div className="skeleton-line" />
+                <div className="skeleton-line skeleton-line--btn" />
               </div>
-              <h3 className="shrine-card__name">{shrine.name}</h3>
-              <p className="shrine-card__tagline">{shrine.tagline}</p>
-              <code className="mint-chip" title={shrine.mint}>
-                {shortenAddress(shrine.mint, 6, 6)}
-              </code>
-              <div className="shrine-card__actions">
-                <Link to={`/s/${shrine.mint}`} className="btn btn--secondary btn--full">
-                  Inspect Omens &amp; Enter
-                </Link>
-              </div>
-            </article>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
+
+        {!loadingFeed && liveShrines.length > 0 && (
+          <div className="shrine-grid">
+            {liveShrines.map((shrine) => (
+              <article key={shrine.mint} className="shrine-card">
+                <div className="shrine-card__top">
+                  {shrine.imageUrl ? (
+                    <img
+                      src={shrine.imageUrl}
+                      alt=""
+                      className="token-avatar"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <span className={`mood-dot mood-dot--${shrine.mood}`} aria-hidden="true" />
+                  )}
+                  <span className="shrine-card__symbol">${shrine.symbol}</span>
+                  {shrine.change24hPct !== null && (
+                    <span
+                      className={`pill ${
+                        shrine.change24hPct >= 0 ? 'pill--positive' : 'pill--negative'
+                      }`}
+                    >
+                      {shrine.change24hPct >= 0 ? '+' : ''}
+                      {shrine.change24hPct.toFixed(1)}% 24h
+                    </span>
+                  )}
+                </div>
+
+                <h3 className="shrine-card__name">{shrine.name}</h3>
+
+                <div className="shrine-metrics">
+                  <span>Pool depth: {formatCompactUsd(shrine.liquidityUsd)}</span>
+                  <span>24h volume: {formatCompactUsd(shrine.volume24hUsd)}</span>
+                </div>
+
+                <code className="mint-chip" title={shrine.mint}>
+                  {shortenAddress(shrine.mint, 6, 6)}
+                </code>
+
+                <div className="shrine-card__actions">
+                  <Link to={`/s/${shrine.mint}`} className="btn btn--secondary btn--full">
+                    Inspect Omens &amp; Enter
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+
+        {!loadingFeed && feedUnavailable && (
+          <>
+            <div className="helper-box helper-box--inline">
+              <span>
+                Live Coingecko pool discovery is temporarily offline. Browse curated Shrines below
+                or paste any Solana mint address above.
+              </span>
+              <button
+                type="button"
+                className="btn btn--secondary btn--sm"
+                onClick={() => setReloadNonce((n) => n + 1)}
+              >
+                Retry Live Feed
+              </button>
+            </div>
+            <div className="shrine-grid">
+              {SAMPLE_TOKEN_SHRINES.map((shrine) => (
+                <article key={shrine.mint} className="shrine-card">
+                  <div className="shrine-card__top">
+                    <span className={`mood-dot mood-dot--${shrine.mood}`} aria-hidden="true" />
+                    <span className="shrine-card__symbol">${shrine.symbol}</span>
+                    <span className="pill pill--subtle">Token Shrine</span>
+                  </div>
+                  <h3 className="shrine-card__name">{shrine.name}</h3>
+                  <p className="shrine-card__tagline">{shrine.tagline}</p>
+                  <code className="mint-chip" title={shrine.mint}>
+                    {shortenAddress(shrine.mint, 6, 6)}
+                  </code>
+                  <div className="shrine-card__actions">
+                    <Link to={`/s/${shrine.mint}`} className="btn btn--secondary btn--full">
+                      Inspect Omens &amp; Enter
+                    </Link>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </>
+        )}
       </section>
     </div>
   );

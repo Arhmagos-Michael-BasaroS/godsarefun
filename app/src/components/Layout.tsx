@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
-import { DEVNET_FAUCET_URL, shortenAddress } from '../config/solana';
+import { shortenAddress } from '../config/solana';
+import { DevnetWalletModal } from './DevnetWalletModal';
 
 interface LayoutProps {
   children: ReactNode;
@@ -10,6 +11,7 @@ interface LayoutProps {
 
 export function Layout({ children }: LayoutProps) {
   const { publicKey } = useWallet();
+  const [walletHelperOpen, setWalletHelperOpen] = useState(false);
   const altarPath = publicKey ? `/a/${publicKey.toBase58()}` : '/a/demo';
 
   return (
@@ -44,15 +46,13 @@ export function Layout({ children }: LayoutProps) {
           </nav>
 
           <div className="top-bar__actions">
-            <a
-              href={DEVNET_FAUCET_URL}
-              target="_blank"
-              rel="noreferrer"
+            <button
+              type="button"
               className="btn btn--ghost btn--sm"
-              title="Open the official Solana devnet SOL faucet"
+              onClick={() => setWalletHelperOpen(true)}
             >
-              Devnet Faucet
-            </a>
+              Devnet Guide &amp; Faucet
+            </button>
             <WalletMultiButton />
           </div>
         </div>
@@ -66,6 +66,8 @@ export function Layout({ children }: LayoutProps) {
           <span>Data by Coingecko API · Authorities via Solana RPC</span>
         </div>
       </footer>
+
+      <DevnetWalletModal open={walletHelperOpen} onClose={() => setWalletHelperOpen(false)} />
     </div>
   );
 }

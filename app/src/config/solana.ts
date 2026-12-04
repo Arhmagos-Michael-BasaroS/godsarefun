@@ -16,7 +16,7 @@ export interface SampleTokenShrine {
 }
 
 /**
- * Scaffold preview shrines shown before W1/F2 wires live Coingecko trending/new pools.
+ * Curated fallback Token Shrines used when live Coingecko pool feeds are unreachable.
  */
 export const SAMPLE_TOKEN_SHRINES: readonly SampleTokenShrine[] = [
   {
@@ -43,7 +43,9 @@ export const SAMPLE_TOKEN_SHRINES: readonly SampleTokenShrine[] = [
 ];
 
 /**
- * Resolves the configured Solana devnet RPC endpoint without bundling private keys.
+ * Resolves the configured Solana devnet RPC endpoint.
+ * Note (F1-c): any `VITE_SOLANA_RPC_URL` is bundled into browser JS, so any
+ * keyed RPC URL placed here MUST be domain-locked or proxied via the Worker.
  */
 export function getRpcEndpoint(): string {
   const override = import.meta.env.VITE_SOLANA_RPC_URL;

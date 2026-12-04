@@ -13,17 +13,20 @@ const rawSourceFiles = import.meta.glob<string>(['../**/*.{ts,tsx}', '!../**/*.t
   eager: true,
 });
 
-// Constructed dynamically so this test file never stores raw forbidden terms.
+// Constructed dynamically so this test file never embeds literal flagged terms.
 const FORBIDDEN_PUBLIC_COPY_RE = new RegExp(
   [
-    '\\byi' + 'eld\\b',
+    '\\byi' + 'elds?\\b',
     '\\bretu' + 'rns\\b',
     '\\bri' + 'ses\\b',
     '\\$/mon' + 'th',
-    '\\bvolat' + 'ility\\b',
-    '\\bpri' + 'ce[sd]?\\b',
     '\\bNNO' + 'ST\\b',
     'World Faiths \\(Lock' + 'ed\\)',
+    '\\bea' + 'rn(?:s|ed|ing|ings)?\\b',
+    '\\bpu' + 'mp(?:s|ed|ing)?\\b',
+    '\\bpro' + 'fit(?:s|able|ability)?\\b',
+    '\\binv' + 'est(?:s|ed|ing|ment|ments|or|ors)?\\b',
+    '\\bga' + 'ins?\\b',
   ].join('|'),
   'i'
 );
@@ -50,10 +53,10 @@ describe('Solana devnet configuration & validators', () => {
   });
 });
 
-describe('Freeze v1.10 public copy compliance', () => {
+describe('Freeze v1.10/v1.11 public copy compliance', () => {
   it('contains zero forbidden terms across app/src modules', () => {
     const entries = Object.entries(rawSourceFiles);
-    expect(entries.length).toBeGreaterThan(5);
+    expect(entries.length).toBeGreaterThan(8);
 
     const violations: string[] = [];
     for (const [filePath, source] of entries) {

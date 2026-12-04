@@ -6,8 +6,8 @@ interface MechanicsDrawerProps {
 }
 
 /**
- * Progressive-disclosure drawer housing advanced economy formulas and terminology
- * (`TP`, `GGF`, `PP`, `Astral`, fixed-supply Reserve) away from newcomer onboarding.
+ * Progressive-disclosure drawer housing advanced economy mechanics away from
+ * newcomer onboarding while keeping public copy compliant with Freeze v1.10/v1.11.
  */
 export function MechanicsDrawer({ open, onClose }: MechanicsDrawerProps) {
   useEffect(() => {
@@ -48,6 +48,24 @@ export function MechanicsDrawer({ open, onClose }: MechanicsDrawerProps) {
 
         <div className="drawer-panel__body">
           <section className="mechanic-card">
+            <h3>Shrines Open on First Use</h3>
+            <p>
+              Reading Omens and viewing the market sky need no on-chain Shrine account. If a Token
+              Shrine is not open yet, your first prayer or offering opens it on Solana devnet in
+              the same transaction.
+            </p>
+          </section>
+
+          <section className="mechanic-card">
+            <h3>Mint &amp; Freeze Authority Omens</h3>
+            <p>
+              Mint authority indicates whether more supply of that token can still be created.
+              Freeze authority indicates whether holdings of that specific token can be frozen
+              (never your whole wallet). Unknown checks are always flagged plainly.
+            </p>
+          </section>
+
+          <section className="mechanic-card">
             <h3>One Unified Core NFT Path (Offerings &amp; Relics)</h3>
             <p>
               Every candle, incense bundle, talisman, and relic is minted as a Metaplex Core NFT.
@@ -60,27 +78,20 @@ export function MechanicsDrawer({ open, onClose }: MechanicsDrawerProps) {
           <section className="mechanic-card">
             <h3>Fixed-Supply Grace &amp; Effort Reserve</h3>
             <p>
-              Each space launches with a fixed Grace supply paired with an Effort Reserve PDA. Daily
-              prayers draw devnet Effort Grace from the reserve rather than minting unbacked
-              supply. Unvested Effort Grace is dedicated exclusively to burn-only Shrine items.
+              Each space launches with a fixed Grace supply paired with an Effort Reserve PDA.
+              Daily prayers stream devnet Effort Grace from the reserve rather than creating
+              unbacked supply. Unvested Effort Grace is dedicated exclusively to burn-only Shrine
+              items.
             </p>
           </section>
 
           <section className="mechanic-card">
-            <h3>Temple Power (TP)</h3>
+            <h3>Temple Power (TP), GGF &amp; Prayer Power (PP)</h3>
             <p>
-              Permanent display standing for a Shrine, computed from USD-settled primary offerings
-              via the Coingecko SOL/USD rate, daily prayers received, and the capped keeper booster.
-            </p>
-          </section>
-
-          <section className="mechanic-card">
-            <h3>God&apos;s Grace Force (GGF) &amp; Prayer Power (PP)</h3>
-            <p>
-              Relics held on My Altar carry a fixed GGF tier captured at mint, granting
-              non-convertible Astral over time. Ten percent of GGF adds to your Prayer Power (base
-              weight: wallet 1 · social 3 · proof-of-personhood 30) across a 7-day time-weighted
-              allocation.
+              Temple Power reflects USD-settled primary offerings, daily prayers received, and the
+              capped keeper booster. Relics held on My Altar carry a fixed God&apos;s Grace Force
+              (GGF) tier captured at mint, adding 10% to your Prayer Power (base weight: wallet 1 ·
+              social 3 · proof-of-personhood 30) across a 7-day time-weighted allocation.
             </p>
           </section>
 
