@@ -45,8 +45,14 @@ export default {
 
     if (env.RATE_LIMITER) {
       const ip = req.headers.get('CF-Connecting-IP') ?? 'unknown';
-      const { success } = await env.RATE_LIMITER.limit({ key: ip });
-      if (!success) return json(429, { error: 'rate_limited' }, { ...cors, 'Retry-After': '60' });
+      let allowed = true;
+      try {
+        allowed = (await env.RATE_LIMITER.limit({ key: ip })).success;
+      } catch (e) {
+        // Fail open: a limiter hiccup must not take reads down; KV + Coingecko limits still bound the cost (G3 W1-3).
+        console.error('[cg] rate limiter unavailable; failing open:', String(e));
+      }
+      if (!allowed) return json(429, { error: 'rate_limited' }, { ...cors, 'Retry-After': '60' });
     }
 
     let route;

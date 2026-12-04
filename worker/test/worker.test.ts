@@ -271,6 +271,30 @@ describe('cache-through (KV)', () => {
     if (up === 429) expect(res.headers.get('Retry-After')).toBe('12');
   });
 
+  it.each([
+    ['99999', '300'],
+    ['0', '1'],
+    ['Wed, 21 Oct 2026 07:28:00 GMT', '30'],
+    ['-5', '30'],
+    ['', '30'],
+  ])('upstream Retry-After %j is clamped to [1, 300] → %s (G3 W1-3)', async (given, expected) => {
+    respondWith(429, 'slow down', given === '' ? {} : { 'retry-after': given });
+    const { res } = await call('/api/cg/sol-usd');
+    expect(res.status).toBe(503);
+    expect(res.headers.get('Retry-After')).toBe(expected);
+  });
+
+  it.each([['null'], ['123'], ['"ok"'], ['true']])(
+    'a 200 whose JSON is not an object (%s) is rejected and never cached (G3 W1-4)',
+    async (body) => {
+      respondWith(200, body);
+      const { res, json } = await call('/api/cg/sol-usd');
+      expect(res.status).toBe(502);
+      expect(json().error).toBe('upstream_bad_response');
+      expect(kv.store.size).toBe(0);
+    },
+  );
+
   it('no cache + network error → 502', async () => {
     upstream.mockRejectedValue(new TypeError('fetch failed'));
     const { res } = await call('/api/cg/sol-usd');
@@ -327,6 +351,15 @@ describe('rate limit, configuration, health', () => {
     expect(res.headers.get('Retry-After')).toBe('60');
     expect(limit).toHaveBeenCalledWith({ key: '203.0.113.7' });
     expect(upstream).not.toHaveBeenCalled();
+  });
+
+  it('a limiter binding error fails open and is logged (G3 W1-3)', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { res } = await call('/api/cg/sol-usd', {}, {
+      RATE_LIMITER: { limit: async () => { throw new Error('binding down'); } } as unknown as RateLimit,
+    });
+    expect(res.status).toBe(200);
+    expect(err).toHaveBeenCalled();
   });
 
   it('passes when the limiter allows', async () => {

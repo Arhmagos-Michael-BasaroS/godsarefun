@@ -10,7 +10,7 @@ Owner: Seshat (The Forge) · Reviewer: Gemini (Ada & Incrucio) · Consumers: F1/
 ```bash
 cd worker
 npm ci
-npm test                       # 69 unit tests (fake KV + stubbed fetch, no network)
+npm test                       # 79 unit tests (fake KV + stubbed fetch, no network)
 npm run typecheck
 npx wrangler dev --env-file /mnt/g/Chas_Ars/godsarefun/.env --ip 127.0.0.1 --port 8787
 node scripts/smoke.mjs http://127.0.0.1:8787 /mnt/g/Chas_Ars/godsarefun/.env   # 23 live checks + the key-leak check
@@ -74,10 +74,10 @@ Errors are JSON, with `Cache-Control: no-store`. The upstream body is never echo
 | 400 | `upstream_rejected_params` | Coingecko answered 400/422 |
 | 404 | `not_found` | an unknown route, or Coingecko doesn't know the token/pool (negative-cached for 60 s) |
 | 405 | `method_not_allowed` | only `GET` (and CORS `OPTIONS`) |
-| 429 | `rate_limited` | over 120 requests/min from one IP (`Retry-After: 60`) |
+| 429 | `rate_limited` | over 120 requests/min from one IP (`Retry-After: 60`). If the limiter binding itself fails, requests pass (fail open, logged) |
 | 500 | `misconfigured` | no key, or a base URL that isn't the official Coingecko API |
-| 502 | `upstream_unavailable` · `upstream_auth` · `upstream_bad_response` | Coingecko failed and there was no stale copy |
-| 503 | `upstream_rate_limited` | Coingecko answered 429 and there was no stale copy (`Retry-After`) |
+| 502 | `upstream_unavailable` · `upstream_auth` · `upstream_bad_response` | Coingecko failed (or sent a 200 that isn't a JSON object) and there was no stale copy |
+| 503 | `upstream_rate_limited` | Coingecko answered 429 and there was no stale copy (`Retry-After`: Coingecko's value clamped to 1–300 s, else 30) |
 
 ## Notes for the consumers
 

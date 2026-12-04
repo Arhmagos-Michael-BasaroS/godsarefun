@@ -62,10 +62,16 @@ export async function cachedFetch(
   const up = await fetchUpstream(cfg, route.path);
 
   if (up.status === 200) {
+    // Validate once; hits are served as text without re-parsing. Only a JSON object (or array)
+    // is accepted: a bare null/number/string would reach the app as `"data": null` (G3 W1-4).
+    let parsed: unknown;
     try {
-      JSON.parse(up.text); // validate once; hits are served as text without re-parsing
+      parsed = JSON.parse(up.text);
     } catch {
-      console.error('[cg] upstream 200 with a non-JSON body', route.path);
+      parsed = undefined;
+    }
+    if (parsed === null || typeof parsed !== 'object') {
+      console.error('[cg] upstream 200 without a JSON object body', route.path);
       return staleOr(stale, route, { kind: 'error', status: 502, error: 'upstream_bad_response' });
     }
     put(kv, ctx, key, up.text, { fetched_at: now, status: 200 }, STALE_MAX_S);
@@ -91,12 +97,19 @@ export async function cachedFetch(
       kind: 'error',
       status: 503,
       error: 'upstream_rate_limited',
-      retryAfter: up.retryAfter ?? '30',
+      retryAfter: clampRetryAfter(up.retryAfter),
     });
   }
 
   console.error('[cg] upstream unavailable', up.status, route.path);
   return staleOr(stale, route, { kind: 'error', status: 502, error: 'upstream_unavailable' });
+}
+
+/** Upstream Retry-After as whole seconds clamped to [1, 300]; dates and junk fall back to 30 (G3 W1-3). */
+export function clampRetryAfter(raw: string | null): string {
+  const v = raw?.trim() ?? '';
+  if (!/^\d{1,10}$/.test(v)) return '30';
+  return String(Math.min(300, Math.max(1, Number(v))));
 }
 
 function staleOr(

@@ -2,11 +2,12 @@ name = "godsarefun-api"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 
-# Non-secret settings. The Coingecko key is a SECRET: `wrangler secret put COINGECKO_API_KEY`
+# Non-secret settings. BEFORE THE DEPLOY (G3 W1-2): production origins without localhost/127.0.0.1,
+# and the real KV id below. The Coingecko key is a SECRET: `wrangler secret put COINGECKO_API_KEY`
 # (production), or `npm run dev`, which loads ../.env locally. Never put the key in this file.
 [vars]
 COINGECKO_API_BASE = "https://pro-api.coingecko.com/api/v3"
-ALLOWED_ORIGINS = "http://localhost:5173,http://localhost:4173,https://godsare.fun,https://www.godsare.fun,https://gods.michaelism.org"
+ALLOWED_ORIGINS = "http://localhost:5173,http://localhost:4173,http://127.0.0.1:5173,http://127.0.0.1:4173,https://godsare.fun,https://www.godsare.fun,https://gods.michaelism.org"
 
 # The response cache. Local dev uses a simulated namespace. Before the first deploy:
 #   npx wrangler kv namespace create CG_CACHE   → paste the id below (Arhmagos's Cloudflare account).
