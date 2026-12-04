@@ -6,7 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { lintContent, lintTargets } from './copy-lint.mjs';
+import { RULES, lintContent, lintTargets } from './copy-lint.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WORKTREE_ROOT = path.resolve(__dirname, '..');
@@ -15,7 +15,7 @@ test('passes clean Freeze v1.10 README and public UI copy', () => {
   const sampleMarkdown = [
     '# godsare.fun',
     'Browse live Token Shrines, read 3 plain-English Omens, Pray daily, Offer or collect Relics on My Altar.',
-    'Offerings and relics are priced in USD and settled in devnet SOL via Coingecko SOL/USD.',
+    'Choose an offering or a relic: its cost is shown in USD and settled in devnet SOL via Coingecko SOL/USD.',
     'Data by Coingecko API · Authorities via Solana RPC.',
   ].join('\n');
 
@@ -29,7 +29,7 @@ test('passes clean Freeze v1.10 README and public UI copy', () => {
 
 test('catches every Freeze v1.10 forbidden public copy rule with accurate lines', () => {
   const badCopy = [
-    'Earn daily yield from your shrine.',
+    'Daily yield from your shrine.',
     'Expected returns of 5% every cycle.',
     'A popular token rises with real spending.',
     'Target $450/month for free users.',
@@ -37,7 +37,12 @@ test('catches every Freeze v1.10 forbidden public copy rule with accurate lines'
     'Powered by NNOST Idea Gods.',
     'Check World Faiths (Locked) in the sidebar.',
     'Token price: $0.04 today.',
-    'Guaranteed profit for all.',
+    'Passive income for all.',
+    'Receive or earn Grace daily.',
+    'This Shrine pumps!',
+    'No profits here.',
+    'Invest in the temple.',
+    'Big gains.',
   ].join('\n');
 
   const findings = lintContent(badCopy, 'bad.md');
@@ -53,10 +58,15 @@ test('catches every Freeze v1.10 forbidden public copy rule with accurate lines'
     'no-world-faiths-locked',
     'no-price-talk',
     'no-financial-promises',
+    'no-earn',
+    'no-pump',
+    'no-profit',
+    'no-invest',
+    'no-gains',
   ]);
   assert.deepEqual(
     findings.map((f) => f.line),
-    [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
   );
 });
 
@@ -105,6 +115,7 @@ test('scans TSX JSX children, template literals, and string attributes accuratel
   assert.deepEqual(byRule, [
     '3:no-rises',
     '5:no-price-talk',
+    '6:no-earn',
     '6:no-yield',
     '7:no-nnost',
   ]);
@@ -206,4 +217,35 @@ test('skips copyGuard.ts definition files while still linting sibling source fil
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('catches all 27 Mnemosyne true forms and allows all false friends and non-profit variants', () => {
+  const trueForms = [
+    'price', 'prices', 'priced', 'Pricing',
+    'earn', 'earns', 'earned', 'earning', 'earnings',
+    'pump', 'pumps', 'pumped', 'pumping',
+    'profit', 'profits', 'profitable', 'profitability',
+    'invest', 'invests', 'invested', 'investing', 'investment', 'investments', 'investor', 'investors',
+    'gain', 'gains',
+  ];
+
+  for (const word of trueForms) {
+    const findings = lintContent(`Sample text with ${word} inside.`, 'sample.md');
+    assert.equal(findings.length, 1, `Expected 1 finding for "${word}", got ${findings.length}`);
+    assert.equal(findings[0].severity, 'error');
+  }
+
+  const falseFriends = [
+    'We learn and yearn in earnest.',
+    'Carve a pumpkin and investigate the investigation.',
+    'We stand against hype, again and again, hunting bargains and priceless relics.',
+    'The Michaelism NGO is a non-profit, Non-Profit, NON-PROFIT, not-for-profit, nonprofit entity.',
+  ].join('\n');
+
+  assert.equal(lintContent(falseFriends, 'clean.md').length, 0);
+
+  const priceRule = RULES.find((r) => r.id === 'no-price-talk');
+  assert.ok(priceRule);
+  assert.match(priceRule.message, /cost in USD/);
+  assert.doesNotMatch(priceRule.message, /priced in USD/i);
 });

@@ -40,7 +40,28 @@ const FORBIDDEN_DOM_RULES: Array<{ id: string; pattern: RegExp }> = [
   {
     id: 'no-price-talk',
     pattern: new RegExp(
-      '\\b(?:prices?|token\\s+price|grace\\s+price|coin\\s+price|buy\\s+low|sell\\s+high)\\b',
+      '\\b(?:pric(?:e|es|ed|ing)|buy\\s+low|sell\\s+high)\\b',
+      'i'
+    ),
+  },
+  { id: 'no-earn', pattern: new RegExp('\\bearn(?:s|ed|ing|ings)?\\b', 'i') },
+  { id: 'no-pump', pattern: new RegExp('\\bpump(?:s|ed|ing)?\\b', 'i') },
+  {
+    id: 'no-profit',
+    pattern: new RegExp('(?<!non-|not-for-)\\bprofit(?:s|able|ability)?\\b', 'i'),
+  },
+  {
+    id: 'no-invest',
+    pattern: new RegExp(
+      '\\binvest(?:s|ed|ing|ment|ments|or|ors)?\\b',
+      'i'
+    ),
+  },
+  { id: 'no-gains', pattern: new RegExp('\\bgains?\\b', 'i') },
+  {
+    id: 'no-financial-promises',
+    pattern: new RegExp(
+      '\\b(?:guaranteed\\s+(?:payout|income|upside)|passive\\s+income|get\\s+rich)\\b',
       'i'
     ),
   },

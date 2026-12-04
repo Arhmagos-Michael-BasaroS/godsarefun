@@ -99,13 +99,43 @@ export const RULES = [
   {
     id: 'no-price-talk',
     severity: 'error',
-    pattern: /\b(?:prices?|token\s+price|grace\s+price|coin\s+price|buy\s+low|sell\s+high|price\s+(?:target|prediction|pump|action|chart|appreciation|surge|gains?))\b/i,
-    message: 'Forbidden "price" or token-price speculation copy (use "USD value" / "priced in USD" / "activity").',
+    pattern: /\b(?:pric(?:e|es|ed|ing)|buy\s+low|sell\s+high)\b/i,
+    message: 'Forbidden "price" / "priced" / "pricing" or token-price speculation copy (use "cost in USD" / "costs shown in USD" / "activity").',
+  },
+  {
+    id: 'no-earn',
+    severity: 'error',
+    pattern: /\bearn(?:s|ed|ing|ings)?\b/i,
+    message: 'Say "receive" (Grace is received, never earned).',
+  },
+  {
+    id: 'no-pump',
+    severity: 'error',
+    pattern: /\bpump(?:s|ed|ing)?\b/i,
+    message: 'A Shrine "shines"; never "pump".',
+  },
+  {
+    id: 'no-profit',
+    severity: 'error',
+    pattern: /(?<!non-|not-for-)\bprofit(?:s|able|ability)?\b/i,
+    message: 'No profit language in public copy.',
+  },
+  {
+    id: 'no-invest',
+    severity: 'error',
+    pattern: /\binvest(?:s|ed|ing|ment|ments|or|ors)?\b/i,
+    message: 'No investment language in public copy.',
+  },
+  {
+    id: 'no-gains',
+    severity: 'error',
+    pattern: /\bgains?\b/i,
+    message: 'No gains language in public copy.',
   },
   {
     id: 'no-financial-promises',
     severity: 'error',
-    pattern: /\b(?:guaranteed\s+profit|passive\s+income|get\s+rich|financial\s+gain|invest\s+in\s+grace|investment\s+opportunity)\b/i,
+    pattern: /\b(?:guaranteed\s+(?:payout|income|upside)|passive\s+income|get\s+rich)\b/i,
     message: 'Forbidden financial promise / investment marketing phrasing.',
   },
   {
