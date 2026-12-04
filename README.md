@@ -4,7 +4,7 @@
 
 Every token has a **Shrine**. Before You buy, open its Shrine and **read the Omens**: plain-language signs drawn from live market data. Watch its sky change with the market. Light a lantern, make an offering, and keep a relic on **Your own Altar**.
 
-> Spiritual-culture entertainment. **Devnet only** during the hackathons, with no real money. Nothing here is financial advice, and no space's coin is the real token it honors.
+> Spiritual-culture entertainment. **Devnet only** during the hackathons, with no real money. Omens are signs, not advice, and no Shrine's coin is the real token it honors.
 
 ---
 
@@ -14,15 +14,21 @@ Every token has a **Shrine**. Before You buy, open its Shrine and **read the Ome
 |---|---|
 | **Browse** | Live Token Shrines from Solana's trending and new pools, or paste any token address |
 | **Read the Omens** | Three plain cards: can more tokens still be minted or wallets be frozen, who holds the supply, how old and deep the pools are, and whether people are buying or selling |
-| **Pray** | Once a day per Shrine: light a lantern and receive a little Grace and Astral |
-| **Offer** | Buy an offering or a relic (priced in USD, paid in devnet SOL). Keep a relic on Your Altar or gift it to the Shrine |
+| **Pray** | Once a day per Shrine: light a lantern for everyone to see, and receive a little Grace (the Shrine's own coin) and Astral |
+| **Offer** | Choose an offering or a relic: its cost is shown in USD (via Coingecko) and paid in devnet SOL. Each one is a Metaplex Core NFT: keep it on Your Altar, or gift it to the Shrine |
 | **My Altar** | Your relics in one place, to share with friends |
+
+**New to crypto? Start here.**
+1. Install a Solana wallet (Phantom or Solflare).
+2. In the app, press **Switch to devnet**, then **Get test SOL**: no real money is used.
+3. Open any Shrine, read its Omens, and press **Pray**.
+<!-- G2: confirm the button labels against the shipped UI (F2). -->
 
 ## Built for
 
 | Event | Deadline | Focus |
 |---|---|---|
-| Coingecko × Superteam, **Long Tail: Consumer Apps** | 15 Dec 2026, 23:59 UTC | Token Shrines + Omens, driven by Coingecko data |
+| Coingecko × Superteam, **Long Tail: Consumer Apps** | 15 Dec 2026, 23:59 UTC | Token Shrines, Omens and the Shrine sky, driven by Coingecko data |
 | **Colosseum Eternal** | sprint from 16 Dec 2026 | the full product |
 
 **All code in this repository was written from 2 Dec 2026 onward.** The CHANGELOG below records what was built when.
@@ -42,7 +48,8 @@ solana config set --url devnet
 
 ## Data and attribution
 
-Market and token data: **Data by Coingecko API**. Mint and freeze authority are read directly from Solana.
+**Data by Coingecko API.** Live Token Shrines: on-chain trending and new pools · Omens: token info, top holders, pools, recent trades · the Shrine sky: pool OHLCV candles · USD costs: the SOL/USD rate. Mint and freeze authority are read directly from Solana. A Cloudflare Worker calls and caches the API, so the key never reaches the browser.
+<!-- G2: confirm this endpoint list against what the Worker really calls (W1). -->
 
 ## Safety and respect
 
