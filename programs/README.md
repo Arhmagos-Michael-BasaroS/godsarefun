@@ -11,10 +11,12 @@ Files on `/mnt/g` get mtimes **~84 s behind the WSL clock**, so cargo silently r
 ```bash
 ~/.cache/godsarefun-build/sync-p1.sh          # copy programs/ to native disk + re-stamp (or: rsync + touch)
 cd ~/.cache/godsarefun-build/p1-src && export CARGO_TARGET_DIR=~/.cache/godsarefun-target/p1
-cargo build-sbf --manifest-path shrine/Cargo.toml --sbf-out-dir $CARGO_TARGET_DIR/deploy
+cargo build-sbf --arch v2 --manifest-path shrine/Cargo.toml --sbf-out-dir $CARGO_TARGET_DIR/deploy
 solana program dump CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d shrine/tests/fixtures/mpl_core.so --url devnet   # once; git-ignored
 cargo test -p shrine          # 14 unit (St1 vectors) + 12 LiteSVM integration (real mpl-core + ed25519 precompile)
 ```
+
+**Build for SBPF v2.** Devnet runs Agave 4.x, which refuses new SBPFv0 deployments (the build-sbf default; found on the first devnet deploy, 2026-12-04). v2 is the newest version devnet enables. The tests run against whichever `.so` you built, so test the v2 one.
 
 The SBF build reports three mpl-core functions over the 4 KB stack frame (`hooked::…deserialize`, `registry_records_to_plugin_list`). They are **never called** by `shrine` (S0-3: CPI builders only). Any OTHER stack warning is a bug.
 

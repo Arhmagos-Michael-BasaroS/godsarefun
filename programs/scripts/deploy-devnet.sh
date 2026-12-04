@@ -35,6 +35,13 @@ PROGRAM_ID=BdEJT5Mpzuohn79vMoivnUQGDhPAP9nf1GbkC69Fgjur
 MPL_CORE=CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d
 DEVNET_GENESIS=EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG
 DENY_PREFIXES=(2cpDY 6wnu)                   # aTalisman-M mainnet mint wallet + treasury: never here
+# SBPF target. Devnet runs Agave 4.x, which REFUSES new SBPFv0 deployments (observed 2026-12-04: "Detected
+# sbpf_version required by the executable which are not enabled"). v2 = the newest version devnet enables
+# (feature F6UVKh1u…, SIMD-0173/0174); v3 is not active there yet.
+SBF_ARCH=${SBF_ARCH:-v2}
+SBPF_V1_GATE=JE86WkYvTrzW8HgNmrHY7dFYpCmSptUpKupbo2AdQ9cG
+SBPF_V2_GATE=F6UVKh1ujTEFK3en2SyAL3cdVnqko1FVEXWhmdLRu6WP
+SBPF_V3_GATE=BUwGLeF3Lxyfv1J1wY8biFHBB2hrk2QhbNftQf3VV3cC
 SPIKE_FIXTURE=$HOME/.cache/godsarefun-spikes/mplcore_spike/tests/fixtures/mpl_core.so
 OUTBOX="/mnt/g/Chas_Ars/Michaelism_Metaverse/Committee of Knowledge Integration/Ministers/Seshat/Outbox/$(date +%F)"
 
@@ -84,34 +91,45 @@ if [ -f "$SPIKE_FIXTURE" ]; then cp "$SPIKE_FIXTURE" "$BUILD/programs/shrine/tes
 else solana program dump -u devnet "$MPL_CORE" "$BUILD/programs/shrine/tests/fixtures/mpl_core.so" >/dev/null; fi
 cd "$BUILD/programs"
 export CARGO_TARGET_DIR=$TARGET
-cargo build-sbf --manifest-path shrine/Cargo.toml --sbf-out-dir "$TARGET/deploy" -- --locked >"$BUILD/build-sbf.log" 2>&1 || fail "cargo build-sbf failed (see $BUILD/build-sbf.log)"
+cargo build-sbf --arch "$SBF_ARCH" --manifest-path shrine/Cargo.toml --sbf-out-dir "$TARGET/deploy" -- --locked >"$BUILD/build-sbf.log" 2>&1 || fail "cargo build-sbf failed (see $BUILD/build-sbf.log)"
 if grep 'Error:' "$BUILD/build-sbf.log" | grep -v '_ZN8mpl_core' | grep -q .; then fail "a stack-frame error outside mpl-core (see $BUILD/build-sbf.log)"; fi
 SO=$TARGET/deploy/shrine.so
 SO_SHA=$(sha256sum "$SO" | cut -c1-64); SO_SIZE=$(stat -c %s "$SO")
+SO_SBPF=$(python3 -c "import struct,sys; print(struct.unpack_from('<I', open(sys.argv[1],'rb').read(64), 48)[0])" "$SO")
+[ "v$SO_SBPF" = "$SBF_ARCH" ] || fail "built SBPF v$SO_SBPF, expected $SBF_ARCH"
 cargo test --locked -p shrine >"$BUILD/test.log" 2>&1 || fail "tests failed at $COMMIT (see $BUILD/test.log)"
 grep -q 'FAILED' "$BUILD/test.log" && fail "a test FAILED at $COMMIT"
 RESULTS=$(grep -c '^test result: ok' "$BUILD/test.log")
 [ "$RESULTS" -ge 2 ] || fail "expected the unit + LiteSVM suites to run (got $RESULTS ok results)"
 cargo build --release --locked --example devnet_init >"$BUILD/example.log" 2>&1 || fail "devnet_init build failed (see $BUILD/example.log)"
 INIT_BIN=$TARGET/release/examples/devnet_init
-pass "commit ${FULL:0:12} · shrine.so $SO_SIZE bytes · sha256 ${SO_SHA:0:16}… · $(grep '^test result: ok' "$BUILD/test.log" | awk '{s+=$4} END {print s}') tests green"
+pass "commit ${FULL:0:12} · shrine.so SBPF v$SO_SBPF, $SO_SIZE bytes · sha256 ${SO_SHA:0:16}… · $(grep '^test result: ok' "$BUILD/test.log" | awk '{s+=$4} END {print s}') tests green"
 
 step 4 "The cluster"
 if [ "$MODE" = localnet ]; then
   LEDGER=$HOME/.cache/godsarefun-build/localnet-ledger-$(date +%s)
-  solana-test-validator --ledger "$LEDGER" --quiet --rpc-port 8899 \
+  solana-test-validator --ledger "$LEDGER" --quiet --rpc-port 8899 --url devnet --clone-feature-set \
     --bpf-program "$MPL_CORE" "$BUILD/programs/shrine/tests/fixtures/mpl_core.so" >/dev/null 2>&1 &
   VALIDATOR_PID=$!
   for _ in $(seq 1 60); do solana cluster-version -u "$URL" >/dev/null 2>&1 && break; sleep 1; done
   solana cluster-version -u "$URL" >/dev/null 2>&1 || fail "the local validator did not start"
   solana airdrop 10 "$ADMIN" -u "$URL" >/dev/null || fail "local airdrop failed"
-  pass "local rehearsal validator up (pid $VALIDATOR_PID), admin funded"
+  pass "local rehearsal validator up (pid $VALIDATOR_PID, devnet feature set cloned), admin funded"
+  echo "  WARN  the local validator is $(solana-test-validator --version | cut -d' ' -f2); devnet runs $(solana cluster-version -u devnet 2>/dev/null): a newer runtime may refuse what this one accepts (it did for SBPFv0)"
 else
   [ "$(solana genesis-hash -u devnet)" = "$DEVNET_GENESIS" ] || fail "-u devnet did not reach devnet (genesis mismatch)"
   pass "devnet confirmed by genesis hash"
 fi
 solana account -u "$URL" "$MPL_CORE" --output json >/dev/null 2>&1 || fail "Metaplex Core is not on this cluster"
 pass "Metaplex Core present"
+MAX_SBPF=0
+for pair in "1:$SBPF_V1_GATE" "2:$SBPF_V2_GATE" "3:$SBPF_V3_GATE"; do
+  v=${pair%%:*}; gate=${pair#*:}
+  if solana feature status -u "$URL" "$gate" 2>/dev/null | grep -qF "active since"; then MAX_SBPF=$v; fi
+done
+[ "$SO_SBPF" -ge 1 ] || fail "SBPF v0 binary: Agave 4.x clusters refuse new v0 deployments (build with --arch v1+)"
+[ "$SO_SBPF" -le "$MAX_SBPF" ] || fail "the binary is SBPF v$SO_SBPF but this cluster enables up to v$MAX_SBPF"
+pass "SBPF v$SO_SBPF is enabled on this cluster (max v$MAX_SBPF; cluster $(solana cluster-version -u "$URL" 2>/dev/null))"
 
 step 5 "Balance"
 NEED=$(python3 -c "import subprocess,re; o=subprocess.run(['solana','rent','-u','$URL','$((SO_SIZE + 45))'],capture_output=True,text=True).stdout; r=float(re.search(r'([0-9.]+) SOL',o).group(1)); print(int((r+0.30)*1e9))")
