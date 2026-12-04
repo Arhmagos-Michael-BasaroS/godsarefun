@@ -30,9 +30,63 @@ export interface CoingeckoUpstreamConfig {
   key: string;
 }
 
-export type CoingeckoJsonFetcher = (
-  path: string,
-) => Promise<{ ok: boolean; status: number; data: unknown }>;
+export type CoingeckoJsonFetcher = (path: string) => Promise<{
+  ok: boolean;
+  status: number;
+  data: unknown;
+  fetchedAt?: number;
+  cache?: 'hit' | 'miss' | 'stale';
+}>;
+
+/**
+ * Structural match to W1's `Outcome` (`worker/src/cache.ts`), keeping W2 decoupled from W1 files.
+ */
+export type W1CacheOutcome =
+  | { kind: 'ok'; cache: 'hit' | 'miss' | 'stale'; body: string; fetchedAt: number; ttl: number }
+  | { kind: 'not_found' }
+  | { kind: 'error'; status: number; error: string; retryAfter?: string };
+
+/**
+ * Matches W1 `worker/src/routes.ts` per-route freshness TTLs in seconds.
+ */
+export function inferW1RouteTtl(path: string): number {
+  const cleanPath = path.split('?')[0] ?? path;
+  if (cleanPath.endsWith('/info')) return 600;
+  if (cleanPath.endsWith('/top_holders')) return 300;
+  if (cleanPath.endsWith('/pools')) return 120;
+  if (cleanPath.endsWith('/trades')) return 30;
+  return 60;
+}
+
+/**
+ * Wraps W1's `cachedFetch` so `/api/omens` shares W1's KV cache, single key path, and real fetch ages.
+ */
+export function createW1OutcomeFetcher(
+  fetchViaW1: (path: string, ttlSeconds: number) => Promise<W1CacheOutcome>,
+): CoingeckoJsonFetcher {
+  return async (path: string) => {
+    const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+    const outcome = await fetchViaW1(normalizedPath, inferW1RouteTtl(normalizedPath));
+    if (outcome.kind === 'ok') {
+      try {
+        const data = JSON.parse(outcome.body) as unknown;
+        return {
+          ok: true,
+          status: 200,
+          data,
+          fetchedAt: outcome.fetchedAt,
+          cache: outcome.cache,
+        };
+      } catch {
+        return { ok: false, status: 502, data: null };
+      }
+    }
+    if (outcome.kind === 'not_found') {
+      return { ok: false, status: 404, data: null };
+    }
+    return { ok: false, status: outcome.status, data: null };
+  };
+}
 
 const POOL_OR_PROGRAM_PATTERN =
   /\b(raydium|orca|meteora|whirlpool|pump|pool|amm|vault|liquidity|burn|dead|program|escrow|treasury|lp|clmm|dlmm|cpmm)\b/i;
@@ -141,6 +195,7 @@ export function emptyCoingeckoOmensData(partialErrors: string[] = []): Normalize
     fallbackTradeBuys: null,
     fallbackTradeSells: null,
     dataAvailable: false,
+    oldestFetchedAtMs: null,
     partialErrors,
   };
 }
@@ -221,6 +276,7 @@ export function normalizeCoingeckoPayloads(raw: {
   topHolders?: unknown;
   pools?: unknown;
   trades?: unknown;
+  oldestFetchedAtMs?: number | null;
   partialErrors?: string[];
 }): NormalizedCoingeckoOmensData {
   let dataAvailable = false;
@@ -317,6 +373,7 @@ export function normalizeCoingeckoPayloads(raw: {
     let sells = 0;
     for (const trade of raw.trades.data) {
       if (!isRecord(trade) || !isRecord(trade.attributes)) continue;
+      if (trade.attributes.is_anomalous === true) continue;
       const kind = nonEmptyString(trade.attributes.kind)?.toLowerCase();
       if (kind === 'buy') buys++;
       else if (kind === 'sell') sells++;
@@ -340,6 +397,10 @@ export function normalizeCoingeckoPayloads(raw: {
     fallbackTradeBuys,
     fallbackTradeSells,
     dataAvailable,
+    oldestFetchedAtMs:
+      typeof raw.oldestFetchedAtMs === 'number' && Number.isFinite(raw.oldestFetchedAtMs)
+        ? raw.oldestFetchedAtMs
+        : null,
     partialErrors: raw.partialErrors ?? [],
   };
 }
@@ -354,6 +415,7 @@ export async function fetchCoingeckoOmensData(
 ): Promise<NormalizedCoingeckoOmensData> {
   const net = `/onchain/networks/solana/tokens/${mint}`;
   const partialErrors: string[] = [];
+  const fetchedAts: number[] = [];
 
   const [infoRes, holdersRes, poolsRes] = await Promise.allSettled([
     fetcher(`${net}/info`),
@@ -363,7 +425,7 @@ export async function fetchCoingeckoOmensData(
 
   const unpack = (
     name: string,
-    settled: PromiseSettledResult<{ ok: boolean; status: number; data: unknown }>,
+    settled: PromiseSettledResult<{ ok: boolean; status: number; data: unknown; fetchedAt?: number }>,
   ): unknown => {
     if (settled.status === 'rejected') {
       partialErrors.push(`${name}:error`);
@@ -372,6 +434,9 @@ export async function fetchCoingeckoOmensData(
     if (!settled.value.ok) {
       partialErrors.push(`${name}:${settled.value.status}`);
       return undefined;
+    }
+    if (typeof settled.value.fetchedAt === 'number' && Number.isFinite(settled.value.fetchedAt) && settled.value.fetchedAt > 0) {
+      fetchedAts.push(settled.value.fetchedAt);
     }
     return settled.value.data;
   };
@@ -385,6 +450,7 @@ export async function fetchCoingeckoOmensData(
     info,
     topHolders,
     pools,
+    oldestFetchedAtMs: fetchedAts.length > 0 ? Math.min(...fetchedAts) : null,
     partialErrors,
   });
 
@@ -393,12 +459,16 @@ export async function fetchCoingeckoOmensData(
     try {
       const tradesRes = await fetcher(`${net}/trades`);
       if (tradesRes.ok) {
+        if (typeof tradesRes.fetchedAt === 'number' && Number.isFinite(tradesRes.fetchedAt) && tradesRes.fetchedAt > 0) {
+          fetchedAts.push(tradesRes.fetchedAt);
+        }
         return normalizeCoingeckoPayloads({
           mint,
           info,
           topHolders,
           pools,
           trades: tradesRes.data,
+          oldestFetchedAtMs: fetchedAts.length > 0 ? Math.min(...fetchedAts) : null,
           partialErrors,
         });
       }

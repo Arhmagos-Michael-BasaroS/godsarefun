@@ -431,6 +431,10 @@ export function buildOmensResponse(input: {
   nowMs?: number;
 }): OmensResponse {
   const nowMs = input.nowMs ?? Date.now();
+  const updatedAtMs =
+    input.cg.oldestFetchedAtMs !== null && Number.isFinite(input.cg.oldestFetchedAtMs)
+      ? Math.min(nowMs, input.cg.oldestFetchedAtMs)
+      : nowMs;
   const extName = input.rpc.status === 'ok' ? input.rpc.extensions.metadataName : null;
   const extSymbol = input.rpc.status === 'ok' ? input.rpc.extensions.metadataSymbol : null;
 
@@ -457,7 +461,7 @@ export function buildOmensResponse(input: {
     ],
     attribution: {
       label: 'Data by Coingecko API',
-      updatedAtIso: new Date(nowMs).toISOString(),
+      updatedAtIso: new Date(updatedAtMs).toISOString(),
     },
   };
 }

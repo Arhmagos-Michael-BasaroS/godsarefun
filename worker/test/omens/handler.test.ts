@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createW1OutcomeFetcher } from '../../src/omens/coingecko';
 import { assertPublicCopySafe } from '../../src/omens/copyGuard';
 import { handleOmensRequest } from '../../src/omens/handler';
 import { SPL_TOKEN_PROGRAM_ID } from '../../src/omens/solanaRpc';
@@ -236,5 +237,69 @@ describe('handleOmensRequest worker handler', () => {
     const text = await res.text();
     expect(text).not.toContain('test-secret-cg-key');
     expect(text).not.toContain('attacker.example');
+  });
+
+  it('propagates real W1 cached fetchedAt into attribution.updatedAtIso via createW1OutcomeFetcher', async () => {
+    const nowMs = Date.parse('2026-12-04T12:05:00.000Z');
+    const cachedAtMs = Date.parse('2026-12-04T12:00:00.000Z');
+    const w1Adapter = createW1OutcomeFetcher(async (path, ttl) => {
+      if (path.endsWith('/info')) {
+        return {
+          kind: 'ok',
+          cache: 'stale',
+          fetchedAt: cachedAtMs,
+          ttl,
+          body: JSON.stringify({
+            data: { attributes: { name: 'Bonk', symbol: 'BONK', gt_score: 82, holders: { count: 1000, distribution_percentage: { top_10: '20' } } } },
+          }),
+        };
+      }
+      if (path.endsWith('/top_holders')) {
+        return {
+          kind: 'ok',
+          cache: 'hit',
+          fetchedAt: nowMs - 60_000,
+          ttl,
+          body: JSON.stringify({ data: { attributes: { holders: [] } } }),
+        };
+      }
+      return {
+        kind: 'ok',
+        cache: 'hit',
+        fetchedAt: nowMs - 30_000,
+        ttl,
+        body: JSON.stringify({
+          data: [
+            {
+              id: 'solana_p1',
+              attributes: {
+                name: 'BONK / SOL',
+                reserve_in_usd: '500000',
+                pool_created_at: '2024-01-01T00:00:00Z',
+                transactions: { h24: { buys: 120, sells: 100, buyers: 50, sellers: 40 } },
+              },
+            },
+          ],
+        }),
+      };
+    });
+
+    const res = await handleOmensRequest(
+      new Request(`https://api.example/api/omens?mint=${VALID_MINT}`),
+      {},
+      undefined,
+      {
+        fetchFn: createMockFetch(),
+        cgFetcher: w1Adapter,
+        now: () => nowMs,
+      },
+    );
+
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as OmensResponse;
+    expect(body.attribution).toEqual({
+      label: 'Data by Coingecko API',
+      updatedAtIso: '2026-12-04T12:00:00.000Z',
+    });
   });
 });

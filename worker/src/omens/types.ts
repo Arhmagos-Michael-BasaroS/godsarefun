@@ -102,6 +102,7 @@ export interface NormalizedCoingeckoOmensData {
   fallbackTradeBuys: number | null;
   fallbackTradeSells: number | null;
   dataAvailable: boolean;
+  oldestFetchedAtMs: number | null;
   partialErrors: string[];
 }
 

@@ -3,7 +3,10 @@ import {
   COINGECKO_DEMO_BASE,
   COINGECKO_PRO_BASE,
   CoingeckoConfigError,
+  type W1CacheOutcome,
+  createW1OutcomeFetcher,
   fetchCoingeckoOmensData,
+  inferW1RouteTtl,
   normalizeCoingeckoPayloads,
   resolveCoingeckoConfig,
 } from '../../src/omens/coingecko';
@@ -253,5 +256,95 @@ describe('coingecko client and null-safe normalizer', () => {
     });
     expect(response.cards[0].severity).toBe('warning');
     expect(response.cards[0].headline).toContain('Mint authority is still active');
+  });
+
+  it('skips trades flagged with is_anomalous=true in /trades fallback', () => {
+    const normalized = normalizeCoingeckoPayloads({
+      trades: {
+        data: [
+          { attributes: { kind: 'buy', is_anomalous: false } },
+          { attributes: { kind: 'buy', is_anomalous: true } },
+          { attributes: { kind: 'sell', is_anomalous: true } },
+          { attributes: { kind: 'sell', is_anomalous: false } },
+          { attributes: { kind: 'buy' } },
+        ],
+      },
+    });
+
+    expect(normalized.fallbackTradeBuys).toBe(2);
+    expect(normalized.fallbackTradeSells).toBe(1);
+  });
+
+  it('adapts W1 cachedFetch outcomes with exact W1 TTLs and propagates oldestFetchedAtMs', async () => {
+    const mint = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263';
+    const seenTtls: Array<{ path: string; ttl: number }> = [];
+    const tInfo = Date.parse('2026-12-04T02:55:00.000Z');
+    const tPools = Date.parse('2026-12-04T02:59:00.000Z');
+    const tTrades = Date.parse('2026-12-04T02:58:00.000Z');
+
+    const adapter = createW1OutcomeFetcher(async (path, ttl): Promise<W1CacheOutcome> => {
+      seenTtls.push({ path, ttl });
+      if (path.endsWith('/info')) {
+        return {
+          kind: 'ok',
+          cache: 'stale',
+          fetchedAt: tInfo,
+          ttl,
+          body: JSON.stringify({
+            data: { attributes: { name: 'Bonk', symbol: 'BONK', holders: { count: 500, distribution_percentage: { top_10: '25' } } } },
+          }),
+        };
+      }
+      if (path.endsWith('/top_holders')) {
+        return { kind: 'not_found' };
+      }
+      if (path.includes('/pools')) {
+        return {
+          kind: 'ok',
+          cache: 'hit',
+          fetchedAt: tPools,
+          ttl,
+          body: JSON.stringify({
+            data: [
+              {
+                id: 'solana_p1',
+                attributes: { name: 'BONK / SOL', reserve_in_usd: '120000', transactions: { h24: null } },
+              },
+            ],
+          }),
+        };
+      }
+      if (path.endsWith('/trades')) {
+        return {
+          kind: 'ok',
+          cache: 'miss',
+          fetchedAt: tTrades,
+          ttl,
+          body: JSON.stringify({
+            data: [
+              { attributes: { kind: 'buy', is_anomalous: false } },
+              { attributes: { kind: 'sell', is_anomalous: true } },
+            ],
+          }),
+        };
+      }
+      return { kind: 'error', status: 503, error: 'upstream_rate_limited', retryAfter: '30' };
+    });
+
+    const data = await fetchCoingeckoOmensData(mint, adapter);
+    expect(seenTtls).toEqual([
+      { path: `/onchain/networks/solana/tokens/${mint}/info`, ttl: 600 },
+      { path: `/onchain/networks/solana/tokens/${mint}/top_holders`, ttl: 300 },
+      { path: `/onchain/networks/solana/tokens/${mint}/pools?include=base_token,quote_token&page=1`, ttl: 120 },
+      { path: `/onchain/networks/solana/tokens/${mint}/trades`, ttl: 30 },
+    ]);
+    expect(inferW1RouteTtl('/onchain/networks/solana/tokens/abc')).toBe(60);
+    expect(data.oldestFetchedAtMs).toBe(tInfo);
+    expect(data.partialErrors).toEqual(['top_holders:404']);
+    expect(data.fallbackTradeBuys).toBe(1);
+    expect(data.fallbackTradeSells).toBe(0);
+
+    const errRes = await adapter('/onchain/networks/solana/tokens/unknown');
+    expect(errRes).toEqual({ ok: false, status: 503, data: null });
   });
 });

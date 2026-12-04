@@ -52,6 +52,7 @@ function healthyCg(overrides: Partial<NormalizedCoingeckoOmensData> = {}): Norma
     fallbackTradeBuys: null,
     fallbackTradeSells: null,
     dataAvailable: true,
+    oldestFetchedAtMs: null,
     partialErrors: [],
     ...overrides,
   };
