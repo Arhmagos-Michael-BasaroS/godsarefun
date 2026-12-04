@@ -728,6 +728,24 @@ code {
   color: var(--text-muted);
 }
 
+.pill--sky-aurora {
+  border-color: rgba(245, 185, 99, 0.42);
+  background: rgba(245, 185, 99, 0.14);
+  color: #f8d288;
+}
+
+.pill--sky-ember {
+  border-color: rgba(251, 113, 133, 0.42);
+  background: rgba(251, 113, 133, 0.14);
+  color: #fda4af;
+}
+
+.pill--sky-storm {
+  border-color: rgba(167, 139, 250, 0.42);
+  background: rgba(167, 139, 250, 0.14);
+  color: #c4b5fd;
+}
+
 .pill--positive {
   border-color: rgba(74, 222, 128, 0.4);
   background: rgba(74, 222, 128, 0.12);

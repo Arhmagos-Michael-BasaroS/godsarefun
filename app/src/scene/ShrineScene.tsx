@@ -38,13 +38,12 @@ const MOOD_PALETTE: Record<
   },
 };
 
-function ShrineSanctuaryMesh({ weather, lanternCount, activeEmbers = 0 }: ShrineSceneProps) {
+function ShrineSanctuaryMesh({ weather, lanternCount }: ShrineSceneProps) {
   const auraRef = useRef<Mesh>(null);
   const rigRef = useRef<Group>(null);
   const palette = MOOD_PALETTE[weather.mood];
 
   const clampedLanterns = Math.max(0, Math.min(30, Math.floor(lanternCount)));
-  const emberParticles = Math.min(180, 32 + Math.round(weather.liquidityDepth * 64) + activeEmbers * 6);
 
   const lanternPositions = useMemo(() => {
     const items: Array<[number, number, number]> = [];
@@ -82,7 +81,7 @@ function ShrineSanctuaryMesh({ weather, lanternCount, activeEmbers = 0 }: Shrine
 
       <Stars radius={14} depth={12} count={700} factor={2.4} fade speed={0.4} />
       <Sparkles
-        count={emberParticles}
+        count={72}
         scale={[4.5, 3.2, 2.4]}
         position={[0, 1.6, 0]}
         size={2.2}
@@ -166,7 +165,7 @@ export function ShrineScene(props: ShrineSceneProps) {
       fallbackSubtitle={`Sky mood: ${props.weather.mood} · Vigil lanterns lit: ${props.lanternCount}`}
     >
       <div className="scene-viewport" aria-label={`${props.symbol} 3D Shrine Scene`}>
-        <Canvas camera={{ position: [0, 1.65, 5.1], fov: 44 }} dpr={[1, 2]}>
+        <Canvas camera={{ position: [0, 1.65, 5.1], fov: 44 }} dpr={[1, 1.5]}>
           <ShrineSanctuaryMesh {...props} />
         </Canvas>
       </div>

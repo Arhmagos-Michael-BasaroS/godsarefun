@@ -11,14 +11,23 @@ import {
   SAMPLE_TOKEN_SHRINES,
   shortenAddress,
 } from '../config/solana';
+import { filterDiscoverableShrines } from '../lib/sacredFilter';
 import {
   fetchNewShrines,
   fetchTrendingShrines,
   formatCompactUsd,
 } from '../lib/workerApi';
+import type { SkyWeather } from '../scene/types';
 import type { LivePoolShrine, WorkerMeta } from '../types/api';
 
 type DiscoveryTab = 'trending' | 'new';
+
+const SKY_BADGE_MAP: Record<SkyWeather['mood'], { label: string; className: string }> = {
+  calm: { label: 'Calm sky', className: 'pill--subtle' },
+  aurora: { label: 'Golden sky', className: 'pill--sky-aurora' },
+  ember: { label: 'Restless sky', className: 'pill--sky-ember' },
+  storm: { label: 'Stormy sky', className: 'pill--sky-storm' },
+};
 
 export function HeroPage() {
   const navigate = useNavigate();
@@ -42,9 +51,10 @@ export function HeroPage() {
             ? await fetchTrendingShrines('24h', signal)
             : await fetchNewShrines(signal);
         if (signal.aborted) return;
-        setLiveShrines(result.shrines.slice(0, 9));
+        const discoverable = filterDiscoverableShrines(result.shrines);
+        setLiveShrines(discoverable.slice(0, 9));
         setFeedMeta(result.meta);
-        if (result.shrines.length === 0) {
+        if (discoverable.length === 0) {
           setFeedUnavailable(true);
         }
       } catch {
@@ -247,16 +257,9 @@ export function HeroPage() {
                     <span className={`mood-dot mood-dot--${shrine.mood}`} aria-hidden="true" />
                   )}
                   <span className="shrine-card__symbol">${shrine.symbol}</span>
-                  {shrine.change24hPct !== null && (
-                    <span
-                      className={`pill ${
-                        shrine.change24hPct >= 0 ? 'pill--positive' : 'pill--negative'
-                      }`}
-                    >
-                      {shrine.change24hPct >= 0 ? '+' : ''}
-                      {shrine.change24hPct.toFixed(1)}% 24h
-                    </span>
-                  )}
+                  <span className={`pill ${SKY_BADGE_MAP[shrine.mood].className}`}>
+                    {SKY_BADGE_MAP[shrine.mood].label}
+                  </span>
                 </div>
 
                 <h3 className="shrine-card__name">{shrine.name}</h3>

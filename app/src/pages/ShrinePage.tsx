@@ -107,7 +107,7 @@ export function ShrinePage() {
   const { connected, publicKey, sendTransaction } = useWallet();
 
   const [activeTab, setActiveTab] = useState<ShrineTab>('omens');
-  const [localLanternBonus, setLocalLanternBonus] = useState<number>(3);
+  const [localLanternBonus, setLocalLanternBonus] = useState<number>(0);
   const [prayerText, setPrayerText] = useState('');
   const [disposition, setDisposition] = useState<MintDisposition>('keep');
   const [statusNote, setStatusNote] = useState<string | null>(null);
@@ -248,7 +248,7 @@ export function ShrinePage() {
 
   const lanternCount = useMemo(() => {
     if (onChain?.space) {
-      return Math.min(30, Math.max(1, Number(onChain.space.prayersTotal)));
+      return Math.min(30, Number(onChain.space.prayersTotal));
     }
     return localLanternBonus;
   }, [onChain, localLanternBonus]);
@@ -590,7 +590,17 @@ export function ShrinePage() {
               updatedAtIso={omensData?.attribution.updatedAtIso}
               pendingText="Data by Coingecko API · live sky"
             />
-            <span className="pill">Vigil lanterns lit: {lanternCount}</span>
+            <span className="pill">
+              {onChainLoading
+                ? 'Vigil lanterns lit: …'
+                : onChain?.space?.opened
+                  ? `Vigil lanterns lit: ${onChain.space.prayersTotal.toString()}`
+                  : localLanternBonus > 0
+                    ? `Preview lanterns lit: ${localLanternBonus}`
+                    : onChain
+                      ? 'Vigil lanterns lit: 0'
+                      : 'Vigil lanterns lit: —'}
+            </span>
           </div>
         </div>
 
