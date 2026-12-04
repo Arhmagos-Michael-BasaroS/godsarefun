@@ -50,7 +50,9 @@ flowchart LR
 | A8 | **Self-dealing is excluded** from Effort issuance, power and the keeper booster | every loop is EV-negative for self-dealing |
 | A9 | **Relics via an `mpl-core` CPI**; fallback: an on-chain receipt PDA + the Worker co-sign, **which validates every instruction, program id, fee payer and authority before signing** | Anchor 1.1.2 + mpl-core alignment risk (Day-1 spike) |
 
-## 3. Program `shrine` (Anchor 1.1.2): the G1 instruction set
+## 3. Program `shrine` (Anchor 1.2.x, built **SBPF v3**): the G1 instruction set
+
+> **Toolchain rule (2026-12-04):** devnet enforces **SIMD-0500** (active since slot 528,768,000, read from feature account `B8JJXCy5amZyWG9r7EnUYLwzXSXTxG7GZ1qZ1qggo83g`): new deploys must be **SBPF v3**; v0/v1/v2 are refused, while already-deployed programs (e.g. mpl-core) keep running. Build with `cargo build-sbf --arch v3` (platform-tools ≥ 1.56, cargo-build-sbf ≥ 4.2) or Anchor ≥ 1.2.0, and deploy with an Agave ≥ 4.3 CLI. The toolchain is **isolated** under `~/.cache/godsarefun-toolchain`, so the global Solana CLI that Arhmagos's aTalisman mainnet tools use is untouched. **G3 S0-4 is amended:** pin `anchor-lang` to an exact 1.2.x (not 1.1.2) + a committed `Cargo.lock`. Check features by reading the feature account, not with an older CLI's `feature status`.
 
 | Instruction | What it does | Key checks |
 |---|---|---|
