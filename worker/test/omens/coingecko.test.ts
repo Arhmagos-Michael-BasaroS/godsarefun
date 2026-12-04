@@ -1,0 +1,257 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  COINGECKO_DEMO_BASE,
+  COINGECKO_PRO_BASE,
+  CoingeckoConfigError,
+  fetchCoingeckoOmensData,
+  normalizeCoingeckoPayloads,
+  resolveCoingeckoConfig,
+} from '../../src/omens/coingecko';
+import { buildOmensResponse } from '../../src/omens/scoring';
+
+describe('coingecko client and null-safe normalizer', () => {
+  it('allows only the two official CoinGecko API hosts', () => {
+    expect(resolveCoingeckoConfig({ COINGECKO_API_KEY: 'test-cg-key' })).toEqual({
+      base: COINGECKO_PRO_BASE,
+      header: 'x-cg-pro-api-key',
+      key: 'test-cg-key',
+    });
+
+    expect(
+      resolveCoingeckoConfig({
+        COINGECKO_API_KEY: 'test-cg-key',
+        COINGECKO_API_BASE: 'https://api.coingecko.com/api/v3/',
+      }),
+    ).toEqual({
+      base: COINGECKO_DEMO_BASE,
+      header: 'x-cg-demo-api-key',
+      key: 'test-cg-key',
+    });
+
+    expect(() =>
+      resolveCoingeckoConfig({
+        COINGECKO_API_KEY: 'test-cg-key',
+        COINGECKO_API_BASE: 'https://evil-proxy.example/api/v3',
+      }),
+    ).toThrow(CoingeckoConfigError);
+
+    expect(() =>
+      resolveCoingeckoConfig({
+        COINGECKO_API_BASE: 'https://evil-proxy.example/api/v3',
+      }),
+    ).toThrow(CoingeckoConfigError);
+  });
+
+  it('normalizes full CoinGecko payloads and sorts pools by liquidity descending', () => {
+    const mint = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263';
+    const data = normalizeCoingeckoPayloads({
+      mint,
+      info: {
+        data: {
+          attributes: {
+            name: 'Bonk',
+            symbol: 'BONK',
+            gt_score: 84.6,
+            is_honeypot: 'no',
+            mint_authority: 'no',
+            freeze_authority: 'no',
+            developer_holding_percentage: '0.5',
+            holders: {
+              count: 912000,
+              distribution_percentage: { top_10: '31.4' },
+            },
+          },
+        },
+      },
+      topHolders: {
+        data: {
+          attributes: {
+            holders: [
+              { rank: 1, address: 'Pool1111111111111111111111111111111111111111', label: 'Raydium Vault', percentage: '14.0' },
+              { rank: 2, address: 'Wal2111111111111111111111111111111111111111', label: null, percentage: '4.2' },
+            ],
+          },
+        },
+      },
+      pools: {
+        data: [
+          {
+            id: 'solana_smallPool',
+            attributes: {
+              address: 'SmallPool',
+              name: 'BONK / USDC',
+              reserve_in_usd: '120000',
+              volume_usd: { h24: '50000' },
+              pool_created_at: '2024-05-01T00:00:00Z',
+              transactions: { h24: { buys: 100, sells: 90, buyers: 40, sellers: 35 } },
+            },
+          },
+          {
+            id: 'solana_bigPool',
+            attributes: {
+              address: 'BigPool',
+              name: 'BONK / SOL',
+              reserve_in_usd: '4100000',
+              volume_usd: { h24: '1900000' },
+              pool_created_at: '2023-01-01T00:00:00Z',
+              transactions: { h24: { buys: 3100, sells: 2200, buyers: 950, sellers: 710 } },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(data.name).toBe('Bonk');
+    expect(data.symbol).toBe('BONK');
+    expect(data.gtScore).toBe(84.6);
+    expect(data.isHoneypot).toBe(false);
+    expect(data.holderCount).toBe(912000);
+    expect(data.top10Pct).toBe(31.4);
+    expect(data.topHolders[0].isPoolOrProgram).toBe(true);
+    expect(data.topHolders[1].isPoolOrProgram).toBe(false);
+    expect(data.pools[0].address).toBe('BigPool');
+    expect(data.pools[0].liquidityUsd).toBe(4_100_000);
+  });
+
+  it('handles completely null/partial CoinGecko payloads safely without throwing', () => {
+    const normalized = normalizeCoingeckoPayloads({
+      info: {
+        data: {
+          attributes: {
+            name: null,
+            symbol: null,
+            gt_score: null,
+            is_honeypot: 'unknown',
+            mint_authority: null,
+            freeze_authority: null,
+            holders: { count: null, distribution_percentage: { top_10: null } },
+          },
+        },
+      },
+      topHolders: null,
+      pools: { data: [{ id: 'solana_p1', attributes: { reserve_in_usd: null, volume_usd: null, transactions: null } }] },
+    });
+
+    expect(normalized.gtScore).toBeNull();
+    expect(normalized.holderCount).toBeNull();
+    expect(normalized.top10Pct).toBeNull();
+    expect(normalized.pools).toHaveLength(1);
+    expect(normalized.pools[0].liquidityUsd).toBeNull();
+  });
+
+  it('gracefully survives /top_holders 403 and falls back to /trades when 24h pool counts are missing', async () => {
+    const mint = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263';
+    const calledPaths: string[] = [];
+
+    const fetcher = vi.fn(async (path: string) => {
+      calledPaths.push(path);
+      if (path.endsWith('/info')) {
+        return {
+          ok: true,
+          status: 200,
+          data: {
+            data: {
+              attributes: {
+                name: 'Fresh Token',
+                symbol: 'FRESH',
+                holders: { count: 420, distribution_percentage: { top_10: '24.5' } },
+              },
+            },
+          },
+        };
+      }
+      if (path.endsWith('/top_holders')) {
+        return { ok: false, status: 403, data: null };
+      }
+      if (path.includes('/pools')) {
+        return {
+          ok: true,
+          status: 200,
+          data: {
+            data: [
+              {
+                id: 'solana_p1',
+                attributes: {
+                  name: 'FRESH / SOL',
+                  reserve_in_usd: '75000',
+                  pool_created_at: '2026-11-10T00:00:00Z',
+                  transactions: { h24: null },
+                },
+              },
+            ],
+          },
+        };
+      }
+      if (path.endsWith('/trades')) {
+        return {
+          ok: true,
+          status: 200,
+          data: {
+            data: [
+              { attributes: { kind: 'buy' } },
+              { attributes: { kind: 'buy' } },
+              { attributes: { kind: 'sell' } },
+            ],
+          },
+        };
+      }
+      return { ok: false, status: 404, data: null };
+    });
+
+    const cg = await fetchCoingeckoOmensData(mint, fetcher);
+    expect(cg.top10Pct).toBe(24.5);
+    expect(cg.partialErrors).toContain('top_holders:403');
+    expect(cg.fallbackTradeBuys).toBe(2);
+    expect(cg.fallbackTradeSells).toBe(1);
+    expect(calledPaths.some((p) => p.endsWith('/trades'))).toBe(true);
+  });
+
+  it('never trusts CoinGecko mint_authority="no" or null over deterministic Solana RPC inspection', () => {
+    const activeAuth = '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU';
+    const cg = normalizeCoingeckoPayloads({
+      info: {
+        data: {
+          attributes: {
+            name: 'Sneaky',
+            symbol: 'SNK',
+            mint_authority: 'no',
+            freeze_authority: 'no',
+          },
+        },
+      },
+    });
+
+    const response = buildOmensResponse({
+      mint: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263',
+      rpc: {
+        status: 'ok',
+        program: 'spl-token',
+        mintAuthority: activeAuth,
+        freezeAuthority: null,
+        decimals: 6,
+        supply: '1000',
+        isInitialized: true,
+        extensions: {
+          permanentDelegate: null,
+          transferFeeBps: null,
+          defaultAccountState: null,
+          transferHookProgram: null,
+          mintCloseAuthority: null,
+          metadataName: null,
+          metadataSymbol: null,
+        },
+        cluster: 'mainnet-beta',
+      },
+      cg,
+      nowMs: Date.parse('2026-12-04T00:00:00Z'),
+    });
+
+    expect(response.authorities).toEqual({
+      mintAuthority: activeAuth,
+      freezeAuthority: null,
+      source: 'solana-rpc',
+    });
+    expect(response.cards[0].severity).toBe('warning');
+    expect(response.cards[0].headline).toContain('Mint authority is still active');
+  });
+});

@@ -1,0 +1,20 @@
+{
+  "name": "godsarefun-worker",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "godsare.fun Cloudflare Worker: the Coingecko proxy (/api/cg/*) with a KV cache. The API key lives only here, as a Worker secret.",
+  "license": "SEE LICENSE IN ../LICENSE",
+  "scripts": {
+    "dev": "wrangler dev --env-file ../.env",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261202.1",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.171.0"
+  }
+}
