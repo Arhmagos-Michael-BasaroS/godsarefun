@@ -27,3 +27,7 @@ forge/cache/
 Thumbs.db
 .vscode/*
 !.vscode/extensions.json
+
+# spikes: binary fixtures are re-downloaded, never committed
+spikes/**/tests/fixtures/*.so
+spikes/**/app/
