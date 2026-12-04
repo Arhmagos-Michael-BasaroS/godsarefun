@@ -42,9 +42,17 @@ SBF_ARCH=${SBF_ARCH:-v2}
 SBPF_V1_GATE=JE86WkYvTrzW8HgNmrHY7dFYpCmSptUpKupbo2AdQ9cG
 SBPF_V2_GATE=F6UVKh1ujTEFK3en2SyAL3cdVnqko1FVEXWhmdLRu6WP
 SBPF_V3_GATE=BUwGLeF3Lxyfv1J1wY8biFHBB2hrk2QhbNftQf3VV3cC
+# SIMD-0500 "Disable deployment of SBPF-v0, -v1 and -v2" (active on devnet since slot 528,768,000, ~2026-12-01).
+# Gates are read from their ACCOUNTS by key: an older CLI's `feature status` list does not know newer gates
+# (3.1.10 did not know this one, so two deploy attempts failed on 12-04).
+SIMD_0500_GATE=B8JJXCy5amZyWG9r7EnUYLwzXSXTxG7GZ1qZ1qggo83g
 SPIKE_FIXTURE=$HOME/.cache/godsarefun-spikes/mplcore_spike/tests/fixtures/mpl_core.so
 OUTBOX="/mnt/g/Chas_Ars/Michaelism_Metaverse/Committee of Knowledge Integration/Ministers/Seshat/Outbox/$(date +%F)"
 
+# A feature gate is active iff its account is owned by Feature111… and holds Some(activated_at) (byte 0 = 1).
+feature_active() {
+  solana account -u "$URL" "$1" --output json 2>/dev/null | python3 -c "import json,sys,base64; d=json.load(sys.stdin)['account']; raw=base64.b64decode(d['data'][0]); sys.exit(0 if d['owner']=='Feature111111111111111111111111111111111111' and raw[:1]==b'\x01' else 1)" 2>/dev/null
+}
 step() { echo; echo "[STEP $1] $2"; }
 pass() { echo "  PASS  $*"; }
 fail() { echo "  FAIL  $*"; exit 1; }
@@ -122,14 +130,18 @@ else
 fi
 solana account -u "$URL" "$MPL_CORE" --output json >/dev/null 2>&1 || fail "Metaplex Core is not on this cluster"
 pass "Metaplex Core present"
-MAX_SBPF=0
-for pair in "1:$SBPF_V1_GATE" "2:$SBPF_V2_GATE" "3:$SBPF_V3_GATE"; do
-  v=${pair%%:*}; gate=${pair#*:}
-  if solana feature status -u "$URL" "$gate" 2>/dev/null | grep -qF "active since"; then MAX_SBPF=$v; fi
-done
-[ "$SO_SBPF" -ge 1 ] || fail "SBPF v0 binary: Agave 4.x clusters refuse new v0 deployments (build with --arch v1+)"
-[ "$SO_SBPF" -le "$MAX_SBPF" ] || fail "the binary is SBPF v$SO_SBPF but this cluster enables up to v$MAX_SBPF"
-pass "SBPF v$SO_SBPF is enabled on this cluster (max v$MAX_SBPF; cluster $(solana cluster-version -u "$URL" 2>/dev/null))"
+if feature_active "$SIMD_0500_GATE"; then
+  [ "$SO_SBPF" = 3 ] || fail "SIMD-0500 is active here: only SBPF v3 can be deployed, this binary is v$SO_SBPF (build: platform-tools >= 1.56, cargo-build-sbf >= 4.2, --arch v3)"
+  pass "SIMD-0500 active: SBPF v3 binary as required (cluster $(solana cluster-version -u "$URL" 2>/dev/null))"
+else
+  MAX_SBPF=0
+  for pair in "1:$SBPF_V1_GATE" "2:$SBPF_V2_GATE" "3:$SBPF_V3_GATE"; do
+    v=${pair%%:*}; gate=${pair#*:}
+    if feature_active "$gate"; then MAX_SBPF=$v; fi
+  done
+  [ "$SO_SBPF" -le "$MAX_SBPF" ] || fail "the binary is SBPF v$SO_SBPF but this cluster enables up to v$MAX_SBPF"
+  pass "SBPF v$SO_SBPF is enabled on this cluster (max v$MAX_SBPF; SIMD-0500 not active)"
+fi
 
 step 5 "Balance"
 NEED=$(python3 -c "import subprocess,re; o=subprocess.run(['solana','rent','-u','$URL','$((SO_SIZE + 45))'],capture_output=True,text=True).stdout; r=float(re.search(r'([0-9.]+) SOL',o).group(1)); print(int((r+0.30)*1e9))")
