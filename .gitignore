@@ -31,3 +31,6 @@ Thumbs.db
 # spikes: binary fixtures are re-downloaded, never committed
 spikes/**/tests/fixtures/*.so
 spikes/**/app/
+
+# --- program test fixtures dumped from devnet (re-dump: solana program dump CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d programs/shrine/tests/fixtures/mpl_core.so --url devnet) ---
+programs/shrine/tests/fixtures/*.so

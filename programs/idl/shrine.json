@@ -1,0 +1,2134 @@
+{
+  "address": "BdEJT5Mpzuohn79vMoivnUQGDhPAP9nf1GbkC69Fgjur",
+  "metadata": {
+    "name": "shrine",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "godsare.fun: Spaces (Temples + Token Shrines), Grace on a demo curve, the unified shop (Core NFTs), daily prayer"
+  },
+  "instructions": [
+    {
+      "name": "buy",
+      "discriminator": [
+        102,
+        6,
+        61,
+        18,
+        1,
+        218,
+        235,
+        234
+      ],
+      "accounts": [
+        {
+          "name": "buyer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "space_state",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  112,
+                  97,
+                  99,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "space_state.space_id",
+                "account": "SpaceState"
+              }
+            ]
+          }
+        },
+        {
+          "name": "item",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  116,
+                  101,
+                  109
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "space_state"
+              },
+              {
+                "kind": "arg",
+                "path": "item_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "creator_stats",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  114,
+                  101,
+                  97,
+                  116,
+                  111,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "item.creator",
+                "account": "Item"
+              }
+            ]
+          }
+        },
+        {
+          "name": "worshipper",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  119,
+                  111,
+                  114,
+                  115,
+                  104,
+                  105,
+                  112,
+                  112,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "space_state"
+              },
+              {
+                "kind": "account",
+                "path": "buyer"
+              }
+            ]
+          }
+        },
+        {
+          "name": "grace_mint",
+          "writable": true
+        },
+        {
+          "name": "curve_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  117,
+                  114,
+                  118,
+                  101,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "space_state"
+              }
+            ]
+          }
+        },
+        {
+          "name": "tithe_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116,
+                  105,
+                  116,
+                  104,
+                  101,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "space_state"
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasury",
+          "writable": true
+        },
+        {
+          "name": "asset",
+          "docs": [
+            "The new Core asset (a fresh keypair that signs its own creation)."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "collection",
+          "writable": true
+        },
+        {
+          "name": "authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "instructions",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "mpl_core_program",
+          "address": "CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d"
+        }
+      ],
+      "args": [
+        {
+          "name": "item_id",
+          "type": "u64"
+        },
+        {
+          "name": "destination",
+          "type": {
+            "defined": {
+              "name": "Destination"
+            }
+          }
+        },
+        {
+          "name": "sol_usd_micro",
+          "type": "u64"
+        },
+        {
+          "name": "quote_expires_at",
+          "type": "i64"
+        },
+        {
+          "name": "max_lamports",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "init_collection",
+      "discriminator": [
+        244,
+        242,
+        133,
+        0,
+        152,
+        187,
+        144,
+        139
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "collection",
+          "docs": [
+            "The new Core collection account (a fresh keypair that signs its own creation)."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "mpl_core_program",
+          "address": "CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d"
+        }
+      ],
+      "args": [
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "uri",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "init_config",
+      "discriminator": [
+        23,
+        235,
+        115,
+        232,
+        168,
+        96,
+        1,
+        231
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "treasury",
+          "type": "pubkey"
+        },
+        {
+          "name": "quote_signer",
+          "type": "pubkey"
+        },
+        {
+          "name": "curve",
+          "type": {
+            "defined": {
+              "name": "CurveConfig"
+            }
+          }
+        },
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "Params"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "init_space",
+      "discriminator": [
+        104,
+        197,
+        57,
+        232,
+        132,
+        239,
+        95,
+        20
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "space_state",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  112,
+                  97,
+                  99,
+                  101
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "space_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "grace_mint",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  114,
+                  97,
+                  99,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "space_state"
+              }
+            ]
+          }
+        },
+        {
+          "name": "curve_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  117,
+                  114,
+                  118,
+                  101,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "space_state"
+              }
+            ]
+          }
+        },
+        {
+          "name": "reserve_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "space_state"
+              }
+            ]
+          }
+        },
+        {
+          "name": "tithe_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116,
+                  105,
+                  116,
+                  104,
+                  101,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "space_state"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "space_id",
+          "type": "pubkey"
+        },
+        {
+          "name": "kind",
+          "type": {
+            "defined": {
+              "name": "SpaceKind"
+            }
+          }
+        },
+        {
+          "name": "symbol",
+          "type": "string"
+        },
+        {
+          "name": "keeper",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "list_item",
+      "discriminator": [
+        174,
+        245,
+        22,
+        211,
+        228,
+        103,
+        121,
+        13
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "space_state",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  112,
+                  97,
+                  99,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "space_state.space_id",
+                "account": "SpaceState"
+              }
+            ]
+          }
+        },
+        {
+          "name": "item",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  116,
+                  101,
+                  109
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "space_state"
+              },
+              {
+                "kind": "account",
+                "path": "space_state.next_item_id",
+                "account": "SpaceState"
+              }
+            ]
+          }
+        },
+        {
+          "name": "creator_stats",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  114,
+                  101,
+                  97,
+                  116,
+                  111,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "kind",
+          "type": {
+            "defined": {
+              "name": "ItemKind"
+            }
+          }
+        },
+        {
+          "name": "usd_cents",
+          "type": "u64"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "uri",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "open_shrine",
+      "discriminator": [
+        48,
+        250,
+        59,
+        145,
+        58,
+        100,
+        207,
+        1
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_mint"
+        },
+        {
+          "name": "space_state",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  112,
+                  97,
+                  99,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "grace_mint",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  114,
+                  97,
+                  99,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "space_state"
+              }
+            ]
+          }
+        },
+        {
+          "name": "curve_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  117,
+                  114,
+                  118,
+                  101,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "space_state"
+              }
+            ]
+          }
+        },
+        {
+          "name": "reserve_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "space_state"
+              }
+            ]
+          }
+        },
+        {
+          "name": "tithe_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116,
+                  105,
+                  116,
+                  104,
+                  101,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "space_state"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "pray",
+      "discriminator": [
+        88,
+        246,
+        56,
+        141,
+        43,
+        59,
+        70,
+        148
+      ],
+      "accounts": [
+        {
+          "name": "wallet",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "space_state",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  112,
+                  97,
+                  99,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "space_state.space_id",
+                "account": "SpaceState"
+              }
+            ]
+          }
+        },
+        {
+          "name": "worshipper",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  119,
+                  111,
+                  114,
+                  115,
+                  104,
+                  105,
+                  112,
+                  112,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "space_state"
+              },
+              {
+                "kind": "account",
+                "path": "wallet"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "sell",
+      "discriminator": [
+        51,
+        230,
+        133,
+        164,
+        1,
+        127,
+        131,
+        173
+      ],
+      "accounts": [
+        {
+          "name": "seller",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "space_state",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  112,
+                  97,
+                  99,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "space_state.space_id",
+                "account": "SpaceState"
+              }
+            ]
+          }
+        },
+        {
+          "name": "grace_mint"
+        },
+        {
+          "name": "curve_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  117,
+                  114,
+                  118,
+                  101,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "space_state"
+              }
+            ]
+          }
+        },
+        {
+          "name": "seller_grace",
+          "writable": true
+        },
+        {
+          "name": "treasury",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "grace_in",
+          "type": "u64"
+        },
+        {
+          "name": "min_lamports",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "update_config",
+      "discriminator": [
+        29,
+        158,
+        252,
+        191,
+        10,
+        83,
+        219,
+        99
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "treasury",
+          "type": "pubkey"
+        },
+        {
+          "name": "quote_signer",
+          "type": "pubkey"
+        },
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "Params"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Config",
+      "discriminator": [
+        155,
+        12,
+        170,
+        224,
+        30,
+        250,
+        204,
+        130
+      ]
+    },
+    {
+      "name": "Creator",
+      "discriminator": [
+        237,
+        37,
+        233,
+        153,
+        165,
+        132,
+        54,
+        103
+      ]
+    },
+    {
+      "name": "Item",
+      "discriminator": [
+        92,
+        157,
+        163,
+        130,
+        72,
+        254,
+        86,
+        216
+      ]
+    },
+    {
+      "name": "SpaceState",
+      "discriminator": [
+        99,
+        165,
+        59,
+        158,
+        149,
+        129,
+        101,
+        195
+      ]
+    },
+    {
+      "name": "Worshipper",
+      "discriminator": [
+        189,
+        99,
+        73,
+        228,
+        125,
+        113,
+        70,
+        103
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "GraceSold",
+      "discriminator": [
+        254,
+        23,
+        157,
+        151,
+        35,
+        201,
+        99,
+        68
+      ]
+    },
+    {
+      "name": "ItemListed",
+      "discriminator": [
+        51,
+        193,
+        103,
+        51,
+        201,
+        26,
+        211,
+        113
+      ]
+    },
+    {
+      "name": "Offered",
+      "discriminator": [
+        79,
+        127,
+        13,
+        217,
+        178,
+        234,
+        1,
+        56
+      ]
+    },
+    {
+      "name": "Prayed",
+      "discriminator": [
+        49,
+        195,
+        23,
+        249,
+        140,
+        99,
+        61,
+        217
+      ]
+    },
+    {
+      "name": "SpaceOpened",
+      "discriminator": [
+        123,
+        8,
+        253,
+        12,
+        170,
+        2,
+        147,
+        82
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "NonDefaultCurve",
+      "msg": "Only the one whitelisted curve config is allowed in G1"
+    },
+    {
+      "code": 6001,
+      "name": "InvalidParams",
+      "msg": "Invalid parameters"
+    },
+    {
+      "code": 6002,
+      "name": "Unauthorized",
+      "msg": "Not authorized"
+    },
+    {
+      "code": 6003,
+      "name": "InvalidSymbol",
+      "msg": "The symbol must be 1-10 characters"
+    },
+    {
+      "code": 6004,
+      "name": "InvalidName",
+      "msg": "The name must be 1-32 characters and not only whitespace"
+    },
+    {
+      "code": 6005,
+      "name": "InvalidUri",
+      "msg": "The URI must be 1-200 characters with an https://, ar:// or ipfs:// scheme"
+    },
+    {
+      "code": 6006,
+      "name": "InvalidPrice",
+      "msg": "The USD price must be between 1 cent and $1,000,000"
+    },
+    {
+      "code": 6007,
+      "name": "NotATokenMint",
+      "msg": "Not a token mint owned by SPL Token or Token-2022"
+    },
+    {
+      "code": 6008,
+      "name": "SpaceNotOpen",
+      "msg": "The space is not open"
+    },
+    {
+      "code": 6009,
+      "name": "ItemInactive",
+      "msg": "The item is not for sale"
+    },
+    {
+      "code": 6010,
+      "name": "InvalidDestination",
+      "msg": "Offerings can be kept or offered; relics can be kept or gifted"
+    },
+    {
+      "code": 6011,
+      "name": "QuoteMissing",
+      "msg": "A signed SOL/USD quote must directly precede this instruction"
+    },
+    {
+      "code": 6012,
+      "name": "QuoteInvalid",
+      "msg": "The SOL/USD quote is malformed or signed by the wrong key"
+    },
+    {
+      "code": 6013,
+      "name": "QuoteExpired",
+      "msg": "The SOL/USD quote has expired or is valid for too long"
+    },
+    {
+      "code": 6014,
+      "name": "QuoteRateOutOfRange",
+      "msg": "The SOL/USD rate is out of range"
+    },
+    {
+      "code": 6015,
+      "name": "SlippageExceeded",
+      "msg": "Slippage limit exceeded"
+    },
+    {
+      "code": 6016,
+      "name": "CurveComplete",
+      "msg": "The curve is complete"
+    },
+    {
+      "code": 6017,
+      "name": "SellExceedsSold",
+      "msg": "The curve only buys back what it sold"
+    },
+    {
+      "code": 6018,
+      "name": "ZeroOutput",
+      "msg": "The amount is too small"
+    },
+    {
+      "code": 6019,
+      "name": "MathOverflow",
+      "msg": "Math overflow"
+    },
+    {
+      "code": 6020,
+      "name": "AlreadyPrayedToday",
+      "msg": "Already prayed here today"
+    },
+    {
+      "code": 6021,
+      "name": "WrongRecipient",
+      "msg": "A recipient token account doesn't match the expected owner and mint"
+    },
+    {
+      "code": 6022,
+      "name": "InsufficientCurveSol",
+      "msg": "The curve doesn't hold enough SOL"
+    },
+    {
+      "code": 6023,
+      "name": "CollectionNotSet",
+      "msg": "The relics collection is not set"
+    },
+    {
+      "code": 6024,
+      "name": "CollectionAlreadySet",
+      "msg": "The relics collection is already set"
+    }
+  ],
+  "types": [
+    {
+      "name": "Config",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "treasury",
+            "docs": [
+              "Receives the SOL fee and the platform's Grace share."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "quote_signer",
+            "docs": [
+              "The Worker's ed25519 key that signs SOL/USD quotes."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "collection",
+            "docs": [
+              "The \"godsarefun Relics\" Core collection (Pubkey::default until `init_collection`)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "curve",
+            "type": {
+              "defined": {
+                "name": "CurveConfig"
+              }
+            }
+          },
+          {
+            "name": "params",
+            "type": {
+              "defined": {
+                "name": "Params"
+              }
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "authority_bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Creator",
+      "docs": [
+        "A creator's platform-wide lifetime USD-at-sale (non-self sales), for the marginal bands."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "wallet",
+            "type": "pubkey"
+          },
+          {
+            "name": "lifetime_cents",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CurveConfig",
+      "docs": [
+        "The curve and supply of a space's Grace. G1 has exactly ONE whitelisted config (`CURVE`):",
+        "caller-chosen curves let a launcher set a tiny v_sol0 and front-run the next buyer",
+        "(St1 addendum v1.11, Thoth 2026-12-04). Eternal may whitelist more."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "supply_raw",
+            "type": "u64"
+          },
+          {
+            "name": "reserve_bps",
+            "type": "u16"
+          },
+          {
+            "name": "curve_tokens",
+            "type": "u64"
+          },
+          {
+            "name": "reserve_tokens",
+            "type": "u64"
+          },
+          {
+            "name": "v_sol0",
+            "type": "u64"
+          },
+          {
+            "name": "v_tok0",
+            "type": "u64"
+          },
+          {
+            "name": "fee_bps",
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Destination",
+      "docs": [
+        "Where the bought NFT goes. The owner is DERIVED from this, never taken from the caller (S0-2)."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Keep"
+          },
+          {
+            "name": "Offer"
+          },
+          {
+            "name": "Gift"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GraceSold",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "space",
+            "type": "pubkey"
+          },
+          {
+            "name": "seller",
+            "type": "pubkey"
+          },
+          {
+            "name": "grace_in",
+            "type": "u64"
+          },
+          {
+            "name": "lamports_out",
+            "type": "u64"
+          },
+          {
+            "name": "fee_lamports",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Item",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "space",
+            "type": "pubkey"
+          },
+          {
+            "name": "item_id",
+            "type": "u64"
+          },
+          {
+            "name": "kind",
+            "type": {
+              "defined": {
+                "name": "ItemKind"
+              }
+            }
+          },
+          {
+            "name": "usd_cents",
+            "type": "u64"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "uri",
+            "type": "string"
+          },
+          {
+            "name": "sold",
+            "type": "u64"
+          },
+          {
+            "name": "active",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ItemKind",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Offering"
+          },
+          {
+            "name": "Relic"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ItemListed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "space",
+            "type": "pubkey"
+          },
+          {
+            "name": "item_id",
+            "type": "u64"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "usd_cents",
+            "type": "u64"
+          },
+          {
+            "name": "is_relic",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Offered",
+      "docs": [
+        "One per purchase: the app lights the sky and the Altar from these."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "space",
+            "type": "pubkey"
+          },
+          {
+            "name": "item_id",
+            "type": "u64"
+          },
+          {
+            "name": "buyer",
+            "type": "pubkey"
+          },
+          {
+            "name": "asset",
+            "type": "pubkey"
+          },
+          {
+            "name": "usd_cents",
+            "type": "u64"
+          },
+          {
+            "name": "lamports_paid",
+            "type": "u64"
+          },
+          {
+            "name": "fee_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "grace_out",
+            "type": "u64"
+          },
+          {
+            "name": "burned",
+            "type": "u64"
+          },
+          {
+            "name": "destination",
+            "docs": [
+              "0 = Keep, 1 = Offer, 2 = Gift"
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "self_purchase",
+            "docs": [
+              "Buyer = the item's creator or the space's keeper: no TP, no Blessing base (St1-F2)."
+            ],
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Params",
+      "docs": [
+        "The tunable G1 numbers (St1), set by the admin and validated in `Params::validate`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "burn_bps",
+            "type": "u16"
+          },
+          {
+            "name": "tithe_bps",
+            "type": "u16"
+          },
+          {
+            "name": "keeper_bps",
+            "type": "u16"
+          },
+          {
+            "name": "effort_per_prayer",
+            "type": "u64"
+          },
+          {
+            "name": "daily_effort_cap",
+            "type": "u64"
+          },
+          {
+            "name": "astral_per_prayer_milli",
+            "type": "u64"
+          },
+          {
+            "name": "prayer_power_cents",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Prayed",
+      "docs": [
+        "One per daily prayer: a lantern in the sky."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "space",
+            "type": "pubkey"
+          },
+          {
+            "name": "wallet",
+            "type": "pubkey"
+          },
+          {
+            "name": "day",
+            "type": "i64"
+          },
+          {
+            "name": "effort_granted",
+            "type": "u64"
+          },
+          {
+            "name": "astral_milli",
+            "type": "u64"
+          },
+          {
+            "name": "prayers_total",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Ring30",
+      "docs": [
+        "30 daily buckets (UTC days) for rolling 30-day sums: the live measure and the Blessing base."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "day",
+            "type": "i64"
+          },
+          {
+            "name": "buckets",
+            "type": {
+              "array": [
+                "u64",
+                30
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "SpaceKind",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Temple"
+          },
+          {
+            "name": "Shrine"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SpaceOpened",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "space",
+            "type": "pubkey"
+          },
+          {
+            "name": "space_id",
+            "type": "pubkey"
+          },
+          {
+            "name": "grace_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "keeper",
+            "type": "pubkey"
+          },
+          {
+            "name": "is_shrine",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SpaceState",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "opened",
+            "type": "bool"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "kind",
+            "type": {
+              "defined": {
+                "name": "SpaceKind"
+              }
+            }
+          },
+          {
+            "name": "keeper",
+            "docs": [
+              "Pubkey::default() = no keeper (G1 Token Shrines): the keeper share burns."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "space_id",
+            "docs": [
+              "The PDA seed: the token mint for Token Shrines, an id for Temples/other Shrines."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "grace_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "symbol",
+            "type": "string"
+          },
+          {
+            "name": "curve",
+            "type": {
+              "defined": {
+                "name": "CurveConfig"
+              }
+            }
+          },
+          {
+            "name": "params",
+            "type": {
+              "defined": {
+                "name": "Params"
+              }
+            }
+          },
+          {
+            "name": "v_sol",
+            "type": "u64"
+          },
+          {
+            "name": "v_tok",
+            "type": "u64"
+          },
+          {
+            "name": "sol_reserve",
+            "type": "u64"
+          },
+          {
+            "name": "tokens_sold",
+            "type": "u64"
+          },
+          {
+            "name": "reserve_committed",
+            "type": "u64"
+          },
+          {
+            "name": "effort_day",
+            "type": "i64"
+          },
+          {
+            "name": "effort_today",
+            "type": "u64"
+          },
+          {
+            "name": "next_item_id",
+            "type": "u64"
+          },
+          {
+            "name": "tp_cents",
+            "type": "u64"
+          },
+          {
+            "name": "paid_cents_total",
+            "type": "u64"
+          },
+          {
+            "name": "prayers_total",
+            "type": "u64"
+          },
+          {
+            "name": "burned_raw",
+            "type": "u64"
+          },
+          {
+            "name": "paid_30d",
+            "type": {
+              "defined": {
+                "name": "Ring30"
+              }
+            }
+          },
+          {
+            "name": "prayer_cents_30d",
+            "type": {
+              "defined": {
+                "name": "Ring30"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Worshipper",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "space",
+            "type": "pubkey"
+          },
+          {
+            "name": "wallet",
+            "type": "pubkey"
+          },
+          {
+            "name": "last_prayer_day",
+            "type": "i64"
+          },
+          {
+            "name": "prayers",
+            "type": "u64"
+          },
+          {
+            "name": "unvested_effort",
+            "docs": [
+              "Effort Grace promised from the reserve. G1: never withdrawn (burn-only spend is SHOULD)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "astral_milli",
+            "type": "u64"
+          },
+          {
+            "name": "paid_cents_total",
+            "type": "u64"
+          },
+          {
+            "name": "paid_30d",
+            "docs": [
+              "Paid offerings at this space, last 30 days: the Blessing base (excludes self-purchases)."
+            ],
+            "type": {
+              "defined": {
+                "name": "Ring30"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

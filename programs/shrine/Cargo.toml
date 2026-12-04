@@ -1,0 +1,43 @@
+[package]
+name = "shrine"
+version = "0.1.0"
+description = "godsare.fun: Spaces (Temples + Token Shrines), Grace on a demo curve, the unified shop (Core NFTs), daily prayer"
+edition.workspace = true
+rust-version.workspace = true
+license-file = "../../LICENSE"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "shrine"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-log-ix-name = []
+# anchor-spl 1.1.2: idl_build.rs needs token_interface, which only exists with token_2022 (IDL builds only).
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build", "anchor-spl/token_2022"]
+anchor-debug = []
+custom-heap = []
+custom-panic = []
+
+[dependencies]
+# S0-4: pinned to the CLI version (anchor-cli 1.1.2).
+anchor-lang = { version = "=1.1.2", features = ["init-if-needed"] }
+anchor-spl = { version = "=1.1.2", default-features = false, features = ["token", "associated_token"] }
+# S0 rule 1: DEFAULT features only (the `anchor` feature pins anchor 0.31/0.32).
+mpl-core = "0.12.1"
+solana-instructions-sysvar = "3.0.1"
+
+[dev-dependencies]
+litesvm = { version = "0.10.0", features = ["precompiles"] }
+solana-message = "3.0.1"
+solana-transaction = "3.0.2"
+solana-signer = "3.0.0"
+solana-keypair = "3.0.1"
+solana-ed25519-program = "3.0.0"
+solana-clock = "3.0"
+solana-account = "3.2"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }

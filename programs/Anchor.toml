@@ -1,0 +1,21 @@
+[toolchain]
+
+[features]
+resolution = true
+skip-lint = false
+
+[workspace]
+members = ["shrine"]
+
+[programs.localnet]
+shrine = "BdEJT5Mpzuohn79vMoivnUQGDhPAP9nf1GbkC69Fgjur"
+
+[programs.devnet]
+shrine = "BdEJT5Mpzuohn79vMoivnUQGDhPAP9nf1GbkC69Fgjur"
+
+[provider]
+cluster = "devnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "cargo test -p shrine"
