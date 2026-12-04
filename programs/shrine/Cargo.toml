@@ -22,9 +22,10 @@ custom-heap = []
 custom-panic = []
 
 [dependencies]
-# S0-4: pinned to the CLI version (anchor-cli 1.1.2).
-anchor-lang = { version = "=1.1.2", features = ["init-if-needed"] }
-anchor-spl = { version = "=1.1.2", default-features = false, features = ["token", "associated_token"] }
+# S0-4 (amended 12-04 by Thoth): an EXACT 1.2.x pin + the committed Cargo.lock. Anchor >= 1.2 is needed
+# for SBPF v3, the only version devnet deploys since SIMD-0500.
+anchor-lang = { version = "=1.2.2", features = ["init-if-needed"] }
+anchor-spl = { version = "=1.2.2", default-features = false, features = ["solana-v3", "token", "associated_token"] }
 # S0 rule 1: DEFAULT features only (the `anchor` feature pins anchor 0.31/0.32).
 mpl-core = "0.12.1"
 solana-instructions-sysvar = "3.0.1"
