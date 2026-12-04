@@ -23,7 +23,7 @@
 | F2 | Hero landing (live Token Shrines + paste a token address), Shrine page (Omens · Pray · Shop), the wallet modal with the devnet switch + faucet helper, "Temple mechanics ?" drawer, 4 public words | Gemini (Lupercal & Manus) + Cuserob | Seshat | 8 Dec | ⏳ |
 | I1 | Integration: wallet ↔ `shrine` ↔ Worker ↔ scene; USD prices via the Coingecko SOL/USD; My Altar from holdings | Seshat + Gemini | Guardian | 9 Dec | ⏳ |
 | Q1 | Playwright e2e on devnet (own Chromium) + the G3 security review + the Sentinel scan | Guardian + Gemini (Christina & Vitalik) | Thoth | 10 Dec | ⏳ |
-| St1 | G1 parameters only: the devnet curve, reserve %, Effort rate, burn/tithe/keeper %, Astral table | Stilgariel (fallback: Thoth's Strategist) | Seshat | **5 Dec** | ⏳ |
+| St1 | G1 parameters only ✅ delivered 4 Dec (19/19 self-check): `Ministers/Stilgariel/Outbox/2026-12-02/St1-G1-Devnet-Parameters-2026-12-04.md` + `st1_g1_params.json` (+ test vectors). Decisions: **F1** `sell` rejects buying back more than was sold (Seshat, P1) · **F2** self-purchases excluded from TP, Effort and the Blessing base | Stilgariel | Seshat | 4 Dec | ✅ |
 | M1 | The ≤ 3-min video script (newcomer lens; Coingecko at work) + README copy + submission texts; **no yield or price words** | Mnemosyne | Thoth | 12 Dec | ⏳ |
 | Q2 | Fresh clone → README → runs; the secret scan before every push | Guardian + Sentinel | Thoth | 13 Dec | ⏳ |
 | A1 | Public GitHub repo + first push (after Arhmagos's GO + Q2) | Arborist | Thoth | 13 Dec | ⏳ |
@@ -37,5 +37,6 @@ The audited launchpad + the reserve refill · the Blessing claim · claims + cel
 ## Log
 - 2026-12-02 · Thoth: board created.
 - 2026-12-03 · Thoth: the Perps skipped; the Long Tail first.
+- 2026-12-04 · Thoth: **St1 ✅** (Stilgariel); F1 + F2 decided (self-loop now −$108.55 per $1,000).
 - 2026-12-04 · Thoth: **S0 ✅** the direct mpl-core CPI is proven; P1 mints offerings and relics itself (`9995ffc`).
 - 2026-12-04 · Thoth: **re-baselined to Freeze v1.9** after the Gemini cross-verification (19 findings): all MUST tasks before G1; obsolete and Phase-C tasks parked.
