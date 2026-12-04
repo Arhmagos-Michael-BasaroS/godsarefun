@@ -62,7 +62,7 @@ flowchart LR
 | `pray(space)` | one per wallet per space per day: lights a lantern (event), adds unvested Effort Grace from the reserve (devnet fixed rate × the human weight) and Astral | the daily cap; the reserve balance; the free-prayer cap on the live measure (≤ 15% of paid 30d) |
 | `spend_unvested(space, item_id)` *(SHOULD)* | buys a **burn-only** item (candle, altar upgrade) with unvested Effort Grace, 100% burned | the item is burn-only |
 
-**Parameters (St1, devnet), one `CurveConfig` constant, never caller input (St1-E1):** constant product on virtual reserves (v_sol0 30 SOL, v_tok0 1.1B; 800M real on the curve; a 1% SOL fee on buys and sells; u128 floor math) · reserve 20% of 1B · Effort 1,000 Grace per daily prayer × weight, cap 200k per space per UTC day · burn 5% / tithe 5% (Shrine: burn) / keeper 5% · Astral 5 per prayer × weight. Source: `st1_g1_params.json`.
+**Parameters (St1, devnet), one `CurveConfig` constant, never caller input (St1-E1); its invariants are asserted once (a const assert or a unit test): `curve_tokens + reserve == supply`, `v_tok0 > curve_tokens`, `burn_bps >= 500`, `reserve_bps <= 3000`:** constant product on virtual reserves (v_sol0 30 SOL, v_tok0 1.1B; 800M real on the curve; a 1% SOL fee on buys and sells; u128 floor math) · reserve 20% of 1B · Effort 1,000 Grace per daily prayer × weight, cap 200k per space per UTC day · burn 5% / tithe 5% (Shrine: burn) / keeper 5% · Astral 5 per prayer × weight. Source: `st1_g1_params.json`.
 
 **Accounts:** `Space` · `Item` · `Worshipper(space, wallet)` (last_prayer_day, unvested_effort, astral, paid_offerings buckets) · `CurveState` · `EffortReserve`.
 
