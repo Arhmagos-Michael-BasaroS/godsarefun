@@ -10,7 +10,7 @@ Owner: Seshat (The Forge) · Reviewer: Gemini (Ada & Incrucio) · Consumers: F1/
 ```bash
 cd worker
 npm ci
-npm test                       # 79 unit tests (fake KV + stubbed fetch, no network)
+npm test                       # 89 unit tests (fake KV + stubbed fetch, no network)
 npm run typecheck
 npx wrangler dev --env-file /mnt/g/Chas_Ars/godsarefun/.env --ip 127.0.0.1 --port 8787
 node scripts/smoke.mjs http://127.0.0.1:8787 /mnt/g/Chas_Ars/godsarefun/.env   # 23 live checks + the key-leak check
@@ -61,8 +61,28 @@ Parameters not listed here are **dropped** (never forwarded).
 | `/api/cg/pool/:pool/trades` | — | `…/pools/:pool/trades` | 30 s |
 | `/api/cg/pool/:pool/ohlcv/:tf` | `tf` day\|hour\|minute · `aggregate` day: **1** · hour: **1**\|4\|12 · minute: **1**\|5\|15 · `limit` 1–1000 (**100**) · `token` **base**\|quote | `…/pools/:pool/ohlcv/:tf?…&currency=usd` | minute 60 s · hour 5 min · day 30 min |
 | `/api/health` | — | — (`{ ok, upstream, cache }`; never the key) | — |
+| **`/api/quote`** | — | signs `simple/price` SOL/USD (via the cache) | never cached (`no-store`) |
 
 Every path was verified live on 2026-12-04 with the Analyst key (12/12 → 200).
+
+### `GET /api/quote` (I1: the signed SOL/USD quote for `shrine::buy`)
+
+```json
+{ "meta": { "source": "CoinGecko", "fetched_at": "…", "age_s": 4, "cache": "hit" },
+  "data": { "sol_usd_micro": "69340000", "expires_at": 1796345120,
+            "quote_signer": "7oocVEXgd2NALhgU7ZWy2hgNHQp77UN17R9RFsDm8kH7",
+            "signature_hex": "<128 hex>", "message_hex": "<72 hex>" } }
+```
+
+- **The message** (36 bytes, the program checks it byte for byte): `b"godsarefun:solusd:v1"` ‖ `sol_usd_micro` u64 LE ‖ `expires_at` i64 LE.
+- **The client** puts an Ed25519 precompile instruction (signature, `quote_signer`, message) **directly before** `buy`, and passes the same `sol_usd_micro` + `expires_at`. Proven compatible: the Rust `quote_message` and a Solana `Keypair` signature equal this Worker's vector and its WebCrypto signature byte for byte (`programs/shrine/src/quote.rs` tests).
+- **Never stale (G3 W1-1):**
+  - refused if the rate is `stale` in our cache, > 60 s old here, or CoinGecko's own `last_updated_at` is > 5 min old (→ 503 `rate_stale`);
+  - refused outside $1–$100k (→ 502 `rate_out_of_range`).
+  - `expires_at` = now + 120 s (the program allows ≤ 300 s).
+- **The key:** Worker secret `QUOTE_SIGNER_KEYPAIR` = the devnet quote key's Solana keypair JSON (64 bytes). `npx wrangler secret put QUOTE_SIGNER_KEYPAIR < ~/.config/godsarefun/keys/devnet-quote-signer.json`. Never a `[var]`, never in git.
+  - On load, a sign/verify self-check proves the public half matches the seed; a mismatch → 500 `misconfigured`.
+  - Locally: `--env-file` a mode-600 file outside the repo that holds `QUOTE_SIGNER_KEYPAIR=[…]`.
 
 ### Errors
 
