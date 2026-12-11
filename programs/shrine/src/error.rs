@@ -1,0 +1,72 @@
+use anchor_lang::prelude::*;
+
+use crate::math::MathError;
+
+#[error_code]
+pub enum ShrineError {
+    #[msg("Only the one whitelisted curve config is allowed in G1")]
+    NonDefaultCurve,
+    #[msg("Invalid parameters")]
+    InvalidParams,
+    #[msg("Not authorized")]
+    Unauthorized,
+    #[msg("The symbol must be 1-10 characters")]
+    InvalidSymbol,
+    #[msg("The name must be 1-32 characters and not only whitespace")]
+    InvalidName,
+    #[msg("The URI must be 1-200 characters with an https://, ar:// or ipfs:// scheme")]
+    InvalidUri,
+    #[msg("The USD price must be between 1 cent and $1,000,000")]
+    InvalidPrice,
+    #[msg("Not a token mint owned by SPL Token or Token-2022")]
+    NotATokenMint,
+    #[msg("The space is not open")]
+    SpaceNotOpen,
+    #[msg("The item is not for sale")]
+    ItemInactive,
+    #[msg("Offerings can be kept or offered; relics can be kept or gifted")]
+    InvalidDestination,
+    #[msg("A signed SOL/USD quote must directly precede this instruction")]
+    QuoteMissing,
+    #[msg("The SOL/USD quote is malformed or signed by the wrong key")]
+    QuoteInvalid,
+    #[msg("The SOL/USD quote has expired or is valid for too long")]
+    QuoteExpired,
+    #[msg("The SOL/USD rate is out of range")]
+    QuoteRateOutOfRange,
+    #[msg("Slippage limit exceeded")]
+    SlippageExceeded,
+    #[msg("The curve is complete")]
+    CurveComplete,
+    #[msg("The curve only buys back what it sold")]
+    SellExceedsSold,
+    #[msg("The amount is too small")]
+    ZeroOutput,
+    #[msg("Math overflow")]
+    MathOverflow,
+    #[msg("Already prayed here today")]
+    AlreadyPrayedToday,
+    #[msg("A recipient token account doesn't match the expected owner and mint")]
+    WrongRecipient,
+    #[msg("The curve doesn't hold enough SOL")]
+    InsufficientCurveSol,
+    #[msg("The relics collection is not set")]
+    CollectionNotSet,
+    #[msg("The relics collection is already set")]
+    CollectionAlreadySet,
+}
+
+impl From<MathError> for ShrineError {
+    fn from(e: MathError) -> Self {
+        match e {
+            MathError::Overflow => ShrineError::MathOverflow,
+            MathError::ZeroOutput => ShrineError::ZeroOutput,
+            MathError::SellExceedsSold => ShrineError::SellExceedsSold,
+        }
+    }
+}
+
+/// `math_result.map_err(math_err)?` in handlers.
+pub fn math_err(e: MathError) -> anchor_lang::error::Error {
+    ShrineError::from(e).into()
+}
