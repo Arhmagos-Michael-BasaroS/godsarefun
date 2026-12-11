@@ -1,13 +1,14 @@
-// godsare.fun Worker: GET /api/cg/* (the Coingecko proxy with a KV cache) + GET /api/health.
-// The contract for the app and for /api/omens is in ../README.md.
+// godsare.fun Worker: GET /api/cg/* (the Coingecko proxy with a KV cache), /api/omens (the three
+// Omen cards), /api/quote (the signed SOL/USD rate) and /api/health. The contract is in ../README.md.
 // This entry module exports ONLY the handler (and types): workerd treats any other named export
 // as an entrypoint and refuses to start. Helpers live in ./http.ts.
 
 import { cachedFetch } from './cache';
 import { ConfigError, upstreamConfig } from './coingecko';
 import { corsHeaders, json, respond } from './http';
-import { BadRequest, resolveRoute } from './routes';
+import { createW1OutcomeFetcher, handleOmensRequest, type CoingeckoJsonFetcher } from './omens';
 import { buildQuote } from './quote';
+import { BadRequest, resolveRoute } from './routes';
 
 export interface Env {
   CG_CACHE: KVNamespace;
@@ -16,14 +17,37 @@ export interface Env {
   ALLOWED_ORIGINS?: string; // comma-separated exact origins
   RATE_LIMITER?: RateLimit; // optional [[ratelimits]] binding
   QUOTE_SIGNER_KEYPAIR?: string; // Worker secret: the devnet quote key (Solana keypair JSON); never a [var]
+  HELIUS_API_KEY?: string; // Worker secret: the keyed Solana RPC for /api/omens (public RPCs refuse Workers)
+  SOLANA_RPC_URL?: string; // optional overrides of the two RPC endpoints
+  SOLANA_DEVNET_RPC_URL?: string;
+  SOLANA_CLUSTER?: string; // "devnet": a mint unknown on mainnet is looked up on devnet too
 }
 
 const CG_PREFIX = '/api/cg/';
+const OMENS_PATH = '/api/omens';
+
+/** /api/omens reads Coingecko through the /api/cg/* cache: one key path, shared entries, real ages. */
+function omensCoingecko(env: Env, ctx: ExecutionContext): CoingeckoJsonFetcher | undefined {
+  let cfg;
+  try {
+    cfg = upstreamConfig(env);
+  } catch (e) {
+    // No key: the handler answers from the RPC alone. An untrusted base: the handler fails closed (500).
+    if (e instanceof ConfigError) return undefined;
+    throw e;
+  }
+  return createW1OutcomeFetcher((path, ttl) => cachedFetch(env.CG_CACHE, ctx, cfg, { path, ttl }, Date.now()));
+}
 
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
     const cors = corsHeaders(req.headers.get('Origin'), env.ALLOWED_ORIGINS);
+
+    // Before the shared checks below: the Omens handler has its own preflight, method and rate-limit checks.
+    if (url.pathname === OMENS_PATH || url.pathname.startsWith(`${OMENS_PATH}/`)) {
+      return handleOmensRequest(req, env, ctx, { cgFetcher: omensCoingecko(env, ctx) });
+    }
 
     if (req.method === 'OPTIONS') {
       return new Response(null, {
