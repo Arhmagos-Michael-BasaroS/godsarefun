@@ -1,0 +1,47 @@
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
+import { Layout } from './components/Layout';
+import { AltarPage } from './pages/AltarPage';
+import { HeroPage } from './pages/HeroPage';
+import { ShrinePage } from './pages/ShrinePage';
+import { WalletContextProvider } from './providers/WalletContextProvider';
+
+function NotFoundPage() {
+  return (
+    <div className="page-container">
+      <section className="hero-panel">
+        <h1>Shrine Not Found</h1>
+        <p className="hero-panel__subtitle">
+          This path is unlit. Return to the Token Shrines directory or open the Demo Altar.
+        </p>
+        <div className="shrine-card__actions">
+          <Link to="/" className="btn btn--primary">
+            Token Shrines
+          </Link>
+          <Link to="/a/demo" className="btn btn--secondary">
+            Demo Altar
+          </Link>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export function App() {
+  return (
+    <WalletContextProvider>
+      <BrowserRouter>
+        <Layout>
+          <Routes>
+            <Route path="/" element={<HeroPage />} />
+            <Route path="/s/:mint" element={<ShrinePage />} />
+            <Route path="/a" element={<Navigate to="/a/demo" replace />} />
+            <Route path="/a/:wallet" element={<AltarPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Layout>
+      </BrowserRouter>
+    </WalletContextProvider>
+  );
+}
+
+export default App;
