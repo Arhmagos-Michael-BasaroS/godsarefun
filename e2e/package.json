@@ -1,0 +1,20 @@
+{
+  "name": "godsarefun-e2e",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Q1 Playwright E2E and Freeze v1.10 compliance suite for godsare.fun (devnet only).",
+  "license": "SEE LICENSE IN ../LICENSE",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test:list": "playwright test --list",
+    "test:mock": "E2E_MODE=mock playwright test --project=g1-mock",
+    "test:devnet": "E2E_MODE=devnet playwright test --project=g1-devnet",
+    "copy-lint": "node ../scripts/copy-lint.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^24.0.0",
+    "typescript": "7.0.2"
+  }
+}
