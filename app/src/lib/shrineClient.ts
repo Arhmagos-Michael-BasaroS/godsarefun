@@ -11,6 +11,7 @@ import {
 import {
   ASSOCIATED_TOKEN_PROGRAM_ID,
   DEVNET_RELICS_COLLECTION,
+  HIDDEN_LISTINGS,
   INSTRUCTIONS_SYSVAR_ID,
   MPL_CORE_PROGRAM_ID,
   SHRINE_PROGRAM_ID,
@@ -1030,6 +1031,16 @@ export async function fetchCoreAssetsByOwner(
   });
 }
 
+/** The shop's items minus HIDDEN_LISTINGS ("no brand before claim"). */
+export function visibleShopItems<T extends Pick<DecodedItem, 'space' | 'itemId'>>(items: readonly T[]): T[] {
+  return items.filter(
+    (it) =>
+      !HIDDEN_LISTINGS.some(
+        (h) => it.itemId === h.itemId && it.space.equals(deriveSpacePda(new PublicKey(h.spaceId)))
+      )
+  );
+}
+
 /** The item ids to read: all of them up to 100, else the newest 100 (listing never hides a new item). */
 export function itemIdsToScan(nextItemId: bigint): bigint[] {
   const first = nextItemId > BigInt(MAX_ITEMS_SCAN) ? nextItemId - BigInt(MAX_ITEMS_SCAN) : 0n;
@@ -1092,7 +1103,7 @@ export async function fetchOnChainSpaceBundle(
       const info = itemInfos[i];
       if (!info || !info.owner.equals(programId)) continue;
       const decoded = decodeItemAccount(itemKeys[i], info.data);
-      if (decoded.active) {
+      if (decoded.active && visibleShopItems([decoded]).length === 1) {
         items.push(decoded);
       }
     }

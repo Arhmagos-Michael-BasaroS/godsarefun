@@ -111,3 +111,21 @@ describe('the recipients of a buy', () => {
     expect(recipientAtaKeys(config, { keeper, graceMint: mint } as never, item)).toHaveLength(3);
   });
 });
+
+// ---- "no brand before claim" (Arhmagos, 12-12): a company-named paid relic is hidden from the shop ----
+import { visibleShopItems } from './shrineClient';
+import { HIDDEN_LISTINGS } from '../config/shrine';
+
+describe('hidden listings', () => {
+  const item = (spaceId: string, itemId: bigint) =>
+    ({ space: deriveSpacePda(new PublicKey(spaceId)), itemId, name: `item ${itemId}` }) as never;
+  const JUP = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN';
+  const BONK = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263';
+
+  it('hides the JUP Fan Talisman (JUP item 1) and nothing else', () => {
+    expect(HIDDEN_LISTINGS).toEqual([expect.objectContaining({ spaceId: JUP, itemId: 1n })]);
+    const shown = visibleShopItems([item(JUP, 0n), item(JUP, 1n), item(BONK, 1n)]) as unknown as { itemId: bigint }[];
+    expect(shown.map((i) => i.itemId)).toEqual([0n, 1n]);
+    expect(visibleShopItems([item(JUP, 1n)])).toEqual([]);
+  });
+});

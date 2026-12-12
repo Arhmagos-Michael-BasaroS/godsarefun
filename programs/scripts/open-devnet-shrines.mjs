@@ -19,9 +19,12 @@ const PROGRAM = new PublicKey('BdEJT5Mpzuohn79vMoivnUQGDhPAP9nf1GbkC69Fgjur');
 const TOKEN = new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA');
 const URI = 'https://gods.michaelism.org/relics/';
 const OFFERING = 0, RELIC = 1, SHRINE = 1;
+// "No brand before claim" (Arhmagos, 12-12): no paid relic named after a COMPANY (JUP = Jupiter) until it claims.
+// JUP's talisman was listed on 11 Dec before this rule; the app hides it (app/src/config/shrine.ts HIDDEN_LISTINGS).
+const COMPANY_BRANDS = new Set(['JUP']);
 const items = (sym) => [
   { kind: OFFERING, cents: 100n, name: 'Vigil Wax Candle', uri: `${URI}vigil-candle.json` },
-  { kind: RELIC, cents: 300n, name: `${sym} Fan Talisman`, uri: `${URI}${sym.toLowerCase()}-talisman.json` },
+  ...(COMPANY_BRANDS.has(sym) ? [] : [{ kind: RELIC, cents: 300n, name: `${sym} Fan Talisman`, uri: `${URI}${sym.toLowerCase()}-talisman.json` }]),
 ];
 const SHRINES = [
   ['DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263', 'BONK'],

@@ -61,6 +61,18 @@ export const DEVNET_LIVE_SPACES: readonly DevnetLiveSpace[] = [
 ];
 
 /**
+ * Listings the shop never shows. "No brand before claim" (Arhmagos, 12-12): no paid item under a company's name until
+ * that company claims its Shrine. The item stays on-chain (the program has no remove), only the shop hides it.
+ */
+export const HIDDEN_LISTINGS: readonly { spaceId: string; itemId: bigint; reason: string }[] = [
+  {
+    spaceId: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN',
+    itemId: 1n,
+    reason: 'JUP Fan Talisman: a company brand (Jupiter) before it claims its Shrine',
+  },
+];
+
+/**
  * Formats a Solana Devnet Explorer URL for a transaction or account address.
  */
 export function devnetExplorerUrl(kind: 'tx' | 'address', value: string): string {
