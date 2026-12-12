@@ -37,7 +37,7 @@ import type { ShrineMarketSky, SolUsdQuote } from '../types/api';
 import { resolveAuthorityState, type OmensResponse } from '../types/omens';
 
 const LazyShrineScene = lazy(() =>
-  import('../scene/ShrineScene').then((mod) => ({ default: mod.ShrineScene }))
+  import('../scene/ShrineWebGPUScene').then((mod) => ({ default: mod.ShrineScene }))
 );
 
 type ShrineTab = 'omens' | 'pray' | 'offer';

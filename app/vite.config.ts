@@ -13,6 +13,17 @@ export default defineConfig({
       },
     }),
   ],
+  // C2 (WebGPU + TSL): every `three` import resolves to the WebGPU build. This is why the old react-three-fiber
+  // scenes had to go: the two can't share one bundle. Without WebGPU, three's WebGPURenderer falls back to WebGL2.
+  resolve: {
+    alias: [
+      { find: /^three$/, replacement: 'three/webgpu' },
+      { find: 'three/addons', replacement: 'three/examples/jsm' },
+    ],
+  },
+  build: {
+    target: 'esnext',
+  },
   server: {
     port: 5173,
     proxy: {

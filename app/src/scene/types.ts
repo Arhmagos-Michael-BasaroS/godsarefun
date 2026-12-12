@@ -1,8 +1,13 @@
 /**
- * C1 Drop-In Contract shared with Cuserob (Visual Design Team).
- * F2 and I1 drive both scenes solely through these props so C1 3D upgrades
- * drop cleanly into `ShrineScene.tsx` and `AltarScene.tsx`.
+ * C2 Drop-In Contract: extends C1's ShrineScene & AltarScene contracts strictly additively
+ * so existing F2 / I1 callers compile unchanged while unlocking WebGPU spaces, 5 styles,
+ * 6 Render Appearances, compatibility rules, and Phase 3 Blender .glb shells.
  */
+
+import type { CosmeticLoadout } from './cosmetics';
+import type { VerificationTier } from './divinePower';
+import type { LightingGroupsConfig } from './lightingGroups';
+import type { TierDisplayConfig } from './ringBuffer';
 
 export interface SkyWeather {
   /** Normalized 24h momentum in [-1, 1] derived from Coingecko OHLCV. */
@@ -11,21 +16,55 @@ export interface SkyWeather {
   liquidityDepth: number;
   /** High-level sky mood palette selector. */
   mood: 'calm' | 'aurora' | 'ember' | 'storm';
-  /** C1: normalized restlessness in [0, 1] (stdev of candle log-changes): cloud speed, wind, lightning. */
+  /** C1: normalized restlessness in [0, 1] (stdev of candle-to-candle changes): cloud speed, wind, lightning. */
   turbulence?: number;
-  /** C1: far ridge silhouette from recent closes, normalized to [0, 1], oldest to newest. */
+  /** C1: the far ridge = the shape of the recent closes, normalized to [0, 1], oldest -> newest. */
   ridge?: number[];
 }
 
-/**
- * C1: engine effect preset id, e.g. 'flame.gold', 'smoke.sandalwood', 'sparkle.gold+halo'.
- */
 export type EffectSpec = string;
 
-/** C1: offering design (candle / incense art). */
+export type SpaceKind = 'temple' | 'shrine' | 'altar';
+export type StyleId =
+  | 's1_forest'
+  | 's2_ivory'
+  | 's3_obsidian'
+  | 's4_crimson'
+  | 's5_lagoon'
+  | 's6_cyber_violet'
+  | 's7_cyber_blue'
+  | 's8_cogforge'
+  | 's9_circuiticus'
+  | 's10_voxel'
+  | 's11_liberty';
+export type RenderAppearance =
+  | 'photoreal'
+  | 'anime'
+  | 'pixel_hd2d'
+  | 'illustrated_25d'
+  | 'universal_arcane'
+  | 'universal_museum';
+export type NftArtStyle = 'photoreal' | 'anime' | 'pixel' | 'illustrated_25d';
+export type CompatibilityMode = 'strict' | 'frame_fallback' | 'universal';
+export type QualityTier = 'ultra' | 'balanced' | 'lite';
+export type BackdropPlateId = 'auto' | 'bg1' | 'bg2' | 'bg3' | 'bg4' | 'bg5' | 'bg6' | 'bg7' | 'bg8' | 'bg9' | 'bg10' | 'bg11' | 'sky_only';
+export type ShellMode = 'blender' | 'procedural' | 'custom';
+export type CameraPresetId = 'hero' | 'vista' | 'offerings' | 'gallery';
+
 export interface OfferingDesign {
   id: string;
-  kind: 'candle' | 'incense';
+  kind: 'candle' | 'incense' | 'food' | 'relic';
+  /** C2 Step 14: the sculpted model in OFFERING_CATALOG (offerings.ts). */
+  catalogId?: string;
+  displayName?: string;
+  thumbUri?: string;
+  powerWeight?: number;
+  /** C2: who gave it, when it was lit and how long it burns (real offerings only). */
+  giver?: string;
+  litAtMs?: number;
+  lifetimeSec?: number;
+  /** C2: a filler, not something anyone gave or owns. */
+  showcase?: boolean;
   imageUri?: string;
   depthUri?: string;
   glbUri?: string;
@@ -33,9 +72,10 @@ export interface OfferingDesign {
   effect?: EffectSpec;
   heightM?: number;
   tint?: string;
+  /** C2: art medium of the offering asset for style-compatibility filtering/framing. */
+  artStyle?: NftArtStyle;
 }
 
-/** C1: offering Offered at a Shrine (burns for its lifetime, then stays as an ember). */
 export interface ShrineOffering {
   id: string;
   design: OfferingDesign;
@@ -44,34 +84,6 @@ export interface ShrineOffering {
   lifetimeSec: number;
 }
 
-export interface ShrineSceneProps {
-  /** Token mint address (or space id). */
-  mint: string;
-  /** Display symbol / title shown in overlay or canvas signage. */
-  symbol: string;
-  /** Market-driven sky and aura parameters from Coingecko OHLCV + pools. */
-  weather: SkyWeather;
-  /** Number of vigil lanterns lit by daily prayers (0..30 visual cap). */
-  lanternCount: number;
-  /** Optional interactive slot highlighting or pulse when an offering is active. */
-  activeEmbers?: number;
-  /** C1: token logo image URL. */
-  emblemUri?: string;
-  /** C1: offerings Offered at this Shrine (newest last). */
-  offerings?: ShrineOffering[];
-  /** C1: relics gifted to this Shrine. */
-  giftedRelics?: AltarRelicItem[];
-  /** C1: "now" override in ms for deterministic screenshots / tests. */
-  nowMs?: number;
-  /** C1 (dev only): show fps / draw calls / triangles HUD. */
-  debugPerf?: boolean;
-  /** C1 (dev only): start with this card focused up close. */
-  debugFocus?: string;
-  /** C1 (dev only): show the back side of the focused card. */
-  debugFlip?: boolean;
-}
-
-/** C1: the aTalisman-M tier ladder. */
 export type CardTier =
   | 'common'
   | 'uncommon'
@@ -82,12 +94,8 @@ export type CardTier =
   | 'cosmic'
   | 'mythic';
 
-/** C1: holofoil shader preset family. */
 export type FoilPreset = 'none' | 'spectrum' | 'stellar' | 'aureum' | 'radiant' | 'crosshatch';
 
-/**
- * C1: an NFT rendered as an aTalisman-M style card in Shrine wall ledges or on My Altar easels.
- */
 export interface NftCardData {
   id: string;
   name: string;
@@ -98,34 +106,82 @@ export interface NftCardData {
   tier: CardTier;
   foil: FoilPreset;
   lore?: string;
+  /** C2: native rendering medium of this NFT artwork. */
+  artStyle?: NftArtStyle;
+  /** C2: keeper / collector handle (privacy-filtered upstream). */
+  ownerHandle?: string;
+  /** C2: optional collection batch label for tooltip. */
+  collection?: string;
+  /** C2: a filler, not something anyone gave or owns. */
+  showcase?: boolean;
 }
 
 export interface AltarRelicItem {
   id: string;
   name: string;
   slot: 'candle' | 'talisman' | 'incense' | 'statue' | 'furniture' | 'cloth' | 'relic';
-  /** GGF tier value captured at mint. */
   tierValue: number;
   imageUri?: string;
-  /** C1: kept offerings carry their design and stand unlit on My Altar. */
   design?: OfferingDesign;
-  /** C1: relic sub-type for placeholder styling when no image is present. */
   relicType?: 'talisman' | 'artifact' | 'blessing_scroll';
-  /** C1: display this NFT as an interactive aTalisman-M style card (takes precedence over placeholders). */
   card?: NftCardData;
 }
 
-export interface AltarSceneProps {
-  /** Worshipper wallet address (or 'demo'). */
-  wallet: string;
-  /** Relics currently held on My Altar (rendered from wallet Core NFTs). */
-  relics: AltarRelicItem[];
-  /** Optional ambient mood accent. */
-  accentMood?: SkyWeather['mood'];
-  /** C1 (dev only): show fps / draw calls / triangles HUD. */
+export interface ShrineSceneProps {
+  mint: string;
+  symbol: string;
+  weather: SkyWeather;
+  lanternCount: number;
+  activeEmbers?: number;
+  emblemUri?: string;
+  offerings?: ShrineOffering[];
+  giftedRelics?: AltarRelicItem[];
+  /** C2: fill empty places with showcase items, marked as such (default true). Only used with real data. */
+  showcaseFill?: boolean;
+  nowMs?: number;
   debugPerf?: boolean;
-  /** C1 (dev only): start with this card focused up close. */
   debugFocus?: string;
-  /** C1 (dev only): show the back side of the focused card. */
   debugFlip?: boolean;
+  /** C2 additions (all optional) */
+  spaceKind?: SpaceKind;
+  styleId?: StyleId;
+  renderAppearance?: RenderAppearance;
+  compatibilityMode?: CompatibilityMode;
+  /** 'auto' (the default) starts at Medium and follows the machine's real speed. */
+  quality?: QualityTier | 'auto';
+  glbShellUri?: string;
+  shellMode?: ShellMode;
+  backdropPlate?: BackdropPlateId;
+  cosmeticLoadout?: Partial<CosmeticLoadout>;
+  cameraPreset?: CameraPresetId;
+  showcaseDof?: boolean;
+  turntable?: boolean;
+  lightingGroups?: LightingGroupsConfig;
+  tierDisplay?: TierDisplayConfig;
+  verificationTier?: VerificationTier;
+}
+
+export interface AltarSceneProps {
+  wallet: string;
+  relics: AltarRelicItem[];
+  accentMood?: SkyWeather['mood'];
+  debugPerf?: boolean;
+  debugFocus?: string;
+  debugFlip?: boolean;
+  /** C2 additions (all optional) */
+  styleId?: StyleId;
+  renderAppearance?: RenderAppearance;
+  compatibilityMode?: CompatibilityMode;
+  /** 'auto' (the default) starts at Medium and follows the machine's real speed. */
+  quality?: QualityTier | 'auto';
+  glbShellUri?: string;
+  shellMode?: ShellMode;
+  backdropPlate?: BackdropPlateId;
+  cosmeticLoadout?: Partial<CosmeticLoadout>;
+  cameraPreset?: CameraPresetId;
+  showcaseDof?: boolean;
+  turntable?: boolean;
+  lightingGroups?: LightingGroupsConfig;
+  tierDisplay?: TierDisplayConfig;
+  verificationTier?: VerificationTier;
 }

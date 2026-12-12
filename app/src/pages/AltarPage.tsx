@@ -10,7 +10,7 @@ import { fetchCoreAssetsByOwner, type AltarHoldingEntry } from '../lib/shrineCli
 import type { AltarRelicItem } from '../scene/types';
 
 const LazyAltarScene = lazy(() =>
-  import('../scene/AltarScene').then((mod) => ({ default: mod.AltarScene }))
+  import('../scene/ShrineWebGPUScene').then((mod) => ({ default: mod.AltarScene }))
 );
 
 const DEMO_RELICS: AltarRelicItem[] = [
