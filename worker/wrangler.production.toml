@@ -1,0 +1,33 @@
+# PRODUCTION: one Worker serves the app (static assets from ../app/dist) and the API (/api/*), on godsare.fun.
+# Deploy ONLY with scripts/deploy-production.sh (it builds the app, checks everything, deploys, then smokes).
+# Local dev keeps using wrangler.toml. Secrets are never in this file: the script puts them with `wrangler secret bulk`.
+name = "godsarefun"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true # the *.workers.dev URL stays on, for a first deploy before the domain is active
+
+# BEGIN custom-domain (the script drops this block with --no-domain)
+routes = [
+  { pattern = "godsare.fun", custom_domain = true },
+  { pattern = "www.godsare.fun", custom_domain = true },
+]
+# END custom-domain
+
+[assets]
+directory = "../app/dist"
+not_found_handling = "single-page-application" # /s/<mint>, /a/<wallet> → index.html
+run_worker_first = ["/api/*"]                   # only the API runs the Worker; pages are static
+
+[vars]
+COINGECKO_API_BASE = "https://pro-api.coingecko.com/api/v3"
+ALLOWED_ORIGINS = "https://godsare.fun,https://www.godsare.fun"
+SOLANA_CLUSTER = "devnet"
+
+[[kv_namespaces]]
+binding = "CG_CACHE"
+id = "REPLACE_WITH_KV_ID" # the script creates "godsarefun-cg-cache" and writes its id here
+
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 120, period = 60 }
