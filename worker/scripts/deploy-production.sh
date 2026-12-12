@@ -10,6 +10,9 @@
 #             ENV_FILE=...     where COINGECKO_API_KEY + HELIUS_API_KEY live (default: the repo's git-ignored .env)
 #             QUOTE_KP=...     the devnet quote key (default: ~/.config/godsarefun/keys/devnet-quote-signer.json)
 set -euo pipefail
+# This machine exports a shell FUNCTION `rm` that moves files to a trash folder on disk. Secrets must really go:
+# always call the binary.
+unset -f rm 2>/dev/null || true; RM=/bin/rm
 
 MODE=""; GO=0; DOMAIN=1
 for a in "$@"; do
@@ -27,7 +30,7 @@ QUOTE_KP=${QUOTE_KP:-$HOME/.config/godsarefun/keys/devnet-quote-signer.json}
 CONF=wrangler.production.toml; GEN=wrangler.production.generated.toml
 RUN=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/godsarefun-deploy; mkdir -p -m 700 "$RUN"; umask 077
 SECRETS_JSON=$RUN/secrets.json; SMOKE_ENV=$RUN/smoke.env; DEV_PID=""
-cleanup() { [ -n "$DEV_PID" ] && kill -TERM -- -"$DEV_PID" 2>/dev/null || true; rm -f "$SECRETS_JSON" "$SMOKE_ENV" "$RUN/dev.env"; }
+cleanup() { [ -n "$DEV_PID" ] && kill -TERM -- -"$DEV_PID" 2>/dev/null || true; $RM -f "$SECRETS_JSON" "$SMOKE_ENV" "$RUN/dev.env"; }
 trap cleanup EXIT
 step() { echo; echo "[STEP $1] $2"; }
 pass() { echo "  PASS  $*"; }
@@ -36,7 +39,8 @@ WR() { npx --no-install wrangler "$@"; }
 
 step 1 "the source"
 COMMIT=$(git -C "$R" rev-parse --short HEAD)
-DIRTY=$(git -C "$R" status --porcelain -- . ../app ../.gitignore | grep -v "worker/$CONF\$" || true)
+DIRTY=$(git -C "$R" status --porcelain -- worker app .gitignore) || fail "git status"
+DIRTY=$(printf "%s" "$DIRTY" | grep -v "worker/$CONF\$" || true)
 [ -z "$DIRTY" ] && pass "clean tree at $COMMIT" || { [ "$MODE" = deploy ] && fail "uncommitted changes:"$'\n'"$DIRTY"; echo "  WARN  uncommitted changes (allowed in --check)"; }
 node -e 'process.exit(+process.versions.node.split(".")[0] >= 22 ? 0 : 1)' && pass "node $(node -v), wrangler $(WR --version 2>/dev/null | tail -1)" || fail "node ≥ 22 needed"
 
@@ -63,7 +67,7 @@ npm test --silent >"$RUN/worker-test.log" 2>&1 && pass "worker tests: $(grep -Eo
 npx --no-install tsc --noEmit -p . && pass "worker types" || fail "worker types"
 (cd ../app && npm test --silent >"$RUN/app-test.log" 2>&1) && pass "app tests: $(grep -Eo 'Tests +[0-9]+ passed' "$RUN/app-test.log" | tail -1)" || { tail -20 "$RUN/app-test.log"; fail "app tests"; }
 # Same origin in production: the API base stays empty and the browser uses the public devnet RPC.
-(cd ../app && rm -rf dist && env -u VITE_API_BASE_URL -u VITE_SOLANA_RPC_URL npm run build >"$RUN/app-build.log" 2>&1) && pass "app build: $(du -sh ../app/dist | cut -f1) in app/dist" || { tail -20 "$RUN/app-build.log"; fail "app build"; }
+(cd ../app && env -u VITE_API_BASE_URL -u VITE_SOLANA_RPC_URL npm run build >"$RUN/app-build.log" 2>&1) && pass "app build: $(du -sh ../app/dist | cut -f1) in app/dist" || { tail -20 "$RUN/app-build.log"; fail "app build"; }
 python3 - "$SECRETS_JSON" ../app/dist <<'P' || exit 1
 import json,os,sys
 vals=json.load(open(sys.argv[1])); hits=[]
