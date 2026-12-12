@@ -113,13 +113,14 @@ cd programs && cargo test                    # the Anchor program (LiteSVM again
 ## Safety and respect
 
 - API keys live only in `.env` and Worker secrets; `scripts/secret-scan.sh` runs on every commit.
-- Fan spaces of public figures show a name and a symbol, never a likeness, and say plainly that no money reaches the person unless they claim the space. Private individuals are not allowed.
+- This build has Token Shrines only. Private individuals are never allowed.
 - The deities and prophets of the world's faiths are not available on this platform, out of respect.
-- Creators upload only their own original work.
 
 ## License
 
 [Business Source License 1.1](LICENSE): source-available for review, testing and judging; production use needs a commercial license. It converts to GPL-3.0-or-later on 2030-12-02.
+
+Third-party 3D assets keep their own licences: see [app/ATTRIBUTION.md](app/ATTRIBUTION.md).
 
 ## CHANGELOG
 
