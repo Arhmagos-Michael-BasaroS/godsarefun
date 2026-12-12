@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LivePoolShrine } from '../types/api';
-import { selectStormyShrines, STORMY_MAX, STORMY_MIN_CAP_USD, STORMY_MIN_LIQUIDITY_USD } from './stormy';
+import { mergeStormySources, selectStormyShrines, STORMY_MAX, STORMY_MIN_CAP_USD, STORMY_MIN_LIQUIDITY_USD } from './stormy';
 
 const shrine = (
   symbol: string,
@@ -56,5 +56,16 @@ describe('Stormy skies: which trending Shrines (Mnemosyne copy v1.0)', () => {
 
   it('an empty or quiet feed gives an empty row (the page then shows "Clear skies")', () => {
     expect(selectStormyShrines([])).toEqual([]);
+  });
+});
+
+describe('two sources: trending + the devnet Shrine tokens (Thoth, 12-12)', () => {
+  it('merges without duplicates (the trending entry wins), then the same rules pick the row', () => {
+    const trending = [shrine('AAA', -8, 'ember'), shrine('BONK', -6, 'ember', { liquidityUsd: 900_000 })];
+    const showcase = [shrine('BONK', -6, 'ember', { liquidityUsd: 111 }), shrine('WIF', -12, 'ember')];
+    const merged = mergeStormySources(trending, showcase);
+    expect(merged.map((s) => s.symbol)).toEqual(['AAA', 'BONK', 'WIF']);
+    expect(merged.find((s) => s.symbol === 'BONK')?.liquidityUsd).toBe(900_000);
+    expect(selectStormyShrines(merged).map((s) => s.symbol)).toEqual(['WIF', 'AAA', 'BONK']);
   });
 });

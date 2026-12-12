@@ -412,6 +412,15 @@ export async function fetchSignedSolUsdQuote(signal?: AbortSignal): Promise<Sign
   };
 }
 
+/** A token's deepest pool as a Shrine card (the same shape as the trending feed), from /api/cg/token/:mint/pools. */
+export async function fetchTokenPoolShrine(mint: string, signal?: AbortSignal): Promise<LivePoolShrine | null> {
+  const envelope = await fetchJson<WorkerEnvelope<CgPoolsBody>>(
+    `/api/cg/token/${encodeURIComponent(mint)}/pools?page=1`,
+    signal
+  );
+  return parsePoolsEnvelope(envelope).find((s) => s.mint === mint) ?? null;
+}
+
 export async function fetchShrineMarketSky(
   mint: string,
   signal?: AbortSignal
