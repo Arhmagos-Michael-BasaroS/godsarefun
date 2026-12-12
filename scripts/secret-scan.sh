@@ -30,7 +30,7 @@ PATTERNS=(
 FOUND=0
 for f in $FILES; do
   [ -f "$f" ] || continue
-  case "$f" in env.example|scripts/secret-scan.sh) continue;; esac
+  case "$f" in .env.example|scripts/secret-scan.sh) continue;; esac
   for p in "${PATTERNS[@]}"; do
     if grep -nEq -- "$p" "$f" 2>/dev/null; then
       grep -nE -- "$p" "$f" | cut -d: -f1 | while read -r ln; do echo "  FINDING: $f:$ln (pattern: ${p:0:24}...)"; done

@@ -28,7 +28,7 @@ em=$(git -C "$REPO" config user.email 2>/dev/null); case "$em" in *noreply.githu
 if [ -f "$REPO/.env" ]; then
   git -C "$REPO" check-ignore -q .env && pass ".env present and git-ignored" || fail ".env present but NOT ignored"
   grep -q '^COINGECKO_API_KEY=.\+' "$REPO/.env" && pass "COINGECKO_API_KEY set in .env (value not shown)" || warn "COINGECKO_API_KEY empty (form: https://tally.so/r/4arjxO by 12 Dec 23:59 UTC)"
-else warn ".env not created yet (cp env.example .env)"; fi
+else warn ".env not created yet (cp .env.example .env)"; fi
 if bash "$REPO/scripts/secret-scan.sh" >/tmp/gaf_scan.$$ 2>&1; then pass "secret scan: 0 findings"; else fail "secret scan found something:"; sed 's/^/        /' /tmp/gaf_scan.$$; fi; rm -f /tmp/gaf_scan.$$
 r=$(git -C "$REPO" remote get-url origin 2>/dev/null); [ -n "$r" ] && pass "remote origin = $r" || warn "no GitHub remote yet (Arborist pushes after Arhmagos's GO)"
 
