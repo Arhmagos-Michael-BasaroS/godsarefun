@@ -165,13 +165,15 @@ export function ShrinePage() {
     [mint]
   );
 
-  const loadMarketData = useCallback(async (targetMint: string, signal: AbortSignal) => {
-    setOmensLoading(true);
+  // withMarket = false for a known Temple: it has no token, so Coingecko has no Omens or pools for it (a 404 each);
+  // only the SOL/USD price is needed, for the shop.
+  const loadMarketData = useCallback(async (targetMint: string, signal: AbortSignal, withMarket: boolean) => {
+    setOmensLoading(withMarket);
     setOmensError(null);
 
     const [omensResult, skyResult, solResult] = await Promise.allSettled([
-      fetchShrineOmens(targetMint, signal),
-      fetchShrineMarketSky(targetMint, signal),
+      withMarket ? fetchShrineOmens(targetMint, signal) : Promise.resolve(null),
+      withMarket ? fetchShrineMarketSky(targetMint, signal) : Promise.resolve(null),
       fetchSolUsdQuote(signal),
     ]);
 
@@ -193,12 +195,13 @@ export function ShrinePage() {
     setOmensLoading(false);
   }, []);
 
+  const knownTemple = knownDevnetSpace?.kind === 'Temple';
   useEffect(() => {
     if (!mintValid) return undefined;
     const controller = new AbortController();
-    void loadMarketData(mint, controller.signal);
+    void loadMarketData(mint, controller.signal, !knownTemple);
     return () => controller.abort();
-  }, [mint, mintValid, reloadNonce, loadMarketData]);
+  }, [mint, mintValid, reloadNonce, loadMarketData, knownTemple]);
 
   // The chain read. A refresh (onChainNonce) must NOT cancel the read still running: reading the Shrine's relics takes
   // seconds on the public RPC, so a later refresh used to cancel every earlier one and the page kept stale numbers.
@@ -253,6 +256,8 @@ export function ShrinePage() {
 
   const isTempleSpace =
     onChain?.space?.kind === 'Temple' || knownDevnetSpace?.kind === 'Temple';
+  /** The page's own word: a Temple is never called a Shrine (S2, 12-12). */
+  const spaceWord = isTempleSpace ? 'Temple' : 'Shrine';
 
   const canTransactOnDevnet = Boolean(
     onChain && (onChain.space?.opened || onChain.isTokenMintOnDevnet)
@@ -461,10 +466,10 @@ export function ShrinePage() {
       entry.kind === 'offering'
         ? disposition === 'keep'
           ? 'Keep unlit on My Altar'
-          : 'Offer (burns on Shrine and leaves an ember)'
+          : `Offer (burns on this ${spaceWord} and leaves an ember)`
         : disposition === 'keep'
           ? 'Keep Relic on My Altar'
-          : 'Gift Relic to this Shrine';
+          : `Gift Relic to this ${spaceWord}`;
 
     if (disposition === 'gift') {
       if (entry.kind === 'offering') {
@@ -512,7 +517,7 @@ export function ShrinePage() {
                 <div className="scene-fallback__glyph" aria-hidden="true">
                   ⛩️
                 </div>
-                <p className="scene-fallback__title">Illuminating ${displaySymbol} Shrine...</p>
+                <p className="scene-fallback__title">Illuminating ${displaySymbol} {spaceWord}...</p>
                 <p className="scene-fallback__sub">Streaming 3D sanctuary scene</p>
               </div>
             }
@@ -593,12 +598,14 @@ export function ShrinePage() {
           </div>
         </div>
 
-        <aside className="shrine-hud" aria-label="Shrine interactions">
+        <aside className="shrine-hud" aria-label={`${spaceWord} interactions`}>
           <p className="notice-banner">
-            A Shrine&apos;s Grace is its own devnet coin, never the real token it honors.
+            {isTempleSpace
+              ? "A Temple's Grace is its own devnet coin."
+              : "A Shrine's Grace is its own devnet coin, never the real token it honors."}
           </p>
 
-          <div className="tab-strip" role="tablist" aria-label="Shrine sections">
+          <div className="tab-strip" role="tablist" aria-label={`${spaceWord} sections`}>
             <button
               type="button"
               role="tab"
@@ -631,11 +638,14 @@ export function ShrinePage() {
           {activeTab === 'omens' && (
             <div className="hud-section" role="tabpanel">
               <div className="hud-section__head">
-                <h2>{isTempleSpace ? 'Temple Status & Omens' : 'Three Plain-English Omens'}</h2>
-                <AttributionBadge
-                  meta={marketSky?.meta}
-                  updatedAtIso={omensData?.attribution.updatedAtIso}
-                />
+                <h2>{isTempleSpace ? 'Temple Status' : 'Three Plain-English Omens'}</h2>
+                {/* A Temple has no token, so no Coingecko data and no Coingecko badge (its numbers are on-chain). */}
+                {!isTempleSpace && (
+                  <AttributionBadge
+                    meta={marketSky?.meta}
+                    updatedAtIso={omensData?.attribution.updatedAtIso}
+                  />
+                )}
               </div>
 
               {onChain?.space?.opened && (
@@ -735,12 +745,14 @@ export function ShrinePage() {
             <div className="hud-section" role="tabpanel">
               <h2>Daily Prayer Lantern</h2>
               <p className="hud-copy">
-                Once per day per Shrine, light a lantern to receive devnet Effort Grace from the
+                Once per day per {spaceWord}, light a lantern to receive devnet Effort Grace from the
                 Effort Reserve and non-convertible Astral.
               </p>
-              <p className="quiet-hint">
-                First prayer or offering opens this Shrine on Solana devnet in the same transaction.
-              </p>
+              {!isTempleSpace && (
+                <p className="quiet-hint">
+                  First prayer or offering opens this Shrine on Solana devnet in the same transaction.
+                </p>
+              )}
 
               {onChain?.worshipper && (
                 <div className="onchain-stats-grid">
@@ -775,7 +787,7 @@ export function ShrinePage() {
                 className="text-input"
                 value={prayerText}
                 onChange={(e) => setPrayerText(e.target.value)}
-                placeholder="Write a short intention for this Shrine..."
+                placeholder={`Write a short intention for this ${spaceWord}...`}
               />
 
               {canTransactOnDevnet ? (
@@ -842,11 +854,13 @@ export function ShrinePage() {
               </div>
               <p className="hud-copy">
                 Costs are listed in USD and settled in devnet SOL. Choose whether to keep the Core
-                NFT on My Altar or offer/gift it to this Shrine.
+                NFT on My Altar or offer/gift it to this {spaceWord}.
               </p>
-              <p className="quiet-hint">
-                First prayer or offering opens this Shrine on Solana devnet in the same transaction.
-              </p>
+              {!isTempleSpace && (
+                <p className="quiet-hint">
+                  First prayer or offering opens this Shrine on Solana devnet in the same transaction.
+                </p>
+              )}
 
               <div className="disposition-toggle" role="group" aria-label="Core NFT disposition">
                 <button
@@ -861,7 +875,7 @@ export function ShrinePage() {
                   className={`tab-btn${disposition === 'gift' ? ' tab-btn--active' : ''}`}
                   onClick={() => setDisposition('gift')}
                 >
-                  Offer / Gift to Shrine
+                  Offer / Gift to {spaceWord}
                 </button>
               </div>
 
@@ -904,7 +918,7 @@ export function ShrinePage() {
                     <div className="helper-box">
                       <span>
                         {onChain?.space?.opened
-                          ? 'No items listed in this Shrine yet. List an offering or relic below to start.'
+                          ? `No items listed in this ${spaceWord} yet. List an offering or relic below to start.`
                           : 'Light a first prayer lantern on the Pray tab to open this Shrine, then list items here.'}
                       </span>
                     </div>
