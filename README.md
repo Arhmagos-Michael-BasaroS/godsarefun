@@ -120,6 +120,8 @@ cd programs && cargo test                    # the Anchor program (LiteSVM again
 
 [Business Source License 1.1](LICENSE): source-available for review, testing and judging; production use needs a commercial license. It converts to GPL-3.0-or-later on 2030-12-02.
 
+Third-party 3D assets keep their own licences: see [app/ATTRIBUTION.md](app/ATTRIBUTION.md).
+
 ## CHANGELOG
 
 - **2026-12-02:** repository created; architecture, team board, the temple sketch (`prototype/temple-sketch.html`), the secret-scan hook, setup scripts.
