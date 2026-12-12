@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useConnection } from '@solana/wallet-adapter-react';
 import { PublicKey } from '@solana/web3.js';
-import { SHRINE_PROGRAM_ID } from '../config/shrine';
+import { DEVNET_LIVE_SPACES, SHRINE_PROGRAM_ID } from '../config/shrine';
 import { shortenAddress } from '../config/solana';
 import { filterDiscoverableShrines } from '../lib/sacredFilter';
 import { decodeSpaceStateAccount, deriveSpacePda } from '../lib/shrineClient';
-import { selectStormyShrines } from '../lib/stormy';
-import { fetchTrendingShrines, formatCompactUsd } from '../lib/workerApi';
+import { mergeStormySources, selectStormyShrines } from '../lib/stormy';
+import { fetchTokenPoolShrine, fetchTrendingShrines, formatCompactUsd } from '../lib/workerApi';
 import type { LivePoolShrine } from '../types/api';
 
 /**
@@ -22,8 +22,12 @@ export function StormySkies() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchTrendingShrines('24h', controller.signal)
-      .then((r) => setStormy(selectStormyShrines(filterDiscoverableShrines(r.shrines))))
+    // Two sources, the same rules: the trending feed + the devnet Shrine tokens (each read through the cache).
+    const showcase = Promise.allSettled(
+      DEVNET_LIVE_SPACES.map((s) => fetchTokenPoolShrine(s.spaceId, controller.signal))
+    ).then((rs) => rs.flatMap((r) => (r.status === 'fulfilled' && r.value ? [r.value] : [])));
+    Promise.all([fetchTrendingShrines('24h', controller.signal), showcase])
+      .then(([r, extra]) => setStormy(selectStormyShrines(filterDiscoverableShrines(mergeStormySources(r.shrines, extra)))))
       .catch(() => {
         if (!controller.signal.aborted) setStormy(null);
       });

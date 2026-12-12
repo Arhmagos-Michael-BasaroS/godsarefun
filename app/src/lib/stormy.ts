@@ -12,6 +12,18 @@ export const STORMY_MIN_LIQUIDITY_USD = 50_000; // the pool's own liquidity
  * restless skies (Coingecko 24h change ≤ −5 %, the app's `ember` mood) of established tokens (market cap, or FDV
  * when missing, ≥ $1M and pool liquidity ≥ $50k), the hardest day first, at most 3.
  */
+/**
+ * The candidates: the trending feed plus the devnet Shrine tokens (BONK, WIF, JUP: established, never rugs, and
+ * they carry real lantern counts). One entry per mint; the trending entry wins. Never New Pools.
+ */
+export function mergeStormySources(
+  trending: readonly LivePoolShrine[],
+  showcase: readonly LivePoolShrine[]
+): LivePoolShrine[] {
+  const seen = new Set(trending.map((s) => s.mint));
+  return [...trending, ...showcase.filter((s) => !seen.has(s.mint))];
+}
+
 export function selectStormyShrines(trending: readonly LivePoolShrine[]): LivePoolShrine[] {
   return trending
     .filter((s) => s.mood === 'ember' && typeof s.change24hPct === 'number')
