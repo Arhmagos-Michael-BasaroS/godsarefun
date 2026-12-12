@@ -86,10 +86,33 @@ function isSafeRelativePath(trimmed: string): boolean {
  * Validates loadable URIs using C1's `isLoadableUri` rules and translates
  * on-chain `ipfs://` and `ar://` schemes into HTTPS gateway URLs.
  */
+/**
+ * Relic metadata and pictures on our own hosts are served by the app itself (`app/public/relics/`), so they load
+ * wherever the app runs: localhost, a fresh clone, *.workers.dev, godsare.fun. On-chain items keep their absolute
+ * URIs for wallets and explorers.
+ */
+const OWN_RELIC_HOSTS = new Set(['gods.michaelism.org', 'godsare.fun', 'www.godsare.fun']);
+const OWN_RELIC_PATH = '/relics/';
+
+function ownRelicPath(uri: string): string | undefined {
+  try {
+    const url = new URL(uri);
+    if (url.protocol === 'https:' && OWN_RELIC_HOSTS.has(url.hostname) && url.pathname.startsWith(OWN_RELIC_PATH)) {
+      return url.pathname;
+    }
+  } catch {
+    /* not an absolute URL */
+  }
+  return undefined;
+}
+
 export function normalizeAssetUri(raw: unknown): string | undefined {
   if (typeof raw !== 'string') return undefined;
   const trimmed = raw.trim();
   if (!trimmed) return undefined;
+
+  const own = ownRelicPath(trimmed);
+  if (own) return own;
 
   if (/^ipfs:\/\//i.test(trimmed)) {
     const rest = trimmed.slice('ipfs://'.length).replace(/^\/+/, '').replace(/^ipfs\/+/i, '');

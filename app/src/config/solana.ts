@@ -2,7 +2,14 @@ import { WalletAdapterNetwork } from '@solana/wallet-adapter-base';
 import { PublicKey, clusterApiUrl } from '@solana/web3.js';
 
 export const SOLANA_NETWORK = WalletAdapterNetwork.Devnet;
-export const DEVNET_FAUCET_URL = 'https://faucet.solana.com/';
+export const DEVNET_FAUCET_URL = 'https://faucet.solana.com/?cluster=devnet';
+
+/** The official faucet with the wallet prefilled. Devnet's RPC airdrop is closed (it answers 410). */
+export function devnetFaucetUrl(address?: string): string {
+  return address
+    ? `https://faucet.solana.com/?walletAddress=${encodeURIComponent(address)}&cluster=devnet`
+    : DEVNET_FAUCET_URL;
+}
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
 
 const BASE58_PUBKEY_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;

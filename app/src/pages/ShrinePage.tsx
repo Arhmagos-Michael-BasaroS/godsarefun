@@ -19,6 +19,7 @@ import {
   fetchExistingRecipientAtas,
   fetchOnChainSpaceBundle,
   formatShrineError,
+  sendAndConfirm,
   type DecodedItem,
   type OnChainSpaceBundle,
   type ShrineItemKind,
@@ -134,7 +135,7 @@ export function ShrinePage() {
   const [listKind, setListKind] = useState<ShrineItemKind>('Offering');
   const [listName, setListName] = useState('');
   const [listUsd, setListUsd] = useState('1.00');
-  const [listUri, setListUri] = useState('https://godsare.fun/relics/candle.json');
+  const [listUri, setListUri] = useState('https://godsare.fun/relics/vigil-candle.json');
 
   const [previewOfferings, setPreviewOfferings] = useState<NonNullable<ShrineSceneProps['offerings']>>(
     []
@@ -300,16 +301,7 @@ export function ShrinePage() {
         spaceId: new PublicKey(mint),
         spaceAlreadyOpen: Boolean(onChain?.space?.opened),
       });
-      const signature = await sendTransaction(tx, connection);
-      const latest = await connection.getLatestBlockhash('confirmed');
-      await connection.confirmTransaction(
-        {
-          signature,
-          blockhash: latest.blockhash,
-          lastValidBlockHeight: latest.lastValidBlockHeight,
-        },
-        'confirmed'
-      );
+      const signature = await sendAndConfirm(sendTransaction, connection, tx);
       setPrayerText('');
       setTxLink({ signature, label: 'Prayer lantern confirmed on Solana devnet' });
       setOnChainNonce((n) => n + 1);
@@ -376,31 +368,11 @@ export function ShrinePage() {
 
       if (prepTransaction) {
         setStatusNote('Initializing recipient Grace token accounts (step 1 of 2)...');
-        const prepSig = await sendTransaction(prepTransaction, connection);
-        const prepLatest = await connection.getLatestBlockhash('confirmed');
-        await connection.confirmTransaction(
-          {
-            signature: prepSig,
-            blockhash: prepLatest.blockhash,
-            lastValidBlockHeight: prepLatest.lastValidBlockHeight,
-          },
-          'confirmed'
-        );
+        await sendAndConfirm(sendTransaction, connection, prepTransaction);
         setStatusNote('Confirming Relics & Grace purchase (step 2 of 2)...');
       }
 
-      const signature = await sendTransaction(transaction, connection, {
-        signers: [assetKeypair],
-      });
-      const latest = await connection.getLatestBlockhash('confirmed');
-      await connection.confirmTransaction(
-        {
-          signature,
-          blockhash: latest.blockhash,
-          lastValidBlockHeight: latest.lastValidBlockHeight,
-        },
-        'confirmed'
-      );
+      const signature = await sendAndConfirm(sendTransaction, connection, transaction, { signers: [assetKeypair] });
 
       setTxLink({
         signature,
@@ -447,16 +419,7 @@ export function ShrinePage() {
       });
       const tx = new Transaction().add(ix);
       tx.feePayer = publicKey;
-      const signature = await sendTransaction(tx, connection);
-      const latest = await connection.getLatestBlockhash('confirmed');
-      await connection.confirmTransaction(
-        {
-          signature,
-          blockhash: latest.blockhash,
-          lastValidBlockHeight: latest.lastValidBlockHeight,
-        },
-        'confirmed'
-      );
+      const signature = await sendAndConfirm(sendTransaction, connection, tx);
       setListName('');
       setTxLink({ signature, label: `Listed "${listName.trim()}" on devnet` });
       setOnChainNonce((n) => n + 1);
@@ -566,7 +529,7 @@ export function ShrinePage() {
                 {marketSky && (
                   <>
                     <span className="pill pill--subtle">
-                      Depth: {formatCompactUsd(marketSky.liquidityUsd)}
+                      Top pool: {formatCompactUsd(marketSky.liquidityUsd)}
                     </span>
                     <span className="pill pill--subtle">
                       24h Vol: {formatCompactUsd(marketSky.volume24hUsd)}

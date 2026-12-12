@@ -1,0 +1,76 @@
+// G1 integration fixes (2026-12-11/12), each found by walking the real flow in a browser.
+import { Keypair, PublicKey, Transaction, SystemProgram } from '@solana/web3.js';
+import { describe, expect, it, vi } from 'vitest';
+import { DEVNET_LIVE_SPACES } from '../config/shrine';
+import { devnetFaucetUrl } from '../config/solana';
+import { normalizeAssetUri } from './cardMetadata';
+import { formatShrineError, sendAndConfirm, deriveSpacePda } from './shrineClient';
+
+describe('a transaction that lands but FAILS is reported as a failure', () => {
+  const tx = () => new Transaction().add(SystemProgram.transfer({ fromPubkey: Keypair.generate().publicKey, toPubkey: Keypair.generate().publicKey, lamports: 1 }));
+  const conn = (err: unknown) => ({
+    getLatestBlockhash: vi.fn(async () => ({ blockhash: '11111111111111111111111111111111', lastValidBlockHeight: 99 })),
+    confirmTransaction: vi.fn(async () => ({ context: { slot: 1 }, value: { err } })),
+  });
+
+  it('throws with the on-chain error (confirmTransaction does not throw on its own)', async () => {
+    const c = conn({ InstructionError: [1, { Custom: 6015 }] });
+    await expect(sendAndConfirm(async () => 'sig', c as never, tx())).rejects.toThrow(/0x177f|6015|failed on-chain/i);
+  });
+
+  it('returns the signature on success, confirmed with the SAME blockhash the transaction carries', async () => {
+    const c = conn(null);
+    const t = tx();
+    const send = vi.fn(async (sent: Transaction) => { expect(sent.recentBlockhash).toBe('11111111111111111111111111111111'); return 'sig'; });
+    await expect(sendAndConfirm(send, c as never, t)).resolves.toBe('sig');
+    expect(c.confirmTransaction).toHaveBeenCalledWith({ signature: 'sig', blockhash: '11111111111111111111111111111111', lastValidBlockHeight: 99 }, 'confirmed');
+  });
+
+  it('a failed slippage check reads in plain words', async () => {
+    const c = conn({ InstructionError: [2, { Custom: 6015 }] });
+    const err = await sendAndConfirm(async () => 'sig', c as never, tx()).catch((e: unknown) => e);
+    expect(formatShrineError(err)).toMatch(/slippage/i);
+  });
+});
+
+describe('wallet errors with an empty message still say something useful', () => {
+  it('names the wallet error and hints at the network', () => {
+    const e = Object.assign(new Error(''), { name: 'WalletSendTransactionError' });
+    expect(formatShrineError(e)).toMatch(/wallet/i);
+    expect(formatShrineError(e)).toMatch(/devnet/i);
+    expect(formatShrineError(e)).not.toBe('Transaction could not be completed.');
+  });
+});
+
+describe('the devnet faucet (the RPC airdrop is closed on devnet: 410)', () => {
+  it('links to faucet.solana.com with the wallet address prefilled', () => {
+    const a = Keypair.generate().publicKey.toBase58();
+    expect(devnetFaucetUrl(a)).toBe(`https://faucet.solana.com/?walletAddress=${a}&cluster=devnet`);
+    expect(devnetFaucetUrl()).toBe('https://faucet.solana.com/?cluster=devnet');
+  });
+});
+
+describe('relic metadata on our own hosts loads from the app itself (any host: localhost, workers.dev, godsare.fun)', () => {
+  it.each([
+    ['https://gods.michaelism.org/relics/bonk-talisman.json', '/relics/bonk-talisman.json'],
+    ['https://godsare.fun/relics/vigil-candle.svg', '/relics/vigil-candle.svg'],
+    ['https://www.godsare.fun/relics/vigil-candle.json', '/relics/vigil-candle.json'],
+  ])('%s → %s', (uri, local) => expect(normalizeAssetUri(uri)).toBe(local));
+
+  it('only our relic folder is rewritten; other paths and other hosts stay as they are', () => {
+    expect(normalizeAssetUri('https://godsare.fun/other/x.json')).toBe('https://godsare.fun/other/x.json');
+    expect(normalizeAssetUri('https://gods.michaelism.org.evil.example/relics/x.json')).toBe('https://gods.michaelism.org.evil.example/relics/x.json');
+    expect(normalizeAssetUri('https://example.com/relics/x.json')).toBe('https://example.com/relics/x.json');
+  });
+});
+
+describe('the devnet showcase Shrines are the ones opened at real token addresses', () => {
+  it('lists BONK, WIF and JUP with their real mints and the right space PDAs', () => {
+    expect(DEVNET_LIVE_SPACES.map((s) => s.symbol)).toEqual(['BONK', 'WIF', 'JUP']);
+    expect(DEVNET_LIVE_SPACES[0].spaceId).toBe('DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263');
+    for (const s of DEVNET_LIVE_SPACES) {
+      expect(s.kind).toBe('Shrine');
+      expect(deriveSpacePda(new PublicKey(s.spaceId)).toBase58()).toBe(s.spacePda);
+    }
+  });
+});

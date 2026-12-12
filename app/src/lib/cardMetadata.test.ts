@@ -47,8 +47,9 @@ describe('Asset URI normalization & safety', () => {
       'https://ipfs.io/ipfs/bafy123/art.webp'
     );
     expect(normalizeAssetUri('ar://TxId456')).toBe('https://arweave.net/TxId456');
-    expect(normalizeAssetUri('https://godsare.fun/relics/smoke.png')).toBe(
-      'https://godsare.fun/relics/smoke.png'
+    // Plain https is accepted as is (our own /relics/ hosts load from the app itself: integrationFixes.test.ts).
+    expect(normalizeAssetUri('https://example.com/relics/smoke.png')).toBe(
+      'https://example.com/relics/smoke.png'
     );
     expect(normalizeAssetUri('/demo-cards/candle.png')).toBe('/demo-cards/candle.png');
     expect(normalizeAssetUri('candle-01.png')).toBe('candle-01.png');

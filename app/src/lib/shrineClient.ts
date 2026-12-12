@@ -1099,6 +1099,43 @@ export async function fetchOnChainSpaceBundle(
 // Error formatter (user-friendly, public copy compliant)
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Send + confirm (a landed-but-FAILED transaction must never read as a success)
+// ---------------------------------------------------------------------------
+
+type SendFn = (tx: Transaction, connection: Connection, options?: { signers?: Keypair[] }) => Promise<string>;
+
+/** `custom program error: 0x…` for program errors, so `formatShrineError` can map the code. */
+function describeTxError(err: unknown): string {
+  const ie = (err as { InstructionError?: [number, unknown] } | null)?.InstructionError;
+  const custom = (ie?.[1] as { Custom?: number } | undefined)?.Custom;
+  if (typeof custom === 'number') return `custom program error: 0x${custom.toString(16)}`;
+  return JSON.stringify(err);
+}
+
+/**
+ * Send through the wallet, then confirm with the SAME blockhash the transaction carries, and throw when the
+ * transaction landed but failed: `confirmTransaction` resolves (it does not throw) on an on-chain error.
+ */
+export async function sendAndConfirm(
+  send: SendFn,
+  connection: Pick<Connection, 'getLatestBlockhash' | 'confirmTransaction'>,
+  tx: Transaction,
+  options?: { signers?: Keypair[] }
+): Promise<string> {
+  const latest = await connection.getLatestBlockhash('confirmed');
+  tx.recentBlockhash = latest.blockhash;
+  const signature = await send(tx, connection as Connection, options);
+  const result = await connection.confirmTransaction(
+    { signature, blockhash: latest.blockhash, lastValidBlockHeight: latest.lastValidBlockHeight },
+    'confirmed'
+  );
+  if (result.value.err) {
+    throw new Error(`Transaction ${signature} failed on-chain: ${describeTxError(result.value.err)}`);
+  }
+  return signature;
+}
+
 const SHRINE_ERROR_MESSAGES: Record<number, string> = {
   6000: 'Only the G1 whitelisted curve config is allowed.',
   6003: 'Symbol must be 1–10 characters.',
@@ -1139,6 +1176,10 @@ export function formatShrineError(error: unknown): string {
     if (SHRINE_ERROR_MESSAGES[code]) {
       return SHRINE_ERROR_MESSAGES[code];
     }
+  }
+  if (!msg && error instanceof Error && /^Wallet/.test(error.name)) {
+    // Wallet-adapter errors often carry an empty message: name the error and point at the usual cause.
+    return `Your wallet could not complete this (${error.name}). Check that it is unlocked and set to Solana Devnet, then try again.`;
   }
   return msg || 'Transaction could not be completed.';
 }

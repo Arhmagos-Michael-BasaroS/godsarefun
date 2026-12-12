@@ -31,20 +31,30 @@ export interface DevnetLiveSpace {
   badge: string;
 }
 
+// The showcase Token Shrines, opened on devnet AT THE REAL TOKEN ADDRESSES (programs/scripts/open-devnet-shrines.mjs),
+// so one page has live Omens (mainnet data) and on-chain Pray / buy (devnet). Each lists a candle and a fan relic.
 export const DEVNET_LIVE_SPACES: readonly DevnetLiveSpace[] = [
   {
-    spaceId: 'BQcJ61dxnzSBkURb4gGr1L9xxGzxfZZf9x2wKRfb1xpi',
-    spacePda: 'A84MQyYvN4qbbZumYRKmnUyAJh5tx1hFP1X5PdbrJ3nJ',
-    symbol: 'SMOKE',
-    name: 'SMOKE Temple',
-    kind: 'Temple',
-    badge: 'Live Devnet Temple',
+    spaceId: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263',
+    spacePda: 'Hjjc51tFWhmWsZsFYHdn8TnZ9e2f6ye97boLH75NE5pB',
+    symbol: 'BONK',
+    name: 'Bonk Token Shrine',
+    kind: 'Shrine',
+    badge: 'Live Token Shrine',
   },
   {
-    spaceId: '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU',
-    spacePda: 'F8iLxNmYqSbkbpKzacjRAyEeC3JcxBDnkGA7LoPXU1di',
-    symbol: 'USDC',
-    name: 'Devnet USDC Token Shrine',
+    spaceId: 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm',
+    spacePda: 'dKUTXqrHUVNoA56KYQKBuePZHzGcpM7G3Abo5i49fGB',
+    symbol: 'WIF',
+    name: 'dogwifhat Token Shrine',
+    kind: 'Shrine',
+    badge: 'Live Token Shrine',
+  },
+  {
+    spaceId: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN',
+    spacePda: 'C8DW67bLi8Br88kREiysMf6WSF7np7nkViaUjUdGTXZt',
+    symbol: 'JUP',
+    name: 'Jupiter Token Shrine',
     kind: 'Shrine',
     badge: 'Live Token Shrine',
   },

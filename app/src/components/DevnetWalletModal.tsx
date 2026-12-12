@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import { LAMPORTS_PER_SOL } from '@solana/web3.js';
-import { DEVNET_FAUCET_URL, shortenAddress } from '../config/solana';
+import { devnetFaucetUrl, shortenAddress } from '../config/solana';
 
 interface DevnetWalletModalProps {
   open: boolean;
@@ -11,7 +11,7 @@ interface DevnetWalletModalProps {
 
 /**
  * Newcomer-friendly devnet wallet helper with wallet selector trigger,
- * Phantom/Solflare/Backpack devnet switch guide, and 1-click devnet faucet airdrop.
+ * Phantom/Solflare/Backpack devnet switch guide, and the official faucet link with the wallet prefilled.
  */
 export function DevnetWalletModal({ open, onClose }: DevnetWalletModalProps) {
   const { connection } = useConnection();
@@ -20,7 +20,6 @@ export function DevnetWalletModal({ open, onClose }: DevnetWalletModalProps) {
 
   const [balanceSol, setBalanceSol] = useState<number | null>(null);
   const [loadingBalance, setLoadingBalance] = useState(false);
-  const [airdropping, setAirdropping] = useState(false);
   const [copied, setCopied] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -72,31 +71,6 @@ export function DevnetWalletModal({ open, onClose }: DevnetWalletModalProps) {
     }
   };
 
-  const handleAirdrop = async () => {
-    if (!publicKey) return;
-    setAirdropping(true);
-    setFeedback(null);
-    try {
-      const sig = await connection.requestAirdrop(publicKey, LAMPORTS_PER_SOL);
-      const latest = await connection.getLatestBlockhash('confirmed');
-      await connection.confirmTransaction(
-        {
-          signature: sig,
-          blockhash: latest.blockhash,
-          lastValidBlockHeight: latest.lastValidBlockHeight,
-        },
-        'confirmed'
-      );
-      await refreshBalance();
-      setFeedback('Received 1 devnet SOL.');
-    } catch {
-      setFeedback(
-        'Devnet RPC faucet is busy right now. Use the official Solana Faucet link below with your address.'
-      );
-    } finally {
-      setAirdropping(false);
-    }
-  };
 
   return (
     <div className="modal-backdrop" role="presentation" onClick={onClose}>
@@ -207,25 +181,24 @@ export function DevnetWalletModal({ open, onClose }: DevnetWalletModalProps) {
 
         <section className="mechanic-card">
           <h3>3. Get Free Test SOL</h3>
+          <p className="hud-copy">
+            Devnet&apos;s one-click airdrop is closed, so test SOL comes from the official Solana faucet. One visit
+            covers many prayers and offerings.
+          </p>
           <div className="helper-box__actions">
-            {connected && publicKey && (
-              <button
-                type="button"
-                className="btn btn--secondary btn--sm"
-                onClick={() => void handleAirdrop()}
-                disabled={airdropping}
-              >
-                {airdropping ? 'Requesting 1 Devnet SOL...' : 'Request 1 Devnet SOL'}
-              </button>
-            )}
             <a
-              href={DEVNET_FAUCET_URL}
+              href={devnetFaucetUrl(publicKey?.toBase58())}
               target="_blank"
               rel="noreferrer"
-              className="btn btn--ghost btn--sm"
+              className="btn btn--secondary btn--sm"
             >
-              Open Official Solana Faucet ↗
+              {publicKey ? 'Get Devnet SOL for This Wallet ↗' : 'Open the Official Solana Faucet ↗'}
             </a>
+            {connected && publicKey && (
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => void refreshBalance()}>
+                I Got It: Refresh Balance
+              </button>
+            )}
           </div>
           {feedback && (
             <p className="status-banner" role="status">

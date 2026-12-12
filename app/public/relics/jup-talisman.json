@@ -1,0 +1,34 @@
+{
+  "name": "JUP Fan Talisman",
+  "symbol": "RELIC",
+  "description": "A fan-made talisman for the Jupiter Token Shrine. Keep it on your Altar or gift it to the Shrine. Unofficial: godsare.fun is not connected to or endorsed by Jupiter or its creators. Solana devnet only, no real money.",
+  "image": "https://godsare.fun/relics/jup-talisman.png",
+  "external_url": "https://godsare.fun",
+  "attributes": [
+    {
+      "trait_type": "tier",
+      "value": "rare"
+    },
+    {
+      "trait_type": "foil",
+      "value": "spectrum"
+    },
+    {
+      "trait_type": "kind",
+      "value": "relic"
+    },
+    {
+      "trait_type": "network",
+      "value": "Solana devnet"
+    }
+  ],
+  "properties": {
+    "category": "image",
+    "files": [
+      {
+        "uri": "https://godsare.fun/relics/jup-talisman.png",
+        "type": "image/png"
+      }
+    ]
+  }
+}
