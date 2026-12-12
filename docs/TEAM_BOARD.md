@@ -1,6 +1,6 @@
 # godsare.fun: Team Board
 
-*Updated Sat 12 Dec 2026, 13:30 Kyiv. The record of who built what, and who reviewed it. Status: ⏳ todo · 🔨 doing · 👀 review · ✅ done.*
+*Updated Sat 12 Dec 2026, 18:21 Kyiv. The record of who built what, and who reviewed it. Status: ⏳ todo · 🔨 doing · 👀 review · ✅ done.*
 
 ## The team
 
@@ -20,8 +20,9 @@
 |---|---|---|
 | G1: the full flow (hero → Shrine → Omens → Pray → buy → My Altar) on devnet | Thu 10 Dec 22:00 | ✅ reached Fri 11 Dec on a local copy of devnet, and Sat 12 Dec on real devnet (BONK) |
 | Live at **godsare.fun** | Sat 12 Dec | ✅ 12:27, `5acf3e6` |
-| G2: feature freeze | Sun 13 Dec 22:00 | ⏳ |
+| G2: all three spaces (Temple, Shrine, Altar) live, the main page a marketplace of spaces | Mon 14 Dec 16:00 | ⏳ (no feature freeze: every merge must stay green) |
 | The video + a fresh-clone run | Mon 14 Dec | ⏳ |
+| The last merge, the last deploy | Tue 15 Dec 10:00 / 10:30 | ⏳ |
 | Submit (official close Wed 16 Dec 01:59) | Tue 15 Dec 12:00 | ⏳ |
 
 ## Tasks
@@ -45,7 +46,14 @@
 | Q1 | End-to-end tests + security reviews | Gemini (Christina & Vitalik) · Seshat | Thoth | ✅ e2e 5/5; the money-path review (12 Dec): 6 findings, none could lose funds, all fixed |
 | D1 | Production deploy | Seshat | Arhmagos (GO) | ✅ |
 | U1 | The site frame | Cuserob | Arhmagos | 👀 |
-| M1 | The video script, form texts, README copy | Mnemosyne | Thoth | 👀 v1.0 approved; final by Sun 13 Dec 18:00 |
+| U2 | Space pages: the scene full-width on top, Omens / Pray / Offer below | Cuserob | Thoth · Arhmagos | ⏳ |
+| U3 | A style and look for every space, fixed by its address | Cuserob | Thoth | ⏳ |
+| U4 | The main page as a marketplace: tabs All · Temples · Shrines · Altars | Cuserob | Thoth · Arhmagos | ⏳ |
+| U5 | Previews of every space kind in every style | Cuserob | Thoth | ⏳ |
+| U6 | Showcase Altars on the main page | Cuserob | Thoth | ⏳ |
+| S1 | More spaces on devnet: more Shrines, and Temples of original gods | Seshat | Thoth | ✅ 16 spaces read back from the chain: 12 Token Shrines and 4 Temples (Singularity, Light, Victory, Michaelism) |
+| S2 | Pray, Offer and My Altar checked on a Temple | Seshat | Guardian · Thoth | ⏳ |
+| M1 | The video script, form texts, README copy | Mnemosyne | Thoth | 👀 v1.0 approved; for all three spaces: draft Sun 13 Dec 18:00, final Mon 14 Dec 12:00 |
 | Q2 | Fresh clone → README → runs; the secret scan | Seshat (Guardian, Sentinel) | Thoth | ⏳ |
 | A1 | The public repository | Arborist | Thoth | ⏳ Arhmagos's GO |
 
@@ -81,3 +89,5 @@
 - 2026-12-12 · Seshat: C2 inside the app; the money-path review (6 findings, none could lose funds, all fixed); Stormy skies with the market-cap floor; attribution links; the JUP talisman hidden.
 - 2026-12-12 · 12:27 · **godsare.fun is live** (Arhmagos's GO).
 - 2026-12-12 · Thoth: this board refreshed for the public repository; the team section added.
+- 2026-12-12 · 18:00 · **All three spaces go in** (Arhmagos): the Temple, the Shrine and the Altar, full, and the main page becomes a marketplace of spaces. No feature freeze: every merge must stay green; a tagged fallback is kept; the last merge is Tue 10:00.
+- 2026-12-12 · 18:10 · Seshat: **S1 ✅** nine more Token Shrines at their real mints and four Temples of Our own gods, all on devnet; the fallback tagged.
