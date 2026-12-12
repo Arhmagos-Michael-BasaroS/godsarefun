@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { PublicKey, Transaction } from '@solana/web3.js';
@@ -198,24 +198,41 @@ export function ShrinePage() {
     return () => controller.abort();
   }, [mint, mintValid, reloadNonce, loadMarketData]);
 
+  // The chain read. A refresh (onChainNonce) must NOT cancel the read still running: reading the Shrine's relics takes
+  // seconds on the public RPC, so a later refresh used to cancel every earlier one and the page kept stale numbers.
+  // Only a change of page (mint, wallet, RPC) makes an older answer wrong; among answers for this page the newest wins.
+  const readSeq = useRef(0);
+  const appliedSeq = useRef(0);
+  const pageKey = `${mint}|${publicKey?.toBase58() ?? ''}|${connection.rpcEndpoint}`;
+  const pageKeyRef = useRef(pageKey);
+  pageKeyRef.current = pageKey;
+
   useEffect(() => {
-    if (!mintValid) return undefined;
-    let active = true;
+    if (!mintValid) return;
+    const seq = ++readSeq.current;
+    const keyAtStart = pageKey;
+    const isCurrent = () => pageKeyRef.current === keyAtStart && seq > appliedSeq.current;
     setOnChainLoading(true);
     void fetchOnChainSpaceBundle(connection, new PublicKey(mint), publicKey ?? undefined)
       .then((bundle) => {
-        if (active) setOnChain(bundle);
+        if (!isCurrent()) return;
+        appliedSeq.current = seq;
+        setOnChain(bundle);
       })
       .catch(() => {
-        if (active) setOnChain(null);
+        // A failed refresh keeps what is on screen; only a failed FIRST read of this page shows nothing.
+        if (isCurrent() && appliedSeq.current === 0) setOnChain(null);
       })
       .finally(() => {
-        if (active) setOnChainLoading(false);
+        if (seq === readSeq.current && pageKeyRef.current === keyAtStart) setOnChainLoading(false);
       });
-    return () => {
-      active = false;
-    };
-  }, [connection, mint, mintValid, publicKey, onChainNonce]);
+  }, [connection, mint, mintValid, publicKey, onChainNonce, pageKey]);
+
+  // A new page starts clean: no numbers from the previous Shrine or wallet.
+  useEffect(() => {
+    appliedSeq.current = 0;
+    setOnChain(null);
+  }, [pageKey]);
 
   const displaySymbol =
     onChain?.space?.symbol ||
