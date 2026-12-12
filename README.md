@@ -78,7 +78,7 @@ cd programs && cargo test                    # the Anchor program (LiteSVM again
 
 ## Data and attribution
 
-**Data by Coingecko API.** Live Token Shrines and *Stormy skies*: on-chain trending and new pools · Omens: token info, top holders, pools, recent trades · the Shrine sky: pool OHLCV candles · USD costs: the SOL/USD rate. Mint and freeze authority are read directly from Solana. A Cloudflare Worker calls and caches the API, so the key never reaches the browser. Token icons load from Coingecko's public image service.
+**Powered by [Coingecko API](https://www.coingecko.com/en/api/).** Live Token Shrines and *Stormy skies*: on-chain trending and new pools · Omens: token info, top holders, pools, recent trades · the Shrine sky: pool OHLCV candles · USD costs: the SOL/USD rate. Mint and freeze authority are read directly from Solana. A Cloudflare Worker calls and caches the API, so the key never reaches the browser. Token icons load from Coingecko's public image service.
 
 ## Safety and respect
 

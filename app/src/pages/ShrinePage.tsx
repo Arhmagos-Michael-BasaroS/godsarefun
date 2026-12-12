@@ -577,7 +577,7 @@ export function ShrinePage() {
             <AttributionBadge
               meta={marketSky?.meta}
               updatedAtIso={omensData?.attribution.updatedAtIso}
-              pendingText="Data by Coingecko API · live sky"
+              pendingDetail="live sky"
             />
             <span className="pill">
               {onChainLoading && !onChain
@@ -838,7 +838,7 @@ export function ShrinePage() {
             <div className="hud-section" role="tabpanel">
               <div className="hud-section__head">
                 <h2>Offerings &amp; Relics (Core NFTs)</h2>
-                <AttributionBadge meta={solUsd?.meta} pendingText="Data by Coingecko API · SOL/USD" />
+                <AttributionBadge meta={solUsd?.meta} pendingDetail="SOL/USD" />
               </div>
               <p className="hud-copy">
                 Costs are listed in USD and settled in devnet SOL. Choose whether to keep the Core

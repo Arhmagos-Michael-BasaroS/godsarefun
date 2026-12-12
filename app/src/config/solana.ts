@@ -12,6 +12,9 @@ export function devnetFaucetUrl(address?: string): string {
 }
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
 
+/** Coingecko's attribution guide: the credit is a LINK, close to the data ("Powered by Coingecko API" for on-chain data). */
+export const COINGECKO_ATTRIBUTION_URL = 'https://www.coingecko.com/en/api/?utm_source=godsarefun&utm_medium=referral';
+
 const BASE58_PUBKEY_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 export interface SampleTokenShrine {

@@ -1,10 +1,21 @@
 import { useEffect, useState } from 'react';
+import { COINGECKO_ATTRIBUTION_URL } from '../config/solana';
 import type { WorkerMeta } from '../types/api';
 
 interface AttributionBadgeProps {
   meta?: WorkerMeta | null;
   updatedAtIso?: string | null;
-  pendingText?: string;
+  /** What follows the credit before the data has arrived (e.g. "live sky", "SOL/USD"). */
+  pendingDetail?: string;
+}
+
+/** The credit itself: the guide's words, linked to Coingecko's API page. */
+export function CoingeckoCredit() {
+  return (
+    <a href={COINGECKO_ATTRIBUTION_URL} target="_blank" rel="noopener noreferrer">
+      Powered by Coingecko API
+    </a>
+  );
 }
 
 function formatAgeLabel(seconds: number): string {
@@ -16,12 +27,12 @@ function formatAgeLabel(seconds: number): string {
 }
 
 /**
- * Displays mandatory Coingecko attribution alongside live freshness age.
+ * The mandatory Coingecko attribution (a link, per the guide) with the data's live freshness age.
  */
 export function AttributionBadge({
   meta,
   updatedAtIso,
-  pendingText = 'Data by Coingecko API · syncing',
+  pendingDetail = 'syncing',
 }: AttributionBadgeProps) {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const timestampIso = meta?.fetched_at ?? updatedAtIso ?? null;
@@ -36,7 +47,11 @@ export function AttributionBadge({
   }, [timestampIso]);
 
   if (!timestampIso) {
-    return <span className="attribution-badge">{pendingText}</span>;
+    return (
+      <span className="attribution-badge">
+        <CoingeckoCredit /> · {pendingDetail}
+      </span>
+    );
   }
 
   const parsedMs = Date.parse(timestampIso);
@@ -48,7 +63,7 @@ export function AttributionBadge({
 
   return (
     <span className="attribution-badge">
-      Data by Coingecko API · updated {formatAgeLabel(ageSeconds)}
+      <CoingeckoCredit /> · updated {formatAgeLabel(ageSeconds)}
       {staleTag}
     </span>
   );
