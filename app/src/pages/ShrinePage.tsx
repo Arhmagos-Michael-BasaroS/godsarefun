@@ -146,6 +146,13 @@ export function ShrinePage() {
 
   const mintValid = isValidSolanaAddress(mint);
 
+  // Re-read the chain now and twice more: the public RPC is load-balanced, and the node that answers the first
+  // refresh can be a few slots behind the one that confirmed the transaction ("Sold 0" right after a buy).
+  const refreshOnChain = useCallback(() => {
+    setOnChainNonce((n) => n + 1);
+    for (const ms of [2500, 6000]) window.setTimeout(() => setOnChainNonce((n) => n + 1), ms);
+  }, []);
+
   const knownMeta = useMemo(
     () => SAMPLE_TOKEN_SHRINES.find((item) => item.mint === mint),
     [mint]
@@ -304,7 +311,7 @@ export function ShrinePage() {
       const signature = await sendAndConfirm(sendTransaction, connection, tx);
       setPrayerText('');
       setTxLink({ signature, label: 'Prayer lantern confirmed on Solana devnet' });
-      setOnChainNonce((n) => n + 1);
+      refreshOnChain();
     } catch (err) {
       setStatusNote(formatShrineError(err));
     } finally {
@@ -379,7 +386,7 @@ export function ShrinePage() {
         assetPubkey: assetKeypair.publicKey.toBase58(),
         label: `Minted Core NFT "${item.name}" (${destination})`,
       });
-      setOnChainNonce((n) => n + 1);
+      refreshOnChain();
     } catch (err) {
       setStatusNote(formatShrineError(err));
     } finally {
@@ -422,7 +429,7 @@ export function ShrinePage() {
       const signature = await sendAndConfirm(sendTransaction, connection, tx);
       setListName('');
       setTxLink({ signature, label: `Listed "${listName.trim()}" on devnet` });
-      setOnChainNonce((n) => n + 1);
+      refreshOnChain();
     } catch (err) {
       setStatusNote(formatShrineError(err));
     } finally {
@@ -554,7 +561,7 @@ export function ShrinePage() {
               pendingText="Data by Coingecko API · live sky"
             />
             <span className="pill">
-              {onChainLoading
+              {onChainLoading && !onChain
                 ? 'Vigil lanterns lit: …'
                 : onChain?.space?.opened
                   ? `Vigil lanterns lit: ${onChain.space.prayersTotal.toString()}`
