@@ -10,6 +10,8 @@ import { mergeStormySources, selectStormyShrines } from '../lib/stormy';
 import { fetchTokenPoolShrine, fetchTrendingShrines, formatCompactUsd } from '../lib/workerApi';
 import type { LivePoolShrine, WorkerMeta } from '../types/api';
 import { AttributionBadge } from './AttributionBadge';
+import { SpacePreview } from './SpacePreview';
+import { ownLook } from '../lib/spaceLook';
 
 /**
  * "Stormy skies 🌧️": trending tokens having a hard day (copy: Mnemosyne, M1 Stormy Shrines v1.0). The lantern
@@ -87,7 +89,8 @@ export function StormySkies() {
             {stormy.map((shrine) => {
               const count = lanterns[shrine.mint];
               return (
-                <article key={shrine.mint} className="shrine-card">
+                <article key={shrine.mint} className="shrine-card shrine-card--pictured">
+                  <SpacePreview kind="shrine" styleId={ownLook(shrine.mint).styleId} />
                   <div className="shrine-card__top">
                     {shrine.imageUrl ? (
                       <img src={shrine.imageUrl} alt="" className="token-avatar" loading="lazy" />

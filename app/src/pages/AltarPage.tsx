@@ -1,9 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { PublicKey } from '@solana/web3.js';
 import { DevnetWalletModal } from '../components/DevnetWalletModal';
 import { MechanicsDrawer } from '../components/MechanicsDrawer';
+import { SpaceLookBar, useSpaceLook } from '../components/SpaceLookBar';
+import { SHOWCASE_ALTARS } from '../lib/spaceLook';
 import { DEVNET_RELICS_COLLECTION } from '../config/shrine';
 import { isValidSolanaAddress, shortenAddress } from '../config/solana';
 import { fetchCoreAssetsByOwner, type AltarHoldingEntry } from '../lib/shrineClient';
@@ -39,6 +41,9 @@ const DEMO_RELICS: AltarRelicItem[] = [
 
 export function AltarPage() {
   const { wallet = 'demo' } = useParams<{ wallet: string }>();
+  const [searchParams] = useSearchParams();
+  const showcase = wallet === 'demo' ? SHOWCASE_ALTARS.find((a) => a.id === searchParams.get('showcase')) : undefined;
+  const [look, setLook, lookChanged] = useSpaceLook(showcase ? `altar:${showcase.id}` : `altar:${wallet}`, showcase?.styleId);
   const { connection } = useConnection();
   const { connected, publicKey } = useWallet();
 
@@ -118,7 +123,7 @@ export function AltarPage() {
   }
 
   return (
-    <div className="page-container">
+    <div className="page-container page-container--space">
       <div className="shrine-layout">
         <div className="shrine-stage">
           <Suspense
@@ -132,12 +137,12 @@ export function AltarPage() {
               </div>
             }
           >
-            <LazyAltarScene wallet={displayLabel} relics={relicsToShow} />
+            <LazyAltarScene wallet={displayLabel} relics={relicsToShow} styleId={look.styleId} renderAppearance={look.renderAppearance} />
           </Suspense>
 
           <div className="stage-overlay stage-overlay--top">
             <div>
-              <span className="pill pill--subtle">My Altar</span>
+              <span className="pill pill--subtle">{showcase ? 'Showcase · made by Our team' : 'My Altar'}</span>
               <h1 className="stage-title">{displayLabel}</h1>
             </div>
             <button
@@ -153,6 +158,8 @@ export function AltarPage() {
             <span className="pill">Core NFTs displayed: {relicsToShow.length}</span>
           </div>
         </div>
+
+        <SpaceLookBar kind="altar" look={look} onChange={setLook} changed={lookChanged} />
 
         <aside className="shrine-hud" aria-label="My Altar holdings">
           <div className="hud-section__head">

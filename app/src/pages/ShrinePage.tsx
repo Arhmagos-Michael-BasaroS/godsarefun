@@ -5,6 +5,9 @@ import { PublicKey, Transaction } from '@solana/web3.js';
 import { AttributionBadge } from '../components/AttributionBadge';
 import { DevnetWalletModal } from '../components/DevnetWalletModal';
 import { MechanicsDrawer } from '../components/MechanicsDrawer';
+import { BrandMark } from '../components/BrandMark';
+import { SpaceLookBar, useSpaceLook } from '../components/SpaceLookBar';
+import { heroChoice } from '../scene/hero';
 import { DEVNET_LIVE_SPACES, devnetExplorerUrl } from '../config/shrine';
 import {
   isValidSolanaAddress,
@@ -127,6 +130,9 @@ export function ShrinePage() {
   const [omensError, setOmensError] = useState<string | null>(null);
 
   const [marketSky, setMarketSky] = useState<ShrineMarketSky | null>(null);
+  // This space's look: its own style and render, unless the visitor tries another on their screen.
+  const [look, setLook, lookChanged] = useSpaceLook(mint);
+  const heroPick = useMemo(() => heroChoice(look.hero, { iconUri: marketSky?.emblemUri }), [look.hero, marketSky?.emblemUri]);
   const [solUsd, setSolUsd] = useState<SolUsdQuote | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
 
@@ -508,14 +514,14 @@ export function ShrinePage() {
   };
 
   return (
-    <div className="page-container">
+    <div className="page-container page-container--space">
       <div className="shrine-layout">
         <div className="shrine-stage">
           <Suspense
             fallback={
               <div className="scene-fallback" role="status">
                 <div className="scene-fallback__glyph" aria-hidden="true">
-                  ⛩️
+                  <BrandMark size={48} />
                 </div>
                 <p className="scene-fallback__title">Illuminating ${displaySymbol} {spaceWord}...</p>
                 <p className="scene-fallback__sub">Streaming 3D sanctuary scene</p>
@@ -531,6 +537,11 @@ export function ShrinePage() {
               emblemUri={marketSky?.emblemUri}
               offerings={previewOfferings}
               giftedRelics={giftedRelics}
+              spaceKind={isTempleSpace ? 'temple' : 'shrine'}
+              styleId={look.styleId}
+              renderAppearance={look.renderAppearance}
+              floorMode={look.floorMode}
+              hero={heroPick}
             />
           </Suspense>
 
@@ -579,11 +590,16 @@ export function ShrinePage() {
           </div>
 
           <div className="stage-overlay stage-overlay--bottom">
-            <AttributionBadge
-              meta={marketSky?.meta}
-              updatedAtIso={omensData?.attribution.updatedAtIso}
-              pendingDetail="live sky"
-            />
+            {/* A Temple has no token, so no market sky and no Coingecko data to credit. */}
+            {isTempleSpace ? (
+              <span />
+            ) : (
+              <AttributionBadge
+                meta={marketSky?.meta}
+                updatedAtIso={omensData?.attribution.updatedAtIso}
+                pendingDetail="live sky"
+              />
+            )}
             <span className="pill">
               {onChainLoading && !onChain
                 ? 'Vigil lanterns lit: …'
@@ -597,6 +613,8 @@ export function ShrinePage() {
             </span>
           </div>
         </div>
+
+        <SpaceLookBar kind={isTempleSpace ? 'temple' : 'shrine'} look={look} onChange={setLook} changed={lookChanged} />
 
         <aside className="shrine-hud" aria-label={`${spaceWord} interactions`}>
           <p className="notice-banner">

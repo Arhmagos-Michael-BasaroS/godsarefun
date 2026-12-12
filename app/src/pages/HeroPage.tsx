@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AttributionBadge } from '../components/AttributionBadge';
 import { StormySkies } from '../components/StormySkies';
-import {
-  DEVNET_LIVE_SPACES,
-  SHRINE_PROGRAM_ID,
-  devnetExplorerUrl,
-} from '../config/shrine';
+import { SpacePreview } from '../components/SpacePreview';
+import { SpacesGallery } from '../components/SpacesGallery';
+import { ownLook } from '../lib/spaceLook';
 import {
   isValidSolanaAddress,
   SAMPLE_TOKEN_SHRINES,
@@ -32,6 +30,11 @@ const SKY_BADGE_MAP: Record<SkyWeather['mood'], { label: string; className: stri
 
 export function HeroPage() {
   const navigate = useNavigate();
+  const { hash } = useLocation();
+  // "How it works" in the header lands here, from any page.
+  useEffect(() => {
+    if (hash === '#how') document.getElementById('how')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [hash]);
   const [mintInput, setMintInput] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -133,58 +136,38 @@ export function HeroPage() {
         )}
 
         <div className="hero-panel__meta">
-          <span className="pill">4 core pillars: Omens · Pray · Offer / Relics · My Altar</span>
           <AttributionBadge meta={feedMeta} pendingDetail="Solana live pools" />
         </div>
       </section>
 
-      <section className="section-block" aria-labelledby="devnet-live-heading">
+
+      <SpacesGallery />
+
+      <section id="how" className="section-block" aria-labelledby="how-heading">
         <div className="section-header">
           <div>
-            <h2 id="devnet-live-heading">Live on Solana Devnet</h2>
-            <p className="section-sub">
-              Deployed on-chain spaces running on program{' '}
-              <a
-                href={devnetExplorerUrl('address', SHRINE_PROGRAM_ID.toBase58())}
-                target="_blank"
-                rel="noreferrer"
-                className="link-muted"
-              >
-                {shortenAddress(SHRINE_PROGRAM_ID.toBase58(), 6, 6)} ↗
-              </a>
-              . Connect a devnet wallet to pray, list items, and mint Core NFTs.
-            </p>
+            <h2 id="how-heading">How it works</h2>
+            <p className="section-sub">Four steps, and no wallet needed for the first one.</p>
           </div>
-          <span className="pill pill--devnet">PROGRAM LIVE · DEVNET</span>
         </div>
-
-        <div className="shrine-grid shrine-grid--two">
-          {DEVNET_LIVE_SPACES.map((space) => (
-            <article key={space.spaceId} className="shrine-card shrine-card--devnet">
-              <div className="shrine-card__top">
-                <span className="pill pill--devnet">{space.badge}</span>
-                <span className="shrine-card__symbol">${space.symbol}</span>
-                <span className="pill pill--subtle">{space.kind}</span>
-              </div>
-              <h3 className="shrine-card__name">{space.name}</h3>
-              <div className="shrine-metrics">
-                <a
-                  href={devnetExplorerUrl('address', space.spacePda)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="link-muted"
-                >
-                  Space PDA: {shortenAddress(space.spacePda, 4, 4)} ↗
-                </a>
-              </div>
-              <div className="shrine-card__actions">
-                <Link to={`/s/${space.spaceId}`} className="btn btn--primary btn--full">
-                  Open {space.symbol} on Devnet
-                </Link>
-              </div>
-            </article>
-          ))}
-        </div>
+        <ol className="how-steps">
+          <li>
+            <h3>Read the Omens</h3>
+            <p>Every Shrine opens with three plain-English signs: who can mint or freeze the token, who holds it, and how its pools move.</p>
+          </li>
+          <li>
+            <h3>Light a lantern</h3>
+            <p>Pray once a day and your lantern floats up in the Shrine, for every visitor to see.</p>
+          </li>
+          <li>
+            <h3>Make an offering</h3>
+            <p>Place a candle or incense. It becomes a Core NFT on devnet, to keep or to gift.</p>
+          </li>
+          <li>
+            <h3>Keep your Altar</h3>
+            <p>Your offerings and relics gather on My Altar, a space of your own.</p>
+          </li>
+        </ol>
       </section>
 
       <StormySkies />
@@ -247,7 +230,8 @@ export function HeroPage() {
         {!loadingFeed && liveShrines.length > 0 && (
           <div className="shrine-grid">
             {liveShrines.map((shrine) => (
-              <article key={shrine.mint} className="shrine-card">
+              <article key={shrine.mint} className="shrine-card shrine-card--pictured">
+                <SpacePreview kind="shrine" styleId={ownLook(shrine.mint).styleId} />
                 <div className="shrine-card__top">
                   {shrine.imageUrl ? (
                     <img
@@ -303,7 +287,8 @@ export function HeroPage() {
             </div>
             <div className="shrine-grid">
               {SAMPLE_TOKEN_SHRINES.map((shrine) => (
-                <article key={shrine.mint} className="shrine-card">
+                <article key={shrine.mint} className="shrine-card shrine-card--pictured">
+                  <SpacePreview kind="shrine" styleId={ownLook(shrine.mint).styleId} />
                   <div className="shrine-card__top">
                     <span className={`mood-dot mood-dot--${shrine.mood}`} aria-hidden="true" />
                     <span className="shrine-card__symbol">${shrine.symbol}</span>

@@ -1,9 +1,12 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { CoingeckoCredit } from './AttributionBadge';
-import { Link, NavLink } from 'react-router-dom';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
 import { shortenAddress } from '../config/solana';
+import { SHRINE_PROGRAM_ID, devnetExplorerUrl } from '../config/shrine';
+import { activePlace, navItems } from '../lib/siteNav';
+import { BrandMark } from './BrandMark';
 import { DevnetWalletModal } from './DevnetWalletModal';
 
 interface LayoutProps {
@@ -12,61 +15,158 @@ interface LayoutProps {
 
 export function Layout({ children }: LayoutProps) {
   const { publicKey } = useWallet();
+  const { pathname, hash } = useLocation();
   const [walletHelperOpen, setWalletHelperOpen] = useState(false);
-  const altarPath = publicKey ? `/a/${publicKey.toBase58()}` : '/a/demo';
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const wallet = publicKey?.toBase58();
+  const altarPath = wallet ? `/a/${wallet}` : '/a/demo';
+  const items = navItems(altarPath, wallet ? ` (${shortenAddress(wallet, 3, 3)})` : '');
+  const here = activePlace(pathname, hash);
+
+  // A new page closes the phone menu; so does Escape.
+  useEffect(() => setMenuOpen(false), [pathname, hash]);
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
+
+  const openGuide = () => {
+    setMenuOpen(false);
+    setWalletHelperOpen(true);
+  };
+
+  const links = (where: string) =>
+    items.map((item) => (
+      <Link
+        key={`${where}-${item.place}`}
+        to={item.to}
+        className={`site-nav__link${here === item.place ? ' is-active' : ''}`}
+        aria-current={here === item.place ? 'page' : undefined}
+      >
+        {item.label}
+      </Link>
+    ));
 
   return (
     <div className="app-shell">
-      <header className="top-bar">
-        <div className="top-bar__inner">
-          <div className="top-bar__brand">
-            <Link to="/" className="brand-link">
-              <span aria-hidden="true">⛩️</span>
-              <span>godsare.fun</span>
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
+
+      <header className="site-header">
+        <div className="site-header__inner">
+          <div className="site-header__brand">
+            <Link to="/" className="site-brand" aria-label="godsare.fun, home">
+              <BrandMark size={30} />
+              <span className="site-brand__name">godsare.fun</span>
             </Link>
-            <span className="pill pill--devnet" title="Solana Devnet cluster only">
+            <span className="pill pill--devnet site-header__devnet" title="Solana Devnet only: test coins, no real money">
               DEVNET ONLY
             </span>
           </div>
 
-          <nav className="top-nav" aria-label="Primary navigation">
-            <NavLink
-              to="/"
-              end
-              className={({ isActive }) => `nav-link${isActive ? ' nav-link--active' : ''}`}
-            >
-              Omens &amp; Shrines
-            </NavLink>
-            <NavLink
-              to={altarPath}
-              className={({ isActive }) => `nav-link${isActive ? ' nav-link--active' : ''}`}
-            >
-              My Altar
-              {publicKey ? ` (${shortenAddress(publicKey.toBase58(), 3, 3)})` : ''}
-            </NavLink>
+          <nav className="site-nav" aria-label="Primary">
+            {links('top')}
           </nav>
 
-          <div className="top-bar__actions">
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm"
-              onClick={() => setWalletHelperOpen(true)}
-            >
-              Devnet Guide &amp; Faucet
+          <div className="site-header__actions">
+            <button type="button" className="btn btn--ghost btn--sm site-header__guide" onClick={openGuide}>
+              Devnet guide &amp; faucet
             </button>
             <WalletMultiButton />
+            <button
+              type="button"
+              className="site-menu-button"
+              aria-expanded={menuOpen}
+              aria-controls="site-menu"
+              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                {menuOpen ? (
+                  <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                ) : (
+                  <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                )}
+              </svg>
+            </button>
           </div>
         </div>
+
+        {menuOpen && (
+          <div id="site-menu" className="site-menu">
+            <nav className="site-menu__nav" aria-label="Primary">
+              {links('menu')}
+            </nav>
+            <button type="button" className="btn btn--ghost site-menu__guide" onClick={openGuide}>
+              Devnet guide &amp; faucet
+            </button>
+            <p className="site-menu__note">
+              <span className="pill pill--devnet">Devnet</span> Test coins, no real money.
+            </p>
+          </div>
+        )}
       </header>
 
-      <main className="main-content">{children}</main>
+      <main id="main" className="main-content" tabIndex={-1}>
+        {children}
+      </main>
 
       <footer className="site-footer">
-        <div className="site-footer__inner">
-          <span>Spiritual-culture entertainment · Devnet only, no real money</span>
-          <span>
-            <CoingeckoCredit /> · Authorities via Solana RPC
-          </span>
+        <div className="site-footer__grid">
+          <div className="site-footer__about">
+            <Link to="/" className="site-brand">
+              <BrandMark size={26} />
+              <span className="site-brand__name">godsare.fun</span>
+            </Link>
+            <p>Every Solana token has a Shrine. Read its Omens, light a lantern, and keep your relics on My Altar.</p>
+            <p className="site-footer__devnet">
+              <span className="pill pill--devnet">Devnet</span> Test coins, no real money.
+            </p>
+          </div>
+
+          <nav className="site-footer__col" aria-label="Explore">
+            <h2>Explore</h2>
+            <ul>
+              <li><Link to="/">Omens &amp; Shrines</Link></li>
+              <li><Link to={altarPath}>My Altar</Link></li>
+              {wallet && <li><Link to="/a/demo">Demo Altar</Link></li>}
+            </ul>
+          </nav>
+
+          <nav className="site-footer__col" aria-label="Learn">
+            <h2>Learn</h2>
+            <ul>
+              <li><Link to="/#how">How it works</Link></li>
+              <li>
+                <button type="button" className="site-footer__link-button" onClick={openGuide}>
+                  Devnet guide &amp; faucet
+                </button>
+              </li>
+            </ul>
+          </nav>
+
+          <div className="site-footer__col">
+            <h2>Data</h2>
+            <ul>
+              <li>
+                <CoingeckoCredit />
+              </li>
+              <li>Authorities via Solana RPC</li>
+              <li>
+                <a href={devnetExplorerUrl('address', SHRINE_PROGRAM_ID.toBase58())} target="_blank" rel="noreferrer">
+                  Our program on Explorer ↗
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div className="site-footer__base">
+          <span>© 2026 godsare.fun</span>
+          <span>Spiritual-culture entertainment</span>
         </div>
       </footer>
 
