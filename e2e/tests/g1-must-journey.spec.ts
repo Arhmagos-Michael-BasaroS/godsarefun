@@ -70,30 +70,30 @@ test.describe('Q1 G1 MUST User Journey', () => {
     expect(violations).toEqual([]);
   });
 
-  test('Pray tab lights vigil lantern and exposes devnet wallet + faucet helper', async ({
+  test('Pray tab: the local lantern preview, the on-chain prayer path, and the devnet wallet + faucet helper', async ({
     page,
   }) => {
     const violations = attachNetworkGuards(page);
-    await page.goto(`/s/${SAMPLE_MINTS.BONK}`);
 
+    // A token with no devnet Shrine: the lantern is a local preview and the page points to the live devnet Shrines.
+    await page.goto(`/s/${SAMPLE_MINTS.MAINNET_ONLY}`);
     await page.getByRole('tab', { name: /^Pray$/i }).click();
-
-    const lanternBadge = page.getByText(/Vigil lanterns lit:/i);
-    await expect(lanternBadge).toBeVisible();
-    const beforeText = await lanternBadge.innerText();
-    const beforeCount = Number.parseInt(beforeText.replace(/\D+/g, ''), 10);
-
     await page.locator('#prayer-note-input').fill('May the long tail shine brightly.');
-    await page.getByRole('button', { name: /Light a Prayer Lantern/i }).click();
+    await page.getByRole('button', { name: /Light Local Lantern Preview/i }).click();
+    await expect(page.getByText(/Preview lanterns lit: 1/i)).toBeVisible();
+    await expect(page.getByRole('link', { name: /BONK \(Shrine\)/i })).toBeVisible();
 
-    await expect(lanternBadge).toContainText(String(beforeCount + 1));
+    // BONK has a devnet Shrine (opened at its real address): praying is an on-chain transaction behind a wallet.
+    await page.goto(`/s/${SAMPLE_MINTS.BONK}`);
+    await page.getByRole('tab', { name: /^Pray$/i }).click();
+    await expect(page.getByText(/Vigil lanterns lit:/i)).toBeVisible();
+    const connect = page.getByRole('button', { name: /Connect Devnet Wallet to Pray On-Chain/i });
+    await expect(connect).toBeVisible({ timeout: 20_000 });
 
-    // Wallet modal & devnet faucet link are reachable without leaving Shrine
-    await expect(page.getByRole('link', { name: /Devnet Faucet/i }).first()).toHaveAttribute(
-      'href',
-      /faucet\.solana\.com/i
-    );
-    await page.getByRole('button', { name: /Connect Wallet/i }).click();
+    // The wallet helper: the official faucet (devnet's RPC airdrop is closed) and the wallet chooser.
+    await connect.click();
+    await expect(page.getByRole('link', { name: /Official Solana Faucet/i })).toHaveAttribute('href', /faucet\.solana\.com\/\?cluster=devnet/);
+    await page.getByRole('button', { name: /Choose Solana Wallet/i }).click();
     await expect(page.locator('.wallet-adapter-modal-wrapper, [data-testid="wallet-modal"]')).toBeVisible();
 
     expect(violations).toEqual([]);

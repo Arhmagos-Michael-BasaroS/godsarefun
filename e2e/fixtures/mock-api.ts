@@ -31,6 +31,8 @@ export const SAMPLE_MINTS = {
   BONK: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263',
   WIF: 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm',
   JUP: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN',
+  /** Mainnet USDC: no devnet Shrine exists at this address, so the Pray tab offers the local lantern preview. */
+  MAINNET_ONLY: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
 } as const;
 
 export function buildMockOmens(mint: string): OmensResponse {
@@ -265,7 +267,9 @@ export function attachNetworkGuards(page: Page): NetworkViolation[] {
         detail: 'Browser attempted a mainnet-beta RPC request; devnet only is enforced.',
       });
     }
-    if (/coingecko\.com/i.test(url)) {
+    // The API hosts only: the key and the quota must stay behind the Worker. Token pictures from Coingecko's public
+    // image CDN (coin-images.coingecko.com, no key) are fine: the scene shows the token's icon from there.
+    if (/^https?:\/\/(pro-api|api)\.coingecko\.com\//i.test(url)) {
       violations.push({
         kind: 'direct-coingecko',
         url,
