@@ -22,6 +22,9 @@ export interface LivePoolShrine {
   liquidityUsd: number | null;
   volume24hUsd: number | null;
   change24hPct: number | null;
+  /** Coingecko's pool market cap and FDV in USD (market cap is often missing for new tokens). */
+  marketCapUsd?: number | null;
+  fdvUsd?: number | null;
   createdAtIso: string | null;
   mood: SkyWeather['mood'];
 }
