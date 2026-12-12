@@ -75,6 +75,9 @@ npx --no-install tsc --noEmit -p . && pass "worker types" || fail "worker types"
 (cd ../app && npm test --silent >"$RUN/app-test.log" 2>&1) && pass "app tests: $(grep -Eo 'Tests +[0-9]+ passed' "$RUN/app-test.log" | tail -1)" || { tail -20 "$RUN/app-test.log"; fail "app tests"; }
 # Same origin in production: the API base stays empty and the browser uses the public devnet RPC.
 (cd ../app && env -u VITE_API_BASE_URL -u VITE_SOLANA_RPC_URL npm run build >"$RUN/app-build.log" 2>&1) && pass "app build: $(du -sh ../app/dist | cut -f1) in app/dist" || { tail -20 "$RUN/app-build.log"; fail "app build"; }
+# Cloudflare refuses a Pages-style `_redirects` SPA rule next to single-page-application routing ("infinite loop",
+# code 100324) and only its servers check it: catch it here, before anything is uploaded (the first deploy, 12-12).
+[ ! -e ../app/dist/_redirects ] && pass "no _redirects in the assets (single-page-application routing does that job)" || fail "app/dist/_redirects exists: Cloudflare refuses it with single-page-application routing; remove app/public/_redirects"
 python3 - "$SECRETS_JSON" ../app/dist <<'P' || exit 1
 import json,os,sys
 vals=json.load(open(sys.argv[1])); hits=[]
