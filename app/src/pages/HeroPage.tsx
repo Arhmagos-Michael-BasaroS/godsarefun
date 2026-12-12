@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AttributionBadge } from '../components/AttributionBadge';
+import { StormySkies } from '../components/StormySkies';
 import {
   DEVNET_LIVE_SPACES,
   SHRINE_PROGRAM_ID,
@@ -185,6 +186,8 @@ export function HeroPage() {
           ))}
         </div>
       </section>
+
+      <StormySkies />
 
       <section className="section-block" aria-labelledby="shrines-heading">
         <div className="section-header">

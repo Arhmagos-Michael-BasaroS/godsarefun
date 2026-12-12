@@ -1,0 +1,116 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useConnection } from '@solana/wallet-adapter-react';
+import { PublicKey } from '@solana/web3.js';
+import { SHRINE_PROGRAM_ID } from '../config/shrine';
+import { shortenAddress } from '../config/solana';
+import { filterDiscoverableShrines } from '../lib/sacredFilter';
+import { decodeSpaceStateAccount, deriveSpacePda } from '../lib/shrineClient';
+import { selectStormyShrines } from '../lib/stormy';
+import { fetchTrendingShrines, formatCompactUsd } from '../lib/workerApi';
+import type { LivePoolShrine } from '../types/api';
+
+/**
+ * "Stormy skies 🌧️": trending tokens having a hard day (copy: Mnemosyne, M1 Stormy Shrines v1.0). The lantern
+ * line appears only where a devnet Shrine exists, with its real on-chain count; elsewhere it is left out.
+ * No % figure on the cards: the weather word carries it. Hidden while the feed is unavailable.
+ */
+export function StormySkies() {
+  const { connection } = useConnection();
+  const [stormy, setStormy] = useState<LivePoolShrine[] | null>(null);
+  const [lanterns, setLanterns] = useState<Record<string, bigint>>({});
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchTrendingShrines('24h', controller.signal)
+      .then((r) => setStormy(selectStormyShrines(filterDiscoverableShrines(r.shrines))))
+      .catch(() => {
+        if (!controller.signal.aborted) setStormy(null);
+      });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (!stormy || stormy.length === 0) return;
+    let active = true;
+    const pdas = stormy.map((s) => deriveSpacePda(new PublicKey(s.mint)));
+    connection
+      .getMultipleAccountsInfo(pdas, 'confirmed')
+      .then((infos) => {
+        if (!active) return;
+        const counts: Record<string, bigint> = {};
+        infos.forEach((info, i) => {
+          if (info && info.owner.equals(SHRINE_PROGRAM_ID)) {
+            counts[stormy[i].mint] = decodeSpaceStateAccount(pdas[i], info.data).prayersTotal;
+          }
+        });
+        setLanterns(counts);
+      })
+      .catch(() => {
+        /* no lantern line without a real count */
+      });
+    return () => {
+      active = false;
+    };
+  }, [connection, stormy]);
+
+  if (stormy === null) return null;
+
+  return (
+    <section className="section-block" aria-labelledby="stormy-heading">
+      <div className="section-header">
+        <div>
+          <h2 id="stormy-heading">Stormy skies 🌧️</h2>
+          <p className="section-sub">
+            A hard day for these tokens&apos; believers, by Coingecko&apos;s last 24 hours. Light a lantern beside them.
+          </p>
+        </div>
+      </div>
+
+      {stormy.length === 0 ? (
+        <p className="quiet-hint">Clear skies over the trending Shrines today. 🌤️</p>
+      ) : (
+        <>
+          <div className="shrine-grid">
+            {stormy.map((shrine) => {
+              const count = lanterns[shrine.mint];
+              return (
+                <article key={shrine.mint} className="shrine-card">
+                  <div className="shrine-card__top">
+                    {shrine.imageUrl ? (
+                      <img src={shrine.imageUrl} alt="" className="token-avatar" loading="lazy" />
+                    ) : (
+                      <span className="mood-dot mood-dot--ember" aria-hidden="true" />
+                    )}
+                    <span className="shrine-card__symbol">${shrine.symbol}</span>
+                    <span className="pill pill--sky-ember">Restless sky</span>
+                  </div>
+                  <h3 className="shrine-card__name">{shrine.name}</h3>
+                  <p className="shrine-card__tagline">Hard day for ${shrine.symbol}&apos;s believers. Keep them company.</p>
+                  <div className="shrine-metrics">
+                    <span>Pool depth: {formatCompactUsd(shrine.liquidityUsd)}</span>
+                    <span>24h volume: {formatCompactUsd(shrine.volume24hUsd)}</span>
+                  </div>
+                  {count !== undefined && (
+                    <p className="quiet-hint">
+                      {count > 0n ? `🏮 ${count.toString()} vigil lanterns lit here` : '🏮 No lantern yet. Be the first.'}
+                    </p>
+                  )}
+                  <code className="mint-chip" title={shrine.mint}>
+                    {shortenAddress(shrine.mint, 6, 6)}
+                  </code>
+                  <div className="shrine-card__actions">
+                    <Link to={`/s/${shrine.mint}`} className="btn btn--secondary btn--full">
+                      Read the Omens &amp; keep vigil
+                    </Link>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+          <p className="quiet-hint">Lanterns keep company; they don&apos;t move markets. Offerings never buy the token.</p>
+        </>
+      )}
+    </section>
+  );
+}
