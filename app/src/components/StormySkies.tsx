@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useConnection } from '@solana/wallet-adapter-react';
 import { PublicKey } from '@solana/web3.js';
-import { DEVNET_LIVE_SPACES, SHRINE_PROGRAM_ID } from '../config/shrine';
+import { DEVNET_LIVE_SHRINES, SHRINE_PROGRAM_ID } from '../config/shrine';
 import { shortenAddress } from '../config/solana';
 import { filterDiscoverableShrines } from '../lib/sacredFilter';
 import { decodeSpaceStateAccount, deriveSpacePda } from '../lib/shrineClient';
@@ -25,8 +25,9 @@ export function StormySkies() {
   useEffect(() => {
     const controller = new AbortController();
     // Two sources, the same rules: the trending feed + the devnet Shrine tokens (each read through the cache).
+    // Temples have no token, so they are never asked for pools.
     const showcase = Promise.allSettled(
-      DEVNET_LIVE_SPACES.map((s) => fetchTokenPoolShrine(s.spaceId, controller.signal))
+      DEVNET_LIVE_SHRINES.map((s) => fetchTokenPoolShrine(s.spaceId, controller.signal))
     ).then((rs) => rs.flatMap((r) => (r.status === 'fulfilled' && r.value ? [r.value] : [])));
     Promise.all([fetchTrendingShrines('24h', controller.signal), showcase])
       .then(([r, extra]) => {
