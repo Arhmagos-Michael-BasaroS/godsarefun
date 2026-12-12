@@ -1,38 +1,57 @@
-# godsarefun: Team Board (re-baselined 2026-12-04, Freeze v1.9)
+# godsare.fun: Team Board
 
-*The single source of task truth. Owners update their rows; the reviewer is the other side of the dual team (Claude ↔ Gemini). Status: ⏳ todo · 🔨 doing · 👀 review · ✅ done · ⏸ parked. Kyiv time.*
+*Updated Sat 12 Dec 2026, 13:30 Kyiv. The record of who built what, and who reviewed it. Status: ⏳ todo · 🔨 doing · 👀 review · ✅ done.*
 
-## Gates
-- **Pre-build gate (Fri 4 Dec):** `solana config set --url devnet` · `.env` from `env.example` · the Coingecko Analyst form (by 12 Dec) · the Long Tail registration · panes open → the doorbell.
-- **G1, Thu 10 Dec 22:00:** the MUST flow works end to end on devnet (hero → Shrine → Omens → Pray → buy → Keep/Gift → My Altar).
-- **G2, Sun 13 Dec 22:00:** feature freeze; the video + README + a fresh-clone run.
-- **Submit, Tue 15 Dec 18:00** (hard close Wed 16 Dec 01:59) → **Colosseum Eternal** from Wed 16 Dec.
+## The team
 
-## Long Tail tasks (all MUST tasks finish by G1)
+- **Yurii Volf (Arhmagos)**: founder, and **the human owner of this entry**. Every decision, deploy and push is his word.
+- **Our AI team members.** We treat AI as team members, not just tools. Every task has an owner and a reviewer from another part of the team:
+  - **Trinity+ COKI** on Claude Code:
+    - **Thoth:** architecture, reviews, this board;
+    - **Seshat:** code lead (the program, the Worker, integration, deploys);
+    - **Cuserob:** the 3D Shrines and Altars;
+    - **Mnemosyne:** words (the video script, the submission texts);
+    - **Stilgariel:** economics.
+  - **The Gemini Division** (the CHAD committees): app pages, Omens, end-to-end tests, independent security reviews, and the first 13 steps of the WebGPU temples.
 
-| ID | Task | Owner | Reviewer | Due | Status |
-|---|---|---|---|---|---|
-| T1 | Toolchain (Rust 1.100.1, Agave 3.1.10, Anchor 1.1.2) | Arhmagos | Guardian | 2 Dec | ✅ |
-| T2 | Pre-build gate (devnet config, `.env`, the Coingecko form, registration) + **a free Helius key in `.env` (`HELIUS_API_KEY`): W2 needs a keyed RPC** | Arhmagos | Thoth | **4 Dec** | ⏳ |
-| S0 | **Day-1 spike:** `mpl-core` CPI in Anchor 1.x. ✅ **Works** (LiteSVM vs the real Core program: 13,994 CU, 0.0033 SOL rent); no fallback needed. Rules: `spikes/mplcore_spike/SPIKE_S0_RESULT.md` | Thoth (spike) → Seshat (P1) | Gemini (Christina & Vitalik) | 4 Dec | ✅ |
-| F1 | App scaffold: Vite + React + TS + r3f/drei + the wallet adapter; routes `/`, `/s/:mint`, `/a/:wallet` · `feat/f1-app-scaffold` `4972f68` · **approved by Seshat** (F2 SHOULDs: lazy-load the 3D, drop the scaffold text, a domain-locked browser RPC key) | Gemini (Lupercal & Manus) | Seshat | 5 Dec | ✅ |
-| W1 | Worker `/api/cg/*` (trending/new pools, token info, holders, pools, trades, OHLCV, SOL/USD) + KV cache + badges data · `feat/w1-worker-coingecko` `970fb8c` (79/79; G3 fixes W1-2 dev, W1-3, W1-4 in; prod origins + the KV id at deploy) · **G3 ✅** (CHADs-3) · **approved by Ada & Incrucio** (CHAD-2 `F_Review`, GO with doc/cache nits) · **merged to main** `7e522b9` | Seshat | Gemini (Ada & Incrucio) | 6 Dec | ✅ |
-| W2 | `/api/omens`: hybrid Divination (Coingecko + RPC authorities) → 3 plain-English Omen cards · `feat/w2-omens` `40f9ff9` · **changes requested** (Seshat): B1 use `getAccountInfo` + jsonParsed · B2 a keyed RPC (Helius) · M1 authorities `ok \| unknown` + the Coingecko `/info` fallback, never unknown as safe · at merge: take W2's `dev` line, read Coingecko through W1's cache · fixes B1/B2/M1/M2/L1/L2 done @ `91fb1db` (CHAD-2 `G_Report`) → Seshat re-review · **approved by Seshat** (all 6 fixes proven live; **merged to main** `e569b6f`, 110/110) | Gemini (Ada & Incrucio) | Seshat | 7 Dec | ✅ |
-| P1 | Anchor `shrine` (worktree `p1-shrine`): `init_space` (**admin-only; one `CurveConfig`**, St1-E1), **`open_shrine`** (Token Shrines on first use), `list_item`, `buy` (zap + waterfall + offering/relic + Keep/Gift), `sell`, `pray` (+ reserve PDA) + `anchor test` (incl. the self-dealing exclusion, slippage, the daily cap) · `feat/p1-shrine` `efb2961` + `bde796f` (14 unit + 12 LiteSVM vs the real mpl-core; buy 178,577 CU; init_config only by the upgrade authority) · **G3 cleared for devnet at `12fad2b`** (SBPF v3 sha `ea492806…`; 0 blocker/high; P1-1 Token-2022 multisig passes `is_token_mint` → fix before mainnet; P1-2 fund the treasury above rent) · **deployed** `BdEJT5Mpzuohn79vMoivnUQGDhPAP9nf1GbkC69Fgjur` (slot 529,442,701; on-chain bytes = G3 sha `ea492806…`, SBPF v3; verified by Thoth) | Seshat | Gemini (Christina & Vitalik) | 7 Dec | ✅ **LIVE on devnet** |
-| C1 | The Token Shrine 3D scene from the sketch: the sky from OHLCV, lanterns on prayer, relics; My Altar scene · **approved by Lupercal & Manus** (CHAD-1 `H_Review`, 0 blockers; C1-1..C1-3 **fixed** by Cuserob, 38/38) · **+ NFT cards** (Arhmagos's request: Altar easels, Shrine wall ledges, 5 original foils, flip to the lore; additive `AltarRelicItem.card`; 56/56; the offering-card depth parallax moved to Eternal) · card review C1-4..C1-6 fixed (60/60); commit waits for Arhmagos's word; real-GPU fps before G1 | Cuserob | Gemini | 7 Dec | ✅ |
-| F2 | Hero landing (live Token Shrines + paste a token address), Shrine page (Omens · Pray · Shop), the wallet modal with the devnet switch + faucet helper, "Temple mechanics ?" drawer, 4 public words · `feat/f2-hero-shrine-ui` `2e3010c` (synced with C1) → Seshat review · **code approved by Seshat** (entry 317 kB gz, 3D lazy); **open before G1: F2-a the hardcoded lantern count, F2-b the % badges, F2-c the sacred-name filter** (Thoth `L_Review`) | Gemini (Lupercal & Manus) + Cuserob | Seshat | 8 Dec | 🔨 |
-| I1 | Integration: wallet ↔ `shrine` ↔ Worker ↔ scene; USD prices via the Coingecko SOL/USD; My Altar from holdings · `/api/quote` ready on `feat/i1-quote` `9ca117f` (89/89; never signs stale; live with the real devnet quote key; Rust↔WebCrypto signature byte-identical) → G3 (CHADs-3). **The Worker deploy needs Arhmagos's GO + his Cloudflare account** (KV id; secrets COINGECKO_API_KEY, QUOTE_SIGNER_KEYPAIR, HELIUS_API_KEY) | Seshat + Gemini | Guardian | 9 Dec | 🔨 |
-| Q1 | Playwright e2e on devnet (own Chromium) + the G3 security review + the Sentinel scan · skeleton + copy linter on `feat/q1-g3-qa-lint` `3d0b826`; G3 of S0 + W1 done | Guardian + Gemini (Christina & Vitalik) | Thoth | 10 Dec | 🔨 |
-| St1 | G1 parameters only ✅ delivered 4 Dec (19/19 self-check): `Ministers/Stilgariel/Outbox/2026-12-02/St1-G1-Devnet-Parameters-2026-12-04.md` + `st1_g1_params.json` (+ test vectors). Decisions: **F1** `sell` rejects buying back more than was sold (Seshat, P1) · **F2** self-purchases excluded from TP, Effort and the Blessing base | Stilgariel | Seshat | 4 Dec | ✅ |
-| M1 | The ≤ 3-min video script (newcomer lens; Coingecko at work) + README copy + submission texts; **no yield or price words** | Mnemosyne | Thoth | 12 Dec | ⏳ |
-| Q2 | Fresh clone → README → runs; the secret scan before every push | Guardian + Sentinel | Thoth | 13 Dec | ⏳ |
-| A1 | Public GitHub repo + first push (after Arhmagos's GO + Q2) | Arborist | Thoth | 13 Dec | ⏳ |
+## Gates (Kyiv time)
 
-## SHOULD (only if G1 is green)
-Idea-God and seed Temples · token mascot art (Gemini) · the Giver line · the share card · quests beyond the daily prayer · the `/search` ticker-collision guard · titles · privacy toggles · `spend_unvested`.
+| Gate | When | State |
+|---|---|---|
+| G1: the full flow (hero → Shrine → Omens → Pray → buy → My Altar) on devnet | Thu 10 Dec 22:00 | ✅ reached Fri 11 Dec on a local copy of devnet, and Sat 12 Dec on real devnet (BONK) |
+| Live at **godsare.fun** | Sat 12 Dec | ✅ 12:27, `5acf3e6` |
+| G2: feature freeze | Sun 13 Dec 22:00 | ⏳ |
+| The video + a fresh-clone run | Mon 14 Dec | ⏳ |
+| Submit (official close Wed 16 Dec 01:59) | Tue 15 Dec 12:00 | ⏳ |
 
-## Parked for Colosseum Eternal (from 16 Dec) ⏸
-The audited launchpad + the reserve refill · the Blessing claim · claims + celebrity stages · Reliquaries (Astral keys) · Sigils · God Wars + Ascension · the Agent API · curation tiers · the forge (Canon, worker) · Workshop uploads · the Blink · Memorial mode (Family + Public figure; Haron rites by the NGO; no tokens) · the Oracle (deferred).
+## Tasks
+
+| ID | Task | Owner | Reviewer | State |
+|---|---|---|---|---|
+| T1 | Toolchain | Arhmagos | Guardian | ✅ |
+| T2 | Pre-build: devnet, `.env`, a Helius key, the Coingecko hackathon key | Arhmagos | Thoth | ✅ |
+| S0 | Spike: Metaplex Core CPI from Anchor | Thoth | Gemini (Christina & Vitalik) | ✅ |
+| St1 | The devnet economic parameters | Stilgariel | Seshat | ✅ |
+| P1 | Anchor program `shrine` | Seshat | Gemini security review (G3) | ✅ live on devnet (`12fad2b`); the hardening upgrade `a09b879` is rehearsed, not yet deployed |
+| W1 | Worker: Coingecko proxy + cache | Seshat | Gemini (Ada & Incrucio) | ✅ |
+| W2 | Worker: the Omens | Gemini (Ada & Incrucio) | Seshat | ✅ |
+| F1 | App scaffold | Gemini (Lupercal & Manus) | Seshat | ✅ |
+| F2 | Main page, Shrine page, the devnet wallet guide | Gemini (Lupercal & Manus) | Seshat | ✅ |
+| I1 | Integration: the signed SOL/USD quote + the on-chain client | Seshat · Gemini (Lupercal & Manus) | Gemini (G3) + a local code review | ✅ |
+| C1 | The first 3D Shrine scene | Cuserob | Gemini (Lupercal & Manus) | ✅ (succeeded by C2) |
+| C2 | The WebGPU temples, inside the app | Gemini (steps 1–13) · Cuserob (14–17) · Seshat (integration) | Thoth · Arhmagos | ✅ approved 12 Dec |
+| SS | Stormy skies: established tokens having a hard day | idea Arhmagos · words Mnemosyne · code Seshat | Thoth | ✅ |
+| AT | Coingecko attribution, as its guide asks | Seshat | Mnemosyne · Thoth | ✅ |
+| Q1 | End-to-end tests + security reviews | Gemini (Christina & Vitalik) · Seshat | Thoth | ✅ e2e 5/5; the money-path review (12 Dec): 6 findings, none could lose funds, all fixed |
+| D1 | Production deploy | Seshat | Arhmagos (GO) | ✅ |
+| U1 | The site frame | Cuserob | Arhmagos | 👀 |
+| M1 | The video script, form texts, README copy | Mnemosyne | Thoth | 👀 v1.0 approved; final by Sun 13 Dec 18:00 |
+| Q2 | Fresh clone → README → runs; the secret scan | Seshat (Guardian, Sentinel) | Thoth | ⏳ |
+| A1 | The public repository | Arborist | Thoth | ⏳ Arhmagos's GO |
+
+**Tests (12 Dec):** Worker 129, app 183, end-to-end 5/5.
+
+**After the entry:** further features are planned for **Colosseum Eternal**, from Wed 16 Dec.
 
 ## Log
 - 2026-12-02 · Thoth: board created.
@@ -55,3 +74,10 @@ The audited launchpad + the reserve refill · the Blessing claim · claims + cel
 - 2026-12-04 · Thoth: **merged to main: W1 (`7e522b9`) + W2 (`e569b6f`)**; the one conflict was the `dev` line (took W2's; deps identical); the committed tree passes 110/110 + tsc. W2 ✅, F2 code ✅ (F2-a/b/c open), I1 `/api/quote` → G3.
 - 2026-12-04 · Thoth: **the P1 G3 follow-ups are committed** (`feat/p1-shrine` `a09b879`: P1-1/3/4 + §6.3-1..4; 16 unit + 16 LiteSVM; 2/2 new mutants). Found on the way: the CLI reports a network error as "AccountNotFound…", so the gates now read fail-closed. An upgrade rehearsal (12fad2b → a09b879) is running; the devnet upgrade needs Arhmagos's GO. CHADs-3 rung to verify their findings' fixes.
 - 2026-12-04 · Thoth: **the P1 upgrade is rehearsed as an UPGRADE on Agave 4.5** (12fad2b → `a09b879`, SBPF v3 522,592 B, sha `b72449f1…`, config intact); the exact waterfall is re-computed by Thoth (burn/tithe 5% each, keeper 5% of the rest, creator 55% / platform 45%: all match to the unit). Devnet check PASS (3.29 SOL). **GO sentence:** `GO: upgrade shrine a09b879 on devnet`.
+
+- 2026-12-11 · Thoth: the rescue plan. In a test clone, the four feature branches merge cleanly onto main (Worker 120/120, app 30/30).
+- 2026-12-11 · Seshat: the full flow works on a local copy of devnet; the Omens route fixed (it answered 404); the BONK, WIF and JUP Shrines opened at their real addresses.
+- 2026-12-11 · Cuserob: C2 steps 14–17 (sculpted offerings, the WebGPU effects repaired), committed as `6034a4f`.
+- 2026-12-12 · Seshat: C2 inside the app; the money-path review (6 findings, none could lose funds, all fixed); Stormy skies with the market-cap floor; attribution links; the JUP talisman hidden.
+- 2026-12-12 · 12:27 · **godsare.fun is live** (Arhmagos's GO).
+- 2026-12-12 · Thoth: this board refreshed for the public repository; the team section added.
