@@ -93,7 +93,9 @@ export function StormySkies() {
                   </div>
                   {count !== undefined && (
                     <p className="quiet-hint">
-                      {count > 0n ? `🏮 ${count.toString()} vigil lanterns lit here` : '🏮 No lantern yet. Be the first.'}
+                      {count === 0n
+                        ? '🏮 No lantern yet. Be the first.'
+                        : `🏮 ${count.toString()} vigil lantern${count === 1n ? '' : 's'} lit here`}
                     </p>
                   )}
                   <code className="mint-chip" title={shrine.mint}>
