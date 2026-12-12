@@ -32,6 +32,8 @@ interface CgPoolItem {
     name?: string | null;
     pool_created_at?: string | null;
     reserve_in_usd?: string | number | null;
+    market_cap_usd?: string | number | null;
+    fdv_usd?: string | number | null;
     volume_usd?: {
       h24?: string | number | null;
     };
@@ -165,6 +167,8 @@ export function parsePoolsEnvelope(envelope: WorkerEnvelope<CgPoolsBody>): LiveP
       liquidityUsd,
       volume24hUsd,
       change24hPct,
+      marketCapUsd: toFiniteNumber(pool?.attributes?.market_cap_usd),
+      fdvUsd: toFiniteNumber(pool?.attributes?.fdv_usd),
       createdAtIso: pool?.attributes?.pool_created_at ?? null,
       mood: moodFromChange(change24hPct),
     };
