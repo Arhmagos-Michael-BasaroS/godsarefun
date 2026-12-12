@@ -3,8 +3,10 @@
 // 36-byte message: b"godsarefun:solusd:v1" ‖ sol_usd_micro (u64 LE) ‖ expires_at (i64 LE),
 // a rate within $1–$100k, and `now ≤ expires_at ≤ now + 300 s`.
 //
-// G3 W1-1: NEVER sign a stale rate. The rate must come from W1's cache as `hit` or `miss` (never
-// `stale`), be ≤ 60 s old in our cache, and carry a CoinGecko `last_updated_at` ≤ 5 min old.
+// G3 W1-1: never sign a rate from the stale-if-error cache. The rate must come from W1's cache as `hit` or
+// `miss` (never `stale`), be ≤ 60 s old in our cache, and carry a CoinGecko `last_updated_at` ≤ 5 min old.
+// So a signed rate can be up to ≈ 5 min old and the quote lives 2 min more, and any quote can be replayed in
+// that window (the money-path review, 2026-12-12): accepted for DEVNET test SOL; tighten both before mainnet.
 
 import { cachedFetch } from './cache';
 import type { UpstreamConfig } from './coingecko';

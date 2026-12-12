@@ -74,3 +74,40 @@ describe('the devnet showcase Shrines are the ones opened at real token addresse
     }
   });
 });
+
+// ---- the money-path review, 2026-12-12 ----
+import { itemIdsToScan, recipientAtaKeys } from './shrineClient';
+
+describe('items: the newest are always read (a Shrine past 32 listings hid its new items)', () => {
+  it('reads every id while there are at most 100', () => {
+    expect(itemIdsToScan(0n)).toEqual([]);
+    expect(itemIdsToScan(2n)).toEqual([0n, 1n]);
+    expect(itemIdsToScan(100n)).toHaveLength(100);
+  });
+  it('past 100 it reads the newest 100 (one getMultipleAccountsInfo call)', () => {
+    const ids = itemIdsToScan(150n);
+    expect(ids).toHaveLength(100);
+    expect(ids[0]).toBe(50n);
+    expect(ids[ids.length - 1]).toBe(149n);
+  });
+});
+
+describe('a listing that raced another one reads in plain words', () => {
+  it('maps Anchor ConstraintSeeds (2006) to "someone just listed, try again"', () => {
+    expect(formatShrineError(new Error('failed: custom program error: 0x7d6'))).toMatch(/just listed|try again/i);
+  });
+});
+
+describe('the recipients of a buy', () => {
+  it('are the keeper (or the treasury when there is none), the creator and the treasury, without duplicates', () => {
+    const treasury = Keypair.generate().publicKey;
+    const creator = Keypair.generate().publicKey;
+    const mint = Keypair.generate().publicKey;
+    const config = { treasury } as never;
+    const noKeeper = { keeper: PublicKey.default, graceMint: mint } as never;
+    const item = { creator } as never;
+    expect(recipientAtaKeys(config, noKeeper, item)).toHaveLength(2); // keeper → treasury, deduplicated
+    const keeper = Keypair.generate().publicKey;
+    expect(recipientAtaKeys(config, { keeper, graceMint: mint } as never, item)).toHaveLength(3);
+  });
+});

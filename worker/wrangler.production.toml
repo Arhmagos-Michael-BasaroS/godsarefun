@@ -20,7 +20,8 @@ run_worker_first = ["/api/*"]                   # only the API runs the Worker; 
 
 [vars]
 COINGECKO_API_BASE = "https://pro-api.coingecko.com/api/v3"
-ALLOWED_ORIGINS = "https://godsare.fun,https://www.godsare.fun"
+# + a judge's fresh clone on localhost may read the live API (GET only, public data, rate-limited): README "Run it".
+ALLOWED_ORIGINS = "https://godsare.fun,https://www.godsare.fun,http://localhost:5173,http://127.0.0.1:5173"
 SOLANA_CLUSTER = "devnet"
 
 [[kv_namespaces]]

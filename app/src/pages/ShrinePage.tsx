@@ -18,6 +18,8 @@ import {
   currentUtcDay,
   fetchExistingRecipientAtas,
   fetchOnChainSpaceBundle,
+  fetchSpaceState,
+  recipientAtaKeys,
   formatShrineError,
   sendAndConfirm,
   type DecodedItem,
@@ -360,15 +362,17 @@ export function ShrinePage() {
     setTxLink(null);
 
     try {
-      let quote;
-      try {
-        quote = await fetchSignedSolUsdQuote();
-      } catch (quoteErr) {
-        const msg = quoteErr instanceof Error ? quoteErr.message : '';
-        throw new Error(
-          `Signed SOL/USD quote endpoint (/api/quote) is unavailable right now${msg ? ` (${msg})` : ''}.`
-        );
-      }
+      const getQuote = async () => {
+        try {
+          return await fetchSignedSolUsdQuote();
+        } catch (quoteErr) {
+          const msg = quoteErr instanceof Error ? quoteErr.message : '';
+          throw new Error(
+            `Signed SOL/USD quote endpoint (/api/quote) is unavailable right now${msg ? ` (${msg})` : ''}.`
+          );
+        }
+      };
+      const quote = await getQuote();
 
       const existingAtas = await fetchExistingRecipientAtas(
         connection,
@@ -380,19 +384,16 @@ export function ShrinePage() {
       const destination =
         disposition === 'keep' ? 'Keep' : item.kind === 'Offering' ? 'Offer' : 'Gift';
 
-      const { prepTransaction, transaction, assetKeypair } = buildBuyTx({
-        buyer: publicKey,
-        config: onChain.config,
-        space: onChain.space,
-        item,
-        destination,
-        quote,
-        existingAtas,
-      });
+      const buyArgs = { buyer: publicKey, config: onChain.config, space: onChain.space, item, destination } as const;
+      let { prepTransaction, transaction, assetKeypair } = buildBuyTx({ ...buyArgs, quote, existingAtas });
 
       if (prepTransaction) {
         setStatusNote('Initializing recipient Grace token accounts (step 1 of 2)...');
         await sendAndConfirm(sendTransaction, connection, prepTransaction);
+        // The quote lives 120 s and step 1 took a wallet approval + a confirmation: sign the buy with a FRESH quote.
+        // The recipients' accounts exist now, so the rebuilt buy carries no account-creation step.
+        const created = new Set(recipientAtaKeys(onChain.config, onChain.space, item).map((k) => k.toBase58()));
+        ({ prepTransaction, transaction, assetKeypair } = buildBuyTx({ ...buyArgs, quote: await getQuote(), existingAtas: created }));
         setStatusNote('Confirming Relics & Grace purchase (step 2 of 2)...');
       }
 
@@ -435,7 +436,8 @@ export function ShrinePage() {
       const ix = buildListItemIx({
         creator: publicKey,
         spaceId: new PublicKey(mint),
-        nextItemId: onChain.space.nextItemId,
+        // The live counter, not the cached one: a refresh can trail the chain, and the item PDA is seeded by it.
+        nextItemId: (await fetchSpaceState(connection, new PublicKey(mint)))?.nextItemId ?? onChain.space.nextItemId,
         kind: listKind,
         usdCents,
         name: listName.trim(),
