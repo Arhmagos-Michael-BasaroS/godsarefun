@@ -78,7 +78,7 @@ for root,_,files in os.walk(sys.argv[2]):
 if hits: print('  FAIL  a secret is inside the public app bundle:',[(k,f) for k,f in hits]); sys.exit(1)
 print('  PASS  no secret inside the public app bundle')
 P
-"$R/scripts/secret-scan.sh" >"$RUN/scan.log" 2>&1 && pass "repo secret scan" || { cat "$RUN/scan.log"; fail "repo secret scan"; }
+bash "$R/scripts/secret-scan.sh" >"$RUN/scan.log" 2>&1 && pass "repo secret scan" || { cat "$RUN/scan.log"; fail "repo secret scan"; }
 
 step 4 "the production config"
 python3 - "$CONF" "$GEN" "$DOMAIN" <<'P'
