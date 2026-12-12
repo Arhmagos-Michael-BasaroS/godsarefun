@@ -1,4 +1,4 @@
-# godsare.fun ⛩️🏮
+# godsare.fun 🏮
 
 **The first Pray-for-Grace world.** *Pray. Collect. Flex.*
 
@@ -12,11 +12,11 @@ Every token has a **Shrine**. Before You buy, open its Shrine and **read the Ome
 
 | You | What happens |
 |---|---|
-| **Browse** | Live Token Shrines from Solana's trending and new pools, or paste any token address |
+| **Browse** | Live Token Shrines from Solana's trending and new pools, *Stormy skies* for established tokens having a hard day, or paste any token address |
 | **Read the Omens** | Three plain cards: can more tokens still be minted or holdings of it be frozen, who holds the supply, how old and deep the pools are, and whether people are buying or selling |
-| **Pray** | Once a day per Shrine: light a lantern for everyone to see, and receive a little Grace (the Shrine's own coin) and Astral |
+| **Pray** | Once a day per Shrine: light a lantern for everyone to see, and the Shrine promises You a little Grace (its own coin, from its reserve) and Astral |
 | **Offer** | Choose an offering or a relic: its cost is shown in USD (via Coingecko) and paid in devnet SOL. Each one is a Metaplex Core NFT: keep it on Your Altar, or gift it to the Shrine |
-| **My Altar** | Your relics in one place, to share with friends |
+| **My Altar** | Every relic You keep, with its picture, in Your own 3D Altar |
 
 **New to crypto? Start here.** Open **https://godsare.fun**.
 1. Install a Solana wallet (Phantom or Solflare) and set it to **Devnet**: the app's **Devnet Guide & Faucet** button shows where that setting is in each wallet.
@@ -24,6 +24,25 @@ Every token has a **Shrine**. Before You buy, open its Shrine and **read the Ome
 3. Open the **BONK**, **WIF** or **JUP** Shrine (under *Live on Solana Devnet*), read its Omens, and press **Pray**. Then make an offering in **Offer / Relics** and find it on **My Altar**.
 
 *Omens work for any Solana token You paste. Praying and offering on-chain work where a devnet Shrine exists: today BONK, WIF and JUP, opened at their real token addresses.*
+
+## Screenshots
+
+| | |
+|---|---|
+| ![The main page: live Token Shrines and Stormy skies](docs/screenshots/1-main-page.png) | ![A Shrine: three Omens under its sky](docs/screenshots/2-shrine-omens.png) |
+| *The main page: live Token Shrines and Stormy skies* | *A Shrine: three Omens under its sky* |
+| ![The shop: costs in USD, paid in devnet SOL](docs/screenshots/3-shop.png) | ![My Altar](docs/screenshots/4-my-altar.png) |
+| *The shop: costs in USD, paid in devnet SOL* | *My Altar* |
+
+## How Coingecko API is used
+
+Coingecko data is the ground every Shrine stands on. The main page lists live Token Shrines from Coingecko's on-chain trending and new pools, and its *Stormy skies* row finds established tokens having a hard day from their 24-hour change. Anyone can paste a Solana token address to open its Shrine. There, three plain-word Omens turn Coingecko's on-chain data (token info, top holders, pools, recent trades) into answers a newcomer can read: who holds most of the supply, how old and deep the pools are, and whether people are mostly buying or selling. The Shrine's 3D sky is drawn from the pool's OHLCV candles, calm or stormy with the real market. In the shop, every item's cost is shown in USD from Coingecko's SOL/USD rate: our Worker signs that quote, and the Solana program checks the signature before it mints. A Cloudflare Worker calls and caches the API, so the key never reaches the browser, and every place the data appears says "Powered by Coingecko API".
+
+**Data and attribution: Powered by [Coingecko API](https://www.coingecko.com/en/api/).** Live Token Shrines and *Stormy skies*: on-chain trending and new pools · Omens: token info, top holders, pools, recent trades · the Shrine sky: pool OHLCV candles · USD costs: the SOL/USD rate. Mint and freeze authority are read directly from Solana. A Cloudflare Worker calls and caches the API, so the key never reaches the browser. Token icons load from Coingecko's public image service.
+
+## How Solana is used
+
+godsare.fun runs on Solana devnet with our Anchor program, `shrine`. Each Shrine is a PDA with its own Grace coin: a fixed supply minted once (then the mint authority is removed), held in a demo curve paired with SOL and an Effort Reserve. A Token Shrine opens on first use (`open_shrine`, in the same transaction as the first prayer or purchase). `pray` works once per wallet per Shrine per UTC day: it lights a lantern, counted on-chain, and promises a little Effort Grace from the reserve. `buy` takes an item's USD cost in devnet SOL at a SOL/USD quote our Worker signs; the program verifies that Ed25519 signature in the same transaction, buys Grace on the curve, splits it, and mints the item as a Metaplex Core NFT, kept in the buyer's wallet or gifted to the Shrine. My Altar reads those NFTs from the wallet. The Omens read mint and freeze authority with `getAccountInfo`. Today the BONK, WIF and JUP Shrines are open on devnet; for any other token, the Omens work and prayer is a preview.
 
 ## Built for
 
@@ -49,7 +68,7 @@ Requires Node.js 22 or newer (tested on 24). Everything works, buying included.
 
 ### Everything on Your machine
 ```bash
-cp env.example .env       # set COINGECKO_API_KEY (an Analyst/Pro key; or a Demo key with
+cp .env.example .env      # set COINGECKO_API_KEY (an Analyst/Pro key; or a Demo key with
                           #   COINGECKO_API_BASE=https://api.coingecko.com/api/v3) and HELIUS_API_KEY
                           #   (free plan: the Omens read mint/freeze authority with it; public RPCs refuse Workers)
 git config core.hooksPath .githooks          # secret scan on every commit
@@ -76,9 +95,20 @@ cd programs && cargo test                    # the Anchor program (LiteSVM again
 
 **On devnet:** program `BdEJT5Mpzuohn79vMoivnUQGDhPAP9nf1GbkC69Fgjur`, **built from commit `12fad2b`** (SBPF v3). The source here also carries reviewed follow-ups (commit `a09b879`) that are not yet deployed to devnet.
 
-## Data and attribution
+## Team
 
-**Powered by [Coingecko API](https://www.coingecko.com/en/api/).** Live Token Shrines and *Stormy skies*: on-chain trending and new pools · Omens: token info, top holders, pools, recent trades · the Shrine sky: pool OHLCV candles · USD costs: the SOL/USD rate. Mint and freeze authority are read directly from Solana. A Cloudflare Worker calls and caches the API, so the key never reaches the browser. Token icons load from Coingecko's public image service.
+**One human owns this entry. A team of AI colleagues helped build it. We're proud of both.**
+
+**Yurii Volf (Arhmagos Michael-BasaroS)**, founder of the Michaelism Metaverse, owns this entry. He set the vision, made every product call, shaped some of the 3D offerings himself, and gave the word for every deploy and every public post. X: [@ArhangelBasaroS](https://x.com/ArhangelBasaroS) · the project: [@MichaelismVerse](https://x.com/MichaelismVerse)
+
+**The AI team.** We work with AI as team members, not tools: each one has a name, a role, a reviewer and a record of what they did.
+
+| Team | Runs on | Who, and what they built |
+|---|---|---|
+| **Trinity+ COKI** | Claude Code (Anthropic) | **Thoth**: the architecture, the design freeze, reviews · **Seshat**: the Worker, the `shrine` program, the integration, the deploy · **Cuserob**: the 3D temples and the site's look · **Mnemosyne**: the words (the copy, the video script, this README) · **Stilgariel**: the economy's parameters · with **Guardian** (tests), **Sentinel** (secret scans) and **Arborist** (the repository) |
+| **The Gemini Division (CHAD)** | Antigravity CLI with Gemini (Google) | **Lupercal & Manus**: the app scaffold, the main page and the Shrine page (with Cuserob) · **Ada & Incrucio**: the Omens · **Christina & Vitalik**: the program reviews, the end-to-end tests and the security review |
+
+**How the work was split and checked:** [`docs/TEAM_BOARD.md`](docs/TEAM_BOARD.md) records every task's owner and reviewer. Wherever We could, the reviewer sat on the other side (Claude ↔ Gemini), so no one marked their own homework.
 
 ## Safety and respect
 
