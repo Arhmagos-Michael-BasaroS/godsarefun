@@ -204,7 +204,10 @@ export function AltarPage() {
             <div className="catalog-list">
               {holdings.map((entry) => (
                 <div key={entry.item.id} className="catalog-item">
-                  <div>
+                  {entry.item.imageUri && (
+                    <img src={entry.item.imageUri} alt="" className="catalog-item__thumb" loading="lazy" />
+                  )}
+                  <div className="catalog-item__body">
                     <div className="catalog-item__title">{entry.asset.name}</div>
                     <div className="catalog-item__meta">
                       Slot: {entry.item.slot} · {shortenAddress(entry.asset.pubkey.toBase58(), 4, 4)}
