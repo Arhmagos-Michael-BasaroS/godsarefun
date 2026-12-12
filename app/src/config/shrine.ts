@@ -29,10 +29,16 @@ export interface DevnetLiveSpace {
   name: string;
   kind: 'Temple' | 'Shrine';
   badge: string;
+  /** A Temple's one line for its card (Mnemosyne's drafts, 12-12; final words by Sun 13 Dec 18:00). */
+  tagline?: string;
 }
 
-// The showcase Token Shrines, opened on devnet AT THE REAL TOKEN ADDRESSES (programs/scripts/open-devnet-shrines.mjs),
-// so one page has live Omens (mainnet data) and on-chain Pray / buy (devnet). Each lists a candle and a fan relic.
+// The showcase spaces on devnet (programs/scripts/open-devnet-shrines.mjs, every one read back from the chain).
+// Token Shrines sit AT THE REAL TOKEN ADDRESSES, so one page has live Omens (mainnet data) and on-chain Pray / buy
+// (devnet). BONK and WIF list a candle and a fan relic (11 Dec); every Shrine since lists the candle only ("no brand
+// before claim"). Temples are Our own original gods (no world-faith deity or concept, no real person, no brand); their
+// space_id is sha256("godsare.fun/temple/<slug>"), the keeper is the house, and each lists a candle, an incense and
+// its seal.
 export const DEVNET_LIVE_SPACES: readonly DevnetLiveSpace[] = [
   {
     spaceId: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263',
@@ -58,7 +64,120 @@ export const DEVNET_LIVE_SPACES: readonly DevnetLiveSpace[] = [
     kind: 'Shrine',
     badge: 'Live Token Shrine',
   },
+  {
+    spaceId: 'HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3',
+    spacePda: '5WWMyC8CL4x7ZTYKXfSXEzEsvmA4EedCD6Y1so4L8opp',
+    symbol: 'PYTH',
+    name: 'Pyth Network Token Shrine',
+    kind: 'Shrine',
+    badge: 'Live Token Shrine',
+  },
+  {
+    spaceId: 'jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL',
+    spacePda: '8CkBWZ2xGqEx5JZhUH6bkLmqp37cWbs2KMJAhGZ4M9oU',
+    symbol: 'JTO',
+    name: 'JITO Token Shrine',
+    kind: 'Shrine',
+    badge: 'Live Token Shrine',
+  },
+  {
+    spaceId: '4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R',
+    spacePda: '2nARFv2mTu2zUnJcG4AE8rDPWbcV8PApq85cnaXgAxyr',
+    symbol: 'RAY',
+    name: 'Raydium Token Shrine',
+    kind: 'Shrine',
+    badge: 'Live Token Shrine',
+  },
+  {
+    spaceId: 'orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE',
+    spacePda: 'BjpvPzSWLocpxKK8ZtXM6haPEaRwXPWuBgZBsPRzQB3',
+    symbol: 'ORCA',
+    name: 'Orca Token Shrine',
+    kind: 'Shrine',
+    badge: 'Live Token Shrine',
+  },
+  {
+    spaceId: 'rndrizKT3MK1iimdxRdWabcF7Zg7AR5T4nud4EkHBof',
+    spacePda: '5cxsFL5bSTsWMCYB8rKmpUiNzuxEKq3VkPcmrm6Kt852',
+    symbol: 'RENDER',
+    name: 'Render Token Shrine',
+    kind: 'Shrine',
+    badge: 'Live Token Shrine',
+  },
+  {
+    spaceId: 'hntyVP6YFm1Hg25TN9WGLqM12b8TQmcknKrdu1oxWux',
+    spacePda: '8xPPhjqBLuzoY7gtgMpszpGHuM1zS9yne8eDSswk345u',
+    symbol: 'HNT',
+    name: 'Helium Network Token Shrine',
+    kind: 'Shrine',
+    badge: 'Live Token Shrine',
+  },
+  {
+    spaceId: '7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr',
+    spacePda: '3Kud7N1jJUmNY5gCdFoDw4HLj7QgLkZEbgML3wGkmAq5',
+    symbol: 'POPCAT',
+    name: 'POPCAT Token Shrine',
+    kind: 'Shrine',
+    badge: 'Live Token Shrine',
+  },
+  {
+    spaceId: '2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv',
+    spacePda: 'E2GRXg5KhGrzNC82x75teqdNxrGd3YvMAYVrhXCW46P7',
+    symbol: 'PENGU',
+    name: 'Pudgy Penguins Token Shrine',
+    kind: 'Shrine',
+    badge: 'Live Token Shrine',
+  },
+  {
+    spaceId: 'MEW1gQWJ3nEXg2qgERiKu7FAFj79PHvQVREQUzScPP5',
+    spacePda: 'CSoFzVfmpr1zeRkosPoKQD86pZQ83GNkno443twh17nZ',
+    symbol: 'MEW',
+    name: 'cat in a dogs world Token Shrine',
+    kind: 'Shrine',
+    badge: 'Live Token Shrine',
+  },
+  {
+    spaceId: '5vEQYBzGKSfbX475kZaun5LkDWEQKc49EKVXccNdfqxa',
+    spacePda: 'L3sNuCmTbACj3oeEsnn8oh9HMaNXJmJQJjZ3kcYnr3Z',
+    symbol: 'SING',
+    name: 'Temple of the Singularity',
+    kind: 'Temple',
+    badge: 'Live Temple',
+    tagline: 'The god of the moment everything changes.',
+  },
+  {
+    spaceId: 'H4RgCmTh1oJKohCyWvoX2oqaUn5Fa4wgVfXNHVnWR49L',
+    spacePda: 'BV8Nh7xqx3s4JYC4EXv5TacJoubaVSDwQMmb82kvuraA',
+    symbol: 'LIGHT',
+    name: 'Temple of Light',
+    kind: 'Temple',
+    badge: 'Live Temple',
+    tagline: 'The god of what we see by.',
+  },
+  {
+    spaceId: '55N5YiHTakekNrcU7fiiRm935JkCUfPmb5sHahhRX9UK',
+    spacePda: 'KUFyYcUUF26DgQSwwgFqvWgnRd2dLGJdmsH9A1YnjaK',
+    symbol: 'VICTR',
+    name: 'Temple of Victory',
+    kind: 'Temple',
+    badge: 'Live Temple',
+    tagline: 'The god of the day we win.',
+  },
+  {
+    spaceId: '6BZqJBYCcgNqytbfDRMHgFnSKYbkXykfuhxckSggh91h',
+    spacePda: '4C4JPGWhsF7fejNXneBL5kWU569C34Xu62tdyNpEukrg',
+    symbol: 'MCHLM',
+    name: 'Michaelism Temple',
+    kind: 'Temple',
+    badge: 'Live Temple',
+    tagline: 'The home Temple of the Michaelism Metaverse.',
+  },
 ];
+
+/** The Token Shrines among them (the ones with a real token, so with Coingecko pools). */
+export const DEVNET_LIVE_SHRINES = DEVNET_LIVE_SPACES.filter((s) => s.kind === 'Shrine');
+/** The house Temples among them (no token, so no Coingecko data). */
+export const DEVNET_LIVE_TEMPLES = DEVNET_LIVE_SPACES.filter((s) => s.kind === 'Temple');
 
 /**
  * Listings the shop never shows. "No brand before claim" (Arhmagos, 12-12): no paid item under a company's name until

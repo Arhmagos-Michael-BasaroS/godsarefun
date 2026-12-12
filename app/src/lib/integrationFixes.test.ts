@@ -1,7 +1,8 @@
 // G1 integration fixes (2026-12-11/12), each found by walking the real flow in a browser.
 import { Keypair, PublicKey, Transaction, SystemProgram } from '@solana/web3.js';
 import { describe, expect, it, vi } from 'vitest';
-import { DEVNET_LIVE_SPACES } from '../config/shrine';
+import { createHash } from 'node:crypto';
+import { DEVNET_LIVE_SHRINES, DEVNET_LIVE_SPACES, DEVNET_LIVE_TEMPLES } from '../config/shrine';
 import { devnetFaucetUrl } from '../config/solana';
 import { normalizeAssetUri } from './cardMetadata';
 import { formatShrineError, sendAndConfirm, deriveSpacePda } from './shrineClient';
@@ -64,14 +65,31 @@ describe('relic metadata on our own hosts loads from the app itself (any host: l
   });
 });
 
-describe('the devnet showcase Shrines are the ones opened at real token addresses', () => {
-  it('lists BONK, WIF and JUP with their real mints and the right space PDAs', () => {
-    expect(DEVNET_LIVE_SPACES.map((s) => s.symbol)).toEqual(['BONK', 'WIF', 'JUP']);
+describe('the devnet showcase spaces are the ones opened on-chain (open-devnet-shrines.mjs)', () => {
+  it('lists the Token Shrines at their real mints and the house Temples, each with the right space PDA', () => {
+    expect(DEVNET_LIVE_SHRINES.map((s) => s.symbol)).toEqual([
+      'BONK', 'WIF', 'JUP', 'PYTH', 'JTO', 'RAY', 'ORCA', 'RENDER', 'HNT', 'POPCAT', 'PENGU', 'MEW',
+    ]);
+    expect(DEVNET_LIVE_TEMPLES.map((s) => s.symbol)).toEqual(['SING', 'LIGHT', 'VICTR', 'MCHLM']);
+    expect(DEVNET_LIVE_SPACES).toHaveLength(DEVNET_LIVE_SHRINES.length + DEVNET_LIVE_TEMPLES.length);
     expect(DEVNET_LIVE_SPACES[0].spaceId).toBe('DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263');
+    expect(new Set(DEVNET_LIVE_SPACES.map((s) => s.spaceId)).size).toBe(DEVNET_LIVE_SPACES.length);
     for (const s of DEVNET_LIVE_SPACES) {
-      expect(s.kind).toBe('Shrine');
       expect(deriveSpacePda(new PublicKey(s.spaceId)).toBase58()).toBe(s.spacePda);
+      expect(new TextEncoder().encode(s.symbol).length).toBeLessThanOrEqual(10); // MAX_SYMBOL_LEN
     }
+  });
+
+  it("a Temple's space_id is sha256(\"godsare.fun/temple/<slug>\"), so anyone can derive it again", () => {
+    const slugs = ['singularity', 'light', 'victory', 'michaelism'];
+    expect(DEVNET_LIVE_TEMPLES.map((t) => t.spaceId)).toEqual(
+      slugs.map((slug) => new PublicKey(createHash('sha256').update(`godsare.fun/temple/${slug}`).digest()).toBase58())
+    );
+    for (const t of DEVNET_LIVE_TEMPLES) expect(t.tagline).toBeTruthy();
+  });
+
+  it('never uses MICH (our real ERC-20) as a Grace symbol', () => {
+    expect(DEVNET_LIVE_SPACES.some((s) => s.symbol === 'MICH')).toBe(false);
   });
 });
 
