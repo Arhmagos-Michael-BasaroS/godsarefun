@@ -48,10 +48,17 @@ step 2 "the secrets (values never printed)"
 python3 - "$ENV_FILE" "$QUOTE_KP" "$SECRETS_JSON" "$SMOKE_ENV" <<'P' || exit 1
 import json,sys
 env,kp_path,out,smoke=sys.argv[1:]
+def parse(v):
+    # dotenv rules, as `wrangler dev --env-file` reads them: surrounding quotes go, and an unquoted ` #` starts a comment.
+    v=v.strip()
+    if len(v)>=2 and v[0]==v[-1] and v[0] in '"\'': return v[1:-1]
+    return v.split(' #',1)[0].strip()
 vals={}
 for l in open(env,encoding='utf-8'):
-    k,_,v=l.rstrip('\r\n').partition('=')
-    if k in('COINGECKO_API_KEY','HELIUS_API_KEY'): vals[k]=v.strip()
+    l=l.rstrip('\r\n')
+    if l.startswith('export '): l=l[7:]
+    k,_,v=l.partition('=')
+    if k.strip() in('COINGECKO_API_KEY','HELIUS_API_KEY'): vals[k.strip()]=parse(v)
 for k in('COINGECKO_API_KEY','HELIUS_API_KEY'):
     if not vals.get(k): print(f"  FAIL  {k} is empty in {env}"); sys.exit(1)
 kp=json.load(open(kp_path))
@@ -115,12 +122,11 @@ fi
 [[ "$KV_ID" =~ ^[0-9a-f]{32}$ ]] || fail "could not read the KV id"
 sed -i "s/REPLACE_WITH_KV_ID/$KV_ID/" "$CONF" "$GEN"; grep -q "$KV_ID" "$GEN" && pass "KV $KV_TITLE = $KV_ID (written into $CONF: commit it)"
 
-step 7 "deploy"
-WR deploy -c "$GEN" >"$RUN/deploy.log" 2>&1 || { tail -30 "$RUN/deploy.log"; fail "wrangler deploy"; }
+step 7 "deploy (the code and its 3 secrets go live together, as ONE version)"
+WR deploy -c "$GEN" --secrets-file "$SECRETS_JSON" >"$RUN/deploy.log" 2>&1 || { tail -30 "$RUN/deploy.log"; fail "wrangler deploy"; }
 URL_DEV=$(grep -Eo 'https://[a-z0-9.-]+\.workers\.dev' "$RUN/deploy.log" | head -1)
 VERSION=$(grep -Eio 'Current Version ID: [0-9a-f-]+' "$RUN/deploy.log" | head -1)
-pass "deployed: ${URL_DEV:-no workers.dev URL} · $VERSION"
-WR secret bulk "$SECRETS_JSON" -c "$GEN" >"$RUN/secret.log" 2>&1 && pass "3 secrets set (a new version with them is live)" || { tail -10 "$RUN/secret.log"; fail "wrangler secret bulk"; }
+pass "deployed with its 3 secrets: ${URL_DEV:-no workers.dev URL} · $VERSION"
 
 step 8 "the production smoke"
 sleep 5

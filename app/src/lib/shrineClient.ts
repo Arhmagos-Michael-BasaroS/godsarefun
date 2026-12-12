@@ -56,7 +56,8 @@ const ACC_DISC_WORSHIPPER = [189, 99, 73, 228, 125, 113, 70, 103];
 const BPS = 10_000n;
 const LAMPORTS_PER_SOL_BIGINT = 1_000_000_000n;
 const SECONDS_PER_DAY = 86_400;
-const MAX_ITEMS_SCAN = 32;
+/** One getMultipleAccountsInfo call reads at most 100 accounts: the newest 100 items are shown. */
+const MAX_ITEMS_SCAN = 100;
 
 export type ShrineItemKind = 'Offering' | 'Relic';
 export type ShrineDestination = 'Keep' | 'Offer' | 'Gift';
@@ -776,22 +777,29 @@ function fitsLegacyTxMtu(tx: Transaction): boolean {
   }
 }
 
+/** The Grace token accounts a buy pays: the keeper (the treasury when there is none), the creator, the treasury. */
+export function recipientAtaKeys(
+  config: Pick<DecodedConfig, 'treasury'>,
+  space: Pick<DecodedSpaceState, 'keeper' | 'graceMint'>,
+  item: Pick<DecodedItem, 'creator'>
+): PublicKey[] {
+  const hasKeeper = !space.keeper.equals(PublicKey.default);
+  const keeperOwner = hasKeeper ? space.keeper : config.treasury;
+  const unique = new Map<string, PublicKey>();
+  for (const owner of [keeperOwner, item.creator, config.treasury]) {
+    const ata = deriveAssociatedTokenAddress(owner, space.graceMint);
+    unique.set(ata.toBase58(), ata);
+  }
+  return Array.from(unique.values());
+}
+
 export async function fetchExistingRecipientAtas(
   connection: Connection,
   config: DecodedConfig,
   space: DecodedSpaceState,
   item: DecodedItem
 ): Promise<Set<string>> {
-  const hasKeeper = !space.keeper.equals(PublicKey.default);
-  const keeperOwner = hasKeeper ? space.keeper : config.treasury;
-
-  const uniqueAtaKeys = new Map<string, PublicKey>();
-  for (const owner of [keeperOwner, item.creator, config.treasury]) {
-    const ata = deriveAssociatedTokenAddress(owner, space.graceMint);
-    uniqueAtaKeys.set(ata.toBase58(), ata);
-  }
-
-  const keys = Array.from(uniqueAtaKeys.values());
+  const keys = recipientAtaKeys(config, space, item);
   const infos = await connection.getMultipleAccountsInfo(keys, 'confirmed');
   const existing = new Set<string>();
   for (let i = 0; i < keys.length; i += 1) {
@@ -1022,6 +1030,25 @@ export async function fetchCoreAssetsByOwner(
   });
 }
 
+/** The item ids to read: all of them up to 100, else the newest 100 (listing never hides a new item). */
+export function itemIdsToScan(nextItemId: bigint): bigint[] {
+  const first = nextItemId > BigInt(MAX_ITEMS_SCAN) ? nextItemId - BigInt(MAX_ITEMS_SCAN) : 0n;
+  const ids: bigint[] = [];
+  for (let id = first; id < nextItemId; id += 1n) ids.push(id);
+  return ids;
+}
+
+/** The live space account alone (fast): e.g. the next item id right before a listing. */
+export async function fetchSpaceState(
+  connection: Connection,
+  spaceId: PublicKey,
+  programId: PublicKey = SHRINE_PROGRAM_ID
+): Promise<DecodedSpaceState | null> {
+  const spacePda = deriveSpacePda(spaceId, programId);
+  const info = await connection.getAccountInfo(spacePda, 'confirmed');
+  return info && info.owner.equals(programId) ? decodeSpaceStateAccount(spacePda, info.data) : null;
+}
+
 export async function fetchOnChainSpaceBundle(
   connection: Connection,
   spaceId: PublicKey,
@@ -1059,11 +1086,7 @@ export async function fetchOnChainSpaceBundle(
 
   const items: DecodedItem[] = [];
   if (space && space.nextItemId > 0n) {
-    const count = Number(space.nextItemId > BigInt(MAX_ITEMS_SCAN) ? MAX_ITEMS_SCAN : space.nextItemId);
-    const itemKeys: PublicKey[] = [];
-    for (let i = 0; i < count; i += 1) {
-      itemKeys.push(deriveItemPda(spacePda, BigInt(i), programId));
-    }
+    const itemKeys = itemIdsToScan(space.nextItemId).map((id) => deriveItemPda(spacePda, id, programId));
     const itemInfos = await connection.getMultipleAccountsInfo(itemKeys, 'confirmed');
     for (let i = 0; i < itemInfos.length; i += 1) {
       const info = itemInfos[i];
@@ -1156,6 +1179,8 @@ const SHRINE_ERROR_MESSAGES: Record<number, string> = {
   6020: 'Already lit a daily prayer lantern at this Shrine today (resets at 00:00 UTC).',
   6021: 'A recipient Grace token account did not match.',
   6023: 'The Relics collection is not initialized on config.',
+  // Anchor ConstraintSeeds: the item id moved on (someone listed at the same moment).
+  2006: 'Someone just listed an item in this Shrine. Please try again.',
 };
 
 export function formatShrineError(error: unknown): string {
