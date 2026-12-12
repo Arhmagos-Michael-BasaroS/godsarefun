@@ -1100,3 +1100,11 @@ code {
   color: var(--accent-cyan);
   text-decoration: underline;
 }
+
+/* The Coingecko credit is a link (the attribution guide): quiet, but clearly clickable. */
+.attribution-badge a,
+.site-footer a[href*='coingecko.com'] {
+  color: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}

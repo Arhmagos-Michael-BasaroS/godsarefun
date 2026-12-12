@@ -26,7 +26,7 @@ test.describe('Q1 G1 MUST User Journey', () => {
 
     await expect(page.getByText('DEVNET ONLY', { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/Shrine/i);
-    await expect(page.getByText(/Data by Coingecko API/i).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: /Powered by Coingecko API/i }).first()).toBeVisible();
 
     // Invalid Solana address triggers validation alert without navigating away
     const mintInput = page.locator('#token-mint-input');
@@ -61,7 +61,7 @@ test.describe('Q1 G1 MUST User Journey', () => {
     // Three plain-English Omen cards + Coingecko attribution
     const omenCards = page.locator('.omen-card');
     await expect(omenCards).toHaveCount(3);
-    await expect(page.getByText(/Data by Coingecko API/i).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: /Powered by Coingecko API/i }).first()).toBeVisible();
 
     // 3D scene stage renders cleanly (or SceneErrorBoundary fallback without page crash)
     await expect(page.locator('.shrine-stage')).toBeVisible();

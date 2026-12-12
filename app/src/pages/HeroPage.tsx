@@ -134,7 +134,7 @@ export function HeroPage() {
 
         <div className="hero-panel__meta">
           <span className="pill">4 core pillars: Omens · Pray · Offer / Relics · My Altar</span>
-          <AttributionBadge meta={feedMeta} pendingText="Data by Coingecko API · Solana live pools" />
+          <AttributionBadge meta={feedMeta} pendingDetail="Solana live pools" />
         </div>
       </section>
 

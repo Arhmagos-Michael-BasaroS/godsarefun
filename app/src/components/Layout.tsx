@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { CoingeckoCredit } from './AttributionBadge';
 import { Link, NavLink } from 'react-router-dom';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
@@ -63,7 +64,9 @@ export function Layout({ children }: LayoutProps) {
       <footer className="site-footer">
         <div className="site-footer__inner">
           <span>Spiritual-culture entertainment · Devnet only, no real money</span>
-          <span>Data by Coingecko API · Authorities via Solana RPC</span>
+          <span>
+            <CoingeckoCredit /> · Authorities via Solana RPC
+          </span>
         </div>
       </footer>
 
