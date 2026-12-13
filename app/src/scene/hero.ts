@@ -34,6 +34,7 @@ const STATUE_BY_STYLE: Readonly<Record<string, string>> = { s11_liberty: 'eagle'
 /** Arhmagos's gold medallions (13 Dec): the talisman in the centre of the showcase Altars, chosen by style. */
 const MEDALLION_BY_STYLE: Readonly<Record<string, string>> = {
   s11_liberty: 'eagle',
+  s4_crimson: 'lion',
   s6_cyber_violet: 'cat',
   s10_voxel: 'dog',
   s1_forest: 'dog',
@@ -51,10 +52,16 @@ export function altarCentre(wallet: string, styleId?: string): HeroChoice | unde
   return { kind: 'nft', uri: medallion ? `/cards/medallion_${medallion}.webp` : SHOWCASE.nft };
 }
 
-export function heroChoice(kind: HeroKind, real?: { iconUri?: string; nftUri?: string }, styleId?: string, own?: StatuePick): HeroChoice {
+export function heroChoice(
+  kind: HeroKind,
+  real?: { iconUri?: string; nftUri?: string },
+  styleId?: string,
+  own?: StatuePick,
+  ownIconUri?: string,
+): HeroChoice {
   if (kind === 'statue' && own) return { kind, uri: own.uri, ...(own.spin ? { spin: true } : {}) };
   if (kind === 'statue') return { kind, uri: `/models/heroes/hero_${(styleId && STATUE_BY_STYLE[styleId]) || 'dog'}.glb` };
-  const uri = (kind === 'icon' ? sharperIconUri(real?.iconUri) : kind === 'nft' ? real?.nftUri : undefined) ?? SHOWCASE[kind];
+  const uri = (kind === 'icon' ? (sharperIconUri(real?.iconUri) ?? ownIconUri) : kind === 'nft' ? real?.nftUri : undefined) ?? SHOWCASE[kind];
   return { kind, uri };
 }
 

@@ -9,7 +9,8 @@ import { STYLES } from '../styles';
 type F = Node<'float'>;
 type V2 = Node<'vec2'>;
 
-const TUFTS: Record<QualityTier, number> = { ultra: 26000, balanced: 17000, lite: 7000 };
+// 16 m deep (6 m behind the Shrine, Arhmagos 13 Dec): the counts grew with the depth, so the meadow stays as thick.
+const TUFTS: Record<QualityTier, number> = { ultra: 29700, balanced: 19400, lite: 8000 };
 const TOUCHES = 12;
 const POLLEN_PER_TOUCH = 8;
 const TOUCH_GAP = 0.32;
@@ -84,7 +85,7 @@ export function createGrassField(opts: { styleId: StyleId; quality: QualityTier;
     for (let tries = 0; tries < 8; tries++) {
       const far = rnd() ** 1.35;
       x = (rnd() * 2 - 1) * (5 + far * 8);
-      z = 10 - far * 14;
+      z = 10 - far * 16;
       // Not under the shrine itself.
       if (Math.abs(x) > 3.4 || z > 2.0) break;
     }

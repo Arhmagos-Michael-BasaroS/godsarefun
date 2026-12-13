@@ -448,7 +448,8 @@ export const SPACE_CONFIGS: Record<SpaceKind, SpaceKindConfig> = {
     cameraBase: [0, 3.1, 10.2],
     cameraTarget: [0, 1.95, -0.4],
     minDistance: 4.2,
-    maxDistance: 18.5,
+    // The default view sits at ~10.7: a step back, never past the end of the touch-grass meadow (Arhmagos, 13 Dec).
+    maxDistance: 12.5,
     maxAzimuthRad: 0.48,
     waterSize: [74, 68],
     lanternCountDefault: 4,

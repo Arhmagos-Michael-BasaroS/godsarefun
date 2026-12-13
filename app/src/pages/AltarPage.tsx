@@ -4,7 +4,7 @@ import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { PublicKey } from '@solana/web3.js';
 import { DevnetWalletModal } from '../components/DevnetWalletModal';
 import { MechanicsDrawer } from '../components/MechanicsDrawer';
-import { SpaceLookBar, useSpaceLook } from '../components/SpaceLookBar';
+import { SpaceLookBar, useBrightness, useSpaceLook } from '../components/SpaceLookBar';
 import { SceneHoverLabel, SceneToast, SpaceInspector, useSceneInspector } from '../components/SpaceInspector';
 import { SHOWCASE_ALTARS } from '../lib/spaceLook';
 import { altarCentre } from '../scene/hero';
@@ -47,6 +47,7 @@ export function AltarPage() {
   const [searchParams] = useSearchParams();
   const showcase = wallet === 'demo' ? SHOWCASE_ALTARS.find((a) => a.id === searchParams.get('showcase')) : undefined;
   const [look, setLook, lookChanged] = useSpaceLook(showcase ? `altar:${showcase.id}` : `altar:${wallet}`, showcase?.styleId);
+  const [brightness, setBrightness] = useBrightness();
   const altarHero = useMemo(() => altarCentre(wallet, look.styleId), [wallet, look.styleId]);
   const scene = useSceneInspector(setLook, look.decor);
   const { connection } = useConnection();
@@ -142,7 +143,7 @@ export function AltarPage() {
               </div>
             }
           >
-            <LazyAltarScene wallet={displayLabel} relics={relicsToShow} hero={altarHero} styleId={look.styleId} renderAppearance={look.renderAppearance} cosmeticLoadout={look.decor} onHoverChange={scene.setHover} onInspect={scene.setInfo} inspectOpen={scene.info !== null} onToast={scene.showToast} />
+            <LazyAltarScene wallet={displayLabel} relics={relicsToShow} hero={altarHero} brightness={brightness} styleId={look.styleId} renderAppearance={look.renderAppearance} cosmeticLoadout={look.decor} onHoverChange={scene.setHover} onInspect={scene.setInfo} inspectOpen={scene.info !== null} onToast={scene.showToast} />
           </Suspense>
 
           <div className="stage-overlay stage-overlay--top">
@@ -168,7 +169,7 @@ export function AltarPage() {
         </div>
         <SceneHoverLabel hover={scene.info ? null : scene.hover} />
 
-        <SpaceLookBar kind="altar" look={look} onChange={setLook} changed={lookChanged} />
+        <SpaceLookBar kind="altar" look={look} onChange={setLook} changed={lookChanged} brightness={brightness} onBrightness={setBrightness} />
 
         <aside className="shrine-hud" aria-label="My Altar holdings">
           <div className="hud-section__head">

@@ -26,6 +26,8 @@ export interface SpaceLook {
   hero: HeroKind;
   /** The space's own statue (the Temples): set by Our team, never by a visitor. */
   statue?: StatuePick;
+  /** The token's own picture when no market source has one (a Temple's Grace coin): set by Our team. */
+  iconUri?: string;
   /** Decor this visitor tried on (only on their screen). */
   decor?: Partial<Record<PropSlotId, string>>;
 }
@@ -39,7 +41,7 @@ const CHOSEN: Record<string, Partial<SpaceLook>> = {
   '5vEQYBzGKSfbX475kZaun5LkDWEQKc49EKVXccNdfqxa': { styleId: 's9_circuiticus', hero: 'statue', statue: { uri: '/models/heroes/hero_singularity.glb' } }, // Singularity
   H4RgCmTh1oJKohCyWvoX2oqaUn5Fa4wgVfXNHVnWR49L: { styleId: 's2_ivory', hero: 'statue', statue: { uri: '/models/heroes/hero_light.glb' } }, // Light
   '55N5YiHTakekNrcU7fiiRm935JkCUfPmb5sHahhRX9UK': { styleId: 's4_crimson', hero: 'statue', statue: { uri: '/models/heroes/hero_victory.glb' } }, // Victory
-  '6BZqJBYCcgNqytbfDRMHgFnSKYbkXykfuhxckSggh91h': { styleId: 's8_cogforge', hero: 'statue', statue: { uri: '/models/heroes/hero_michaelism_coin.glb', spin: true } }, // Michaelism: the coin turns
+  '6BZqJBYCcgNqytbfDRMHgFnSKYbkXykfuhxckSggh91h': { styleId: 's8_cogforge', hero: 'statue', statue: { uri: '/models/heroes/hero_michaelism_coin.glb', spin: true }, iconUri: '/cards/token_michaelism.webp' }, // Michaelism: the coin turns
   // Shrines
   DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263: { styleId: 's1_forest', renderAppearance: 'photoreal', floorMode: 'grass' }, // BONK
   EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm: { styleId: 's10_voxel', floorMode: 'grass', hero: 'statue' }, // WIF
@@ -50,9 +52,9 @@ const CHOSEN: Record<string, Partial<SpaceLook>> = {
   orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE: { styleId: 's5_lagoon', floorMode: 'water', hero: 'statue' }, // ORCA (the frog)
   rndrizKT3MK1iimdxRdWabcF7Zg7AR5T4nud4EkHBof: { styleId: 's8_cogforge', floorMode: 'water' }, // RENDER
   hntyVP6YFm1Hg25TN9WGLqM12b8TQmcknKrdu1oxWux: { styleId: 's9_circuiticus', floorMode: 'water' }, // HNT
-  '7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr': { styleId: 's4_crimson', floorMode: 'grass' }, // POPCAT
+  '7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr': { styleId: 's4_crimson', floorMode: 'grass', hero: 'statue', statue: { uri: '/models/heroes/hero_cat.glb' } }, // POPCAT (the cat)
   '2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv': { styleId: 's11_liberty', floorMode: 'grass', hero: 'statue' }, // PENGU
-  MEW1gQWJ3nEXg2qgERiKu7FAFj79PHvQVREQUzScPP5: { styleId: 's5_lagoon', floorMode: 'grass' }, // MEW
+  MEW1gQWJ3nEXg2qgERiKu7FAFj79PHvQVREQUzScPP5: { styleId: 's5_lagoon', floorMode: 'grass', statue: { uri: '/models/heroes/hero_cat.glb' } }, // MEW (its statue is the cat)
   // The demo Altar
   'altar:demo': { styleId: 's1_forest', renderAppearance: 'photoreal' },
 };

@@ -129,6 +129,9 @@ export function Layout({ children }: LayoutProps) {
             <p className="site-footer__devnet">
               <span className="pill pill--devnet">Devnet</span> Test coins, no real money.
             </p>
+            <p className="site-footer__contact">
+              Contact: <a href="mailto:metaverse@michaelism.org">metaverse@michaelism.org</a>
+            </p>
           </div>
 
           <nav className="site-footer__col" aria-label="Explore">

@@ -238,6 +238,8 @@ export class WebGPUShrineEngine {
   private state: EngineConfigState;
 
   private renderer: THREE.WebGPURenderer | null = null;
+  /** The visitor's brightness (a factor on the exposure), kept until the renderer exists. */
+  private brightness = 1;
   private scene = new THREE.Scene();
   private camera: THREE.PerspectiveCamera;
   private controls: OrbitControls | null = null;
@@ -375,7 +377,7 @@ export class WebGPUShrineEngine {
         Math.max(240, this.container.clientHeight),
       );
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.08;
+      renderer.toneMappingExposure = 1.08 * this.brightness ** 2;
       renderer.shadowMap.enabled = this.state.quality !== 'lite';
       renderer.domElement.style.display = 'block';
       renderer.domElement.style.width = '100%';
@@ -1221,6 +1223,13 @@ export class WebGPUShrineEngine {
     this.publishSceneInventory(true);
   }
 
+  /** The visitor's brightness slider: a factor on the scene's exposure (only on their screen). */
+  public setBrightness(k: number): void {
+    this.brightness = k;
+    // Squared: the tone mapping softens exposure, so 160 % should really look brighter.
+    if (this.renderer) this.renderer.toneMappingExposure = 1.08 * k ** 2;
+  }
+
   public clearSelection(): void {
     this.focusedCardId = null;
     this.focusedFlipped = false;
@@ -1745,7 +1754,7 @@ export class WebGPUShrineEngine {
       // 3. Check Replaceable Clickable 3D Sanctuary Props
       if (this.arch?.clickableProps.length) {
         for (const anchor of this.arch.clickableProps) {
-          if (this.raycaster.intersectObject(anchor.object, true).length > 0) {
+          if (anchor.object.visible && this.raycaster.intersectObject(anchor.object, true).length > 0) {
             const loadout = this.getActiveLoadout();
             const item = getCosmeticItem(anchor.slot, loadout[anchor.slot]);
             dom.style.cursor = 'pointer';
@@ -1849,7 +1858,7 @@ export class WebGPUShrineEngine {
         }
 
         for (const anchor of this.arch.clickableProps) {
-          if (this.raycaster.intersectObject(anchor.object, true).length > 0) {
+          if (anchor.object.visible && this.raycaster.intersectObject(anchor.object, true).length > 0) {
             const item = getCosmeticItem(anchor.slot, this.getActiveLoadout()[anchor.slot]);
             this.callbacks.onInspect?.({
               kind: 'decor',

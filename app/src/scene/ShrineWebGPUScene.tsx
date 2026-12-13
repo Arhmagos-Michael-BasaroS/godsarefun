@@ -69,6 +69,8 @@ export interface ShrineWebGPUSceneExtraProps {
   onInspect?: (info: InspectInfo | null) => void;
   /** False when the page closed its inspector: the scene lets go of the card it flew to. */
   inspectOpen?: boolean;
+  /** The visitor's brightness, a factor on the exposure (1 = as made). */
+  brightness?: number;
 }
 
 export const ShrineScene = forwardRef<
@@ -88,6 +90,9 @@ export const ShrineScene = forwardRef<
   useEffect(() => {
     if (props.inspectOpen === false) engineRef.current?.clearSelection();
   }, [props.inspectOpen]);
+  const brightnessRef = useRef(props.brightness ?? 1);
+  brightnessRef.current = props.brightness ?? 1;
+  useEffect(() => engineRef.current?.setBrightness(props.brightness ?? 1), [props.brightness]);
   const onInspectRef = useRef(props.onInspect);
   onInspectRef.current = props.onInspect;
   const onHoverRef = useRef(props.onHoverChange);
@@ -200,6 +205,7 @@ export const ShrineScene = forwardRef<
     );
 
     engineRef.current = engine;
+    engine.setBrightness(brightnessRef.current);
     void engine.init();
 
     return () => {
@@ -296,7 +302,7 @@ export const ShrineScene = forwardRef<
 
 /** Drop-in compatibility wrapper for AltarSceneProps callers (e.g. `/a/:wallet`). */
 export function AltarScene(
-  props: AltarSceneProps & Pick<ShrineWebGPUSceneExtraProps, 'onHoverChange' | 'onInspect' | 'onToast' | 'inspectOpen'>,
+  props: AltarSceneProps & Pick<ShrineWebGPUSceneExtraProps, 'onHoverChange' | 'onInspect' | 'onToast' | 'inspectOpen' | 'brightness'>,
 ) {
   return (
     <ShrineScene
@@ -333,6 +339,7 @@ export function AltarScene(
       onInspect={props.onInspect}
       inspectOpen={props.inspectOpen}
       onToast={props.onToast}
+      brightness={props.brightness}
     />
   );
 }

@@ -48,7 +48,7 @@ describe('the centre of a showcase Altar', () => {
     expect(altarCentre('demo', 's6_cyber_violet')?.uri).toBe('/cards/medallion_cat.webp');
     expect(altarCentre('demo', 's10_voxel')?.uri).toBe('/cards/medallion_dog.webp');
     expect(altarCentre('demo', 's9_circuiticus')?.uri).toBe('/cards/medallion_frog.webp');
-    expect(altarCentre('demo', 's4_crimson')?.uri).toMatch(/^\/cards\/.+\.webp$/);
+    expect(altarCentre('demo', 's4_crimson')?.uri).toBe('/cards/medallion_lion.webp');
   });
   it("leaves a real wallet's Altar to its own name", () => {
     expect(altarCentre('7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr', 's11_liberty')).toBeUndefined();

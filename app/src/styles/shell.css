@@ -869,3 +869,42 @@
   font-size: 0.74rem;
   font-weight: 600;
 }
+
+/* ---------- the footer's contact line ---------- */
+.site-footer__contact a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.site-footer__contact a:hover {
+  color: var(--accent-gold);
+}
+
+/* ---------- the brightness slider in the look bar ---------- */
+.space-look__brightness {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm, 8px);
+  font-size: 0.85rem;
+}
+.space-look__brightness input[type='range'] {
+  width: 7.5rem;
+  accent-color: var(--accent-gold);
+  cursor: pointer;
+}
+.space-look__value {
+  min-width: 3.2em;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.space-look__value:hover {
+  color: var(--accent-gold);
+}

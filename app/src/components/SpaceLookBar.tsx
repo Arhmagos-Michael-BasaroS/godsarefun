@@ -3,6 +3,7 @@ import { RENDER_APPEARANCES, STYLES } from '../scene/styles';
 import { HERO_LABELS, HERO_KINDS, type HeroKind } from '../scene/hero';
 import type { RenderAppearance, StyleId } from '../scene/types';
 import { LOOKS, STYLE_IDS, ownLook, readChosenLook, saveChosenLook, type SpaceKindName, type SpaceLook } from '../lib/spaceLook';
+import { BRIGHTNESS_MAX, BRIGHTNESS_MIN, clampBrightness, readBrightness, saveBrightness } from '../lib/brightness';
 
 /** A space's look: its own (fixed by its address), unless this visitor picked another on this screen. */
 export function useSpaceLook(spaceId: string, styleId?: SpaceLook['styleId']): [SpaceLook, (change: Partial<SpaceLook> | null) => void, boolean] {
@@ -25,16 +26,31 @@ const STYLE_LABEL = (id: StyleId) => `${STYLES[id].code} · ${STYLES[id].name}`;
 const LOOK_LABEL = (id: RenderAppearance) => RENDER_APPEARANCES[id]?.label ?? id;
 
 /** The slim bar under a space's scene: try another style, look, floor or centre. Only this visitor's screen changes. */
+/** The visitor's brightness for every scene, remembered on their screen. */
+export function useBrightness(): [number, (v: number) => void] {
+  const [brightness, setBrightness] = useState(() => readBrightness());
+  const change = useCallback((v: number) => {
+    const k = clampBrightness(v);
+    setBrightness(k);
+    saveBrightness(k);
+  }, []);
+  return [brightness, change];
+}
+
 export function SpaceLookBar({
   kind,
   look,
   onChange,
   changed,
+  brightness,
+  onBrightness,
 }: {
   kind: SpaceKindName;
   look: SpaceLook;
   onChange: (change: Partial<SpaceLook> | null) => void;
   changed: boolean;
+  brightness?: number;
+  onBrightness?: (v: number) => void;
 }) {
   return (
     <div className="space-look" role="group" aria-label="The look of this space">
@@ -80,6 +96,23 @@ export function SpaceLookBar({
         >
           {look.floorMode === 'grass' ? 'Grass: touch it' : 'Touch grass'}
         </button>
+      )}
+      {onBrightness && (
+        <label className="space-look__brightness">
+          <span className="space-look__label">Brightness</span>
+          <input
+            type="range"
+            min={BRIGHTNESS_MIN}
+            max={BRIGHTNESS_MAX}
+            step={0.05}
+            value={brightness ?? 1}
+            aria-valuetext={`${Math.round((brightness ?? 1) * 100)} %`}
+            onChange={(e) => onBrightness(Number(e.target.value))}
+          />
+          <button type="button" className="space-look__value" title="Back to 100 %" onClick={() => onBrightness(1)}>
+            {Math.round((brightness ?? 1) * 100)}%
+          </button>
+        </label>
       )}
       {changed && (
         <button type="button" className="space-look__reset" onClick={() => onChange(null)}>

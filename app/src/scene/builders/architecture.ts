@@ -1500,6 +1500,8 @@ export function createSanctuaryArchitecture(
     setHero(hero: HeroChoice, sym: string) {
       const seq = ++heroSeq;
       statueSpin = hero.kind === 'statue' && hero.spin === true;
+      // A turning statue (the Michaelism coin) would cut through the frame's rings: it stands free (Arhmagos, 13 Dec).
+      heroFrameGroup.visible = !statueSpin;
       emblemAbort = true;
       floaters.delete('hero');
       showMedallion(true);

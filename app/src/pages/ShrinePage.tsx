@@ -6,7 +6,7 @@ import { AttributionBadge } from '../components/AttributionBadge';
 import { DevnetWalletModal } from '../components/DevnetWalletModal';
 import { MechanicsDrawer } from '../components/MechanicsDrawer';
 import { BrandMark } from '../components/BrandMark';
-import { SpaceLookBar, useSpaceLook } from '../components/SpaceLookBar';
+import { SpaceLookBar, useBrightness, useSpaceLook } from '../components/SpaceLookBar';
 import { SceneHoverLabel, SceneToast, SpaceInspector, useSceneInspector } from '../components/SpaceInspector';
 import { heroChoice } from '../scene/hero';
 import { DEVNET_LIVE_SPACES, devnetExplorerUrl } from '../config/shrine';
@@ -133,10 +133,11 @@ export function ShrinePage() {
   const [marketSky, setMarketSky] = useState<ShrineMarketSky | null>(null);
   // This space's look: its own style and render, unless the visitor tries another on their screen.
   const [look, setLook, lookChanged] = useSpaceLook(mint);
+  const [brightness, setBrightness] = useBrightness();
   const scene = useSceneInspector(setLook, look.decor);
   const heroPick = useMemo(
-    () => heroChoice(look.hero, { iconUri: marketSky?.emblemUri }, look.styleId, look.statue),
-    [look.hero, marketSky?.emblemUri, look.styleId, look.statue],
+    () => heroChoice(look.hero, { iconUri: marketSky?.emblemUri }, look.styleId, look.statue, look.iconUri),
+    [look.hero, marketSky?.emblemUri, look.styleId, look.statue, look.iconUri],
   );
   const [solUsd, setSolUsd] = useState<SolUsdQuote | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
@@ -547,6 +548,7 @@ export function ShrinePage() {
               renderAppearance={look.renderAppearance}
               floorMode={look.floorMode}
               hero={heroPick}
+              brightness={brightness}
               cosmeticLoadout={look.decor}
               onHoverChange={scene.setHover}
               onInspect={scene.setInfo}
@@ -647,7 +649,7 @@ export function ShrinePage() {
         </div>
         <SceneHoverLabel hover={scene.info ? null : scene.hover} />
 
-        <SpaceLookBar kind={isTempleSpace ? 'temple' : 'shrine'} look={look} onChange={setLook} changed={lookChanged} />
+        <SpaceLookBar kind={isTempleSpace ? 'temple' : 'shrine'} look={look} onChange={setLook} changed={lookChanged} brightness={brightness} onBrightness={setBrightness} />
 
         <aside className="shrine-hud" aria-label={`${spaceWord} interactions`}>
           <p className="notice-banner">
