@@ -649,3 +649,21 @@ export function getSpaceDisplayTitle(spaceKind: SpaceKind, styleId: StyleId): st
   if (spaceKind === 'altar') return s.altarName;
   return s.shrineName;
 }
+
+/**
+ * The cyber and voxel Shrine shells share S1's anchors, but their step caps are thinner (the tops sit 4.5-5.5 cm
+ * lower) and their shelves taller (14-15 cm higher), so offerings floated and shelf cards sank into the boards
+ * (Arhmagos, 13 Dec; measured from the shells' own vertices). Shell units; the engine scales them like the shell.
+ */
+export const SHELL_FIT: Partial<Record<StyleId, { steps: number; shelves: number }>> = {
+  s6_cyber_violet: { steps: -0.055, shelves: 0.14 },
+  s7_cyber_blue: { steps: -0.055, shelves: 0.14 },
+  s9_circuiticus: { steps: -0.055, shelves: 0.14 },
+  s10_voxel: { steps: -0.045, shelves: 0.15 },
+};
+
+/** How far a Shrine's step offerings and shelf cards move to meet their shell, in world units. */
+export function shellFitY(spaceKind: SpaceKind, styleId: StyleId, part: 'steps' | 'shelves'): number {
+  if (spaceKind !== 'shrine') return 0;
+  return (SHELL_FIT[styleId]?.[part] ?? 0) * SPACE_CONFIGS.shrine.scaleFactor;
+}

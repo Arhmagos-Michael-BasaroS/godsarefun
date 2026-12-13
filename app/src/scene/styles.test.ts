@@ -79,3 +79,13 @@ describe('styles and 6 render appearances', () => {
     expect(evaluateNftCompatibility('pixel', 'photoreal', 'universal')).toBe('native');
   });
 });
+
+describe('shells that need a fit', () => {
+  it('lower the steps and raise the shelves only where the cyber and voxel shells differ, and only in Shrines', async () => {
+    const { shellFitY } = await import('./styles');
+    expect(shellFitY('shrine', 's1_forest', 'steps')).toBe(0);
+    expect(shellFitY('shrine', 's7_cyber_blue', 'steps')).toBeLessThan(0);
+    expect(shellFitY('shrine', 's10_voxel', 'shelves')).toBeGreaterThan(0);
+    expect(shellFitY('temple', 's7_cyber_blue', 'steps')).toBe(0);
+  });
+});

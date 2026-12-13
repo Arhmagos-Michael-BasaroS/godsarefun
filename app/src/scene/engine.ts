@@ -20,6 +20,7 @@ import type {
 import {
   CAMERA_PRESETS,
   SPACE_CONFIGS,
+  shellFitY,
   STYLES,
   evaluateNftCompatibility,
   resolveDefaultShellUri,
@@ -848,7 +849,8 @@ export class WebGPUShrineEngine {
       const rowNum = (sl.row + 1) as 1 | 2 | 3;
       const anchorId = `SLOT_SHELF_${sideCode}${rowNum}` as SlotAnchorId;
       const slotDef = slots[anchorId];
-      const anchor = this.arch?.extractedSlots[anchorId] ?? slotDef.position;
+      const shelfAnchor = this.arch?.extractedSlots[anchorId] ?? slotDef.position;
+      const anchor: [number, number, number] = [shelfAnchor[0], shelfAnchor[1] + shellFitY(kind, this.state.styleId, 'shelves'), shelfAnchor[2]];
       const rotY = slotDef.rotation?.[1] ?? (sl.side === 'left' ? 0.12 : -0.12);
       const colSpan = isAltar
         ? (sl.col === 0 ? -0.11 : 0.11)
@@ -1095,7 +1097,7 @@ export class WebGPUShrineEngine {
             holder = createCutoutOffering(item.imageUri, 1);
             this.offeringPool.set(item.id, holder);
           }
-          holder.group.position.set(slot.worldX, slot.worldY, slot.worldZ);
+          holder.group.position.set(slot.worldX, slot.worldY + shellFitY(this.state.spaceKind, this.state.styleId, 'steps'), slot.worldZ);
           holder.group.scale.setScalar(height * 1.25 * grow);
           holder.setAlpha(isStream ? slot.alpha : 1.0);
           holder.setHighlighted(selected);
@@ -1107,7 +1109,7 @@ export class WebGPUShrineEngine {
             templateId: item.catalogId ?? CANDLE_ID,
             ref,
             x: slot.worldX,
-            y: slot.worldY + (1 - arrive) * height * 0.8,
+            y: slot.worldY + shellFitY(this.state.spaceKind, this.state.styleId, 'steps') + (1 - arrive) * height * 0.8,
             z: slot.worldZ,
             size: height * grow,
             fade: Math.min(isStream ? slot.alpha : 1.0, arrive),

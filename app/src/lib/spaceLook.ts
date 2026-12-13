@@ -149,6 +149,7 @@ export function canPlayLoops(env: { matchMedia?: (q: string) => { matches: boole
 
 /** Altars Our team dressed, to show what an Altar can be. Labelled "showcase" wherever they appear. */
 export const SHOWCASE_ALTARS: ReadonlyArray<{ id: string; styleId: StyleId }> = [
+  { id: 'showcase-obsidian', styleId: 's3_obsidian' }, // Arhmagos, 13 Dec: "insanely cool"
   { id: 'showcase-circuit', styleId: 's9_circuiticus' },
   { id: 'showcase-crimson', styleId: 's4_crimson' },
   { id: 'showcase-liberty', styleId: 's11_liberty' },
