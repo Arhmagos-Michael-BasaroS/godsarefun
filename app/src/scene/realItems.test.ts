@@ -69,6 +69,13 @@ describe('buildRealRingBuffer', () => {
     expect(buf.pedestals.pedestalLeft?.id).toBe('relic-2');
   });
 
+  it('stands a relic with its own model on the steps, like an offering', () => {
+    const artifact = relic(3, { slot: 'relic', name: 'Artifact of the Singularity', design: { id: 'relic-3', kind: 'relic', catalogId: 'singularity_artifact' } });
+    const buf = buildRealRingBuffer('altar', { relics: [artifact, relic(4)], fill: false });
+    expect(visible(buf).map((i) => i.displayName)).toEqual(['Artifact of the Singularity']);
+    expect(buf.pedestals.pedestalLeft?.id).toBe('relic-4');
+  });
+
   it('the newest offerings stand in front', () => {
     const many = Array.from({ length: 20 }, (_, i) => offering(i));
     const buf = buildRealRingBuffer('shrine', { offerings: many, relics: [], fill: false });

@@ -7,6 +7,7 @@ import { DevnetWalletModal } from '../components/DevnetWalletModal';
 import { MechanicsDrawer } from '../components/MechanicsDrawer';
 import { BrandMark } from '../components/BrandMark';
 import { SpaceLookBar, useSpaceLook } from '../components/SpaceLookBar';
+import { SceneHoverLabel, SceneToast, SpaceInspector, useSceneInspector } from '../components/SpaceInspector';
 import { heroChoice } from '../scene/hero';
 import { DEVNET_LIVE_SPACES, devnetExplorerUrl } from '../config/shrine';
 import {
@@ -132,7 +133,11 @@ export function ShrinePage() {
   const [marketSky, setMarketSky] = useState<ShrineMarketSky | null>(null);
   // This space's look: its own style and render, unless the visitor tries another on their screen.
   const [look, setLook, lookChanged] = useSpaceLook(mint);
-  const heroPick = useMemo(() => heroChoice(look.hero, { iconUri: marketSky?.emblemUri }), [look.hero, marketSky?.emblemUri]);
+  const scene = useSceneInspector(setLook, look.decor);
+  const heroPick = useMemo(
+    () => heroChoice(look.hero, { iconUri: marketSky?.emblemUri }, look.styleId, look.statue),
+    [look.hero, marketSky?.emblemUri, look.styleId, look.statue],
+  );
   const [solUsd, setSolUsd] = useState<SolUsdQuote | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
 
@@ -542,6 +547,11 @@ export function ShrinePage() {
               renderAppearance={look.renderAppearance}
               floorMode={look.floorMode}
               hero={heroPick}
+              cosmeticLoadout={look.decor}
+              onHoverChange={scene.setHover}
+              onInspect={scene.setInfo}
+              inspectOpen={scene.info !== null}
+              onToast={scene.showToast}
             />
           </Suspense>
 
@@ -550,9 +560,9 @@ export function ShrinePage() {
               <span className="pill pill--subtle">
                 {isTempleSpace ? 'Temple' : 'Token Shrine'}
               </span>
-              <h1 className="stage-title">
-                ${displaySymbol} · {displayName}
-              </h1>
+              {/* A Temple's coin is Our own devnet Grace coin: no "$", which would read like a real token. */}
+              <h1 className="stage-title">{isTempleSpace ? displayName : `$${displaySymbol} · ${displayName}`}</h1>
+              {isTempleSpace && <span className="grace-chip">Grace coin {displaySymbol} · devnet</span>}
               <code className="mint-chip">{mint}</code>
               <div className="stage-market-pills">
                 {onChain?.space?.opened && (
@@ -562,7 +572,11 @@ export function ShrinePage() {
                     rel="noreferrer"
                     className="pill pill--devnet"
                   >
-                    Devnet Open · TP ${(Number(onChain.space.tpCents) / 100).toFixed(2)} ↗
+                    Devnet Open ·{' '}
+                    {onChain.space.paidCentsTotal > 0n
+                      ? `$${(Number(onChain.space.paidCentsTotal) / 100).toFixed(2)} spent here in test SOL`
+                      : 'nothing spent here yet'}{' '}
+                    ↗
                   </a>
                 )}
                 {!onChainLoading && !onChain?.space?.opened && onChain?.isTokenMintOnDevnet && (
@@ -612,7 +626,26 @@ export function ShrinePage() {
                       : 'Vigil lanterns lit: —'}
             </span>
           </div>
+
+          <SceneToast message={scene.toast} />
+          <SpaceInspector
+            info={scene.info}
+            onClose={scene.close}
+            spaceWord={spaceWord}
+            costOf={(title) => {
+              const item = onChain?.items.find((i) => i.active && i.name.trim().toLowerCase() === title.trim().toLowerCase());
+              return item ? `$${(Number(item.usdCents) / 100).toFixed(2)}` : undefined;
+            }}
+            onOpenShop={() => {
+              scene.close();
+              setActiveTab('offer');
+              document.querySelector('.shrine-hud')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
+            decorNow={look.decor}
+            onTryDecor={scene.tryDecor}
+          />
         </div>
+        <SceneHoverLabel hover={scene.info ? null : scene.hover} />
 
         <SpaceLookBar kind={isTempleSpace ? 'temple' : 'shrine'} look={look} onChange={setLook} changed={lookChanged} />
 

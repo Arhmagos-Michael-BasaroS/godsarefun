@@ -122,6 +122,23 @@ export interface HoveredAssetInfo {
   verdict: NftPlacementVerdict;
 }
 
+/** What a visitor clicked in the scene: enough to say what it is and what can be done with it. */
+export interface InspectInfo {
+  kind: 'card' | 'offering' | 'decor';
+  id: string;
+  title: string;
+  /** The collection, the tier, or the decor's place. */
+  group: string;
+  owner?: string;
+  lore: string;
+  /** A filler that shows what can stand here; nobody gave or owns it. */
+  showcase: boolean;
+  /** Decor only: its place and its catalog entry. */
+  slot?: PropSlotId;
+  decorTier?: 'free' | 'collectible_nft';
+  badge?: string;
+}
+
 export interface PerfSnapshot {
   backend: 'webgpu' | 'webgl2';
   fps: number;
@@ -148,6 +165,8 @@ export interface EngineCallbacks {
   onPropSelect?: (info: { slot: PropSlotId; screenX: number; screenY: number }) => void;
   onSceneInventoryChange?: (entries: SceneNftEntry[], power: SpacePowerMetrics) => void;
   onSelectedNftChange?: (selectedId: string | null) => void;
+  /** A click on a card, an offering or a piece of decor; null when the visitor clicks away. */
+  onInspect?: (info: InspectInfo | null) => void;
 }
 
 export interface EngineConfigState {
@@ -281,6 +300,8 @@ export class WebGPUShrineEngine {
   private mouseNorm = new THREE.Vector2();
   private dragTierKey: TierKey | null = null;
   private lastDragX = 0;
+  /** Where a press on an offering began: a press that barely moves is a click, not a drag. */
+  private pressOnOffering: { x: number; y: number; ref: OfferingRef } | null = null;
   private reducedMotion = false;
   private worldBuildGen = 0;
 
@@ -1768,6 +1789,7 @@ export class WebGPUShrineEngine {
         } else {
           this.focusedCardId = null;
           this.focusedFlipped = false;
+          this.callbacks.onInspect?.(null);
         }
         this.callbacks.onFocusChange?.(this.focusedCardId, this.focusedFlipped);
         this.callbacks.onSelectedNftChange?.(this.focusedCardId);
@@ -1787,6 +1809,15 @@ export class WebGPUShrineEngine {
           this.selectedOfferingId = null;
           this.focusedCardId = found.card.id;
           this.focusedFlipped = false;
+          this.callbacks.onInspect?.({
+            kind: 'card',
+            id: found.card.id,
+            title: found.card.name,
+            group: found.card.showcase ? 'Showcase' : found.card.collection ?? 'Relic',
+            owner: found.card.showcase ? undefined : found.card.ownerHandle,
+            lore: found.card.lore ?? '',
+            showcase: Boolean(found.card.showcase),
+          });
           this.callbacks.onFocusChange?.(this.focusedCardId, this.focusedFlipped);
           this.callbacks.onSelectedNftChange?.(this.focusedCardId);
           this.publishSceneInventory(true);
@@ -1819,6 +1850,18 @@ export class WebGPUShrineEngine {
 
         for (const anchor of this.arch.clickableProps) {
           if (this.raycaster.intersectObject(anchor.object, true).length > 0) {
+            const item = getCosmeticItem(anchor.slot, this.getActiveLoadout()[anchor.slot]);
+            this.callbacks.onInspect?.({
+              kind: 'decor',
+              id: item.id,
+              title: item.name,
+              group: PROP_SLOT_LABELS[anchor.slot],
+              lore: item.summary,
+              showcase: false,
+              slot: anchor.slot,
+              decorTier: item.tier,
+              badge: item.badge,
+            });
             this.callbacks.onPropSelect?.({
               slot: anchor.slot,
               screenX: ev.clientX,
@@ -1832,6 +1875,7 @@ export class WebGPUShrineEngine {
       // 5. Drag Altar Tier Offering
       const grabbed = this.pickOffering();
       if (grabbed) {
+        this.pressOnOffering = { x: ev.clientX, y: ev.clientY, ref: grabbed };
         this.dragTierKey = grabbed.tierKey;
         this.ringBuffer.tiers[this.dragTierKey].isDragging = true;
         this.lastDragX = ev.clientX;
@@ -1851,7 +1895,21 @@ export class WebGPUShrineEngine {
       }
     };
 
-    const onPointerUp = () => {
+    const onPointerUp = (ev: PointerEvent) => {
+      const press = this.pressOnOffering;
+      this.pressOnOffering = null;
+      if (press && Math.hypot(ev.clientX - press.x, ev.clientY - press.y) < 6) {
+        const off = press.ref.offering;
+        this.callbacks.onInspect?.({
+          kind: 'offering',
+          id: off.id,
+          title: offeringLabel(off, press.ref.itemIndex),
+          group: this.ringBuffer.tiers[press.ref.tierKey].label,
+          owner: off.showcase ? undefined : off.giver,
+          lore: getOfferingCatalogItem(off.catalogId)?.summary ?? '',
+          showcase: Boolean(off.showcase) || !this.hasRealData,
+        });
+      }
       if (this.dragTierKey) {
         this.ringBuffer.tiers[this.dragTierKey].isDragging = false;
         this.dragTierKey = null;

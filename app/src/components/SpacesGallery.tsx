@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { DEVNET_LIVE_SPACES, SHRINE_PROGRAM_ID, devnetExplorerUrl } from '../config/shrine';
@@ -6,14 +6,6 @@ import { shortenAddress } from '../config/solana';
 import { STYLES } from '../scene/styles';
 import { SHOWCASE_ALTARS, ownLook, type SpaceKindName } from '../lib/spaceLook';
 import { SpacePreview } from './SpacePreview';
-
-type Tab = 'all' | SpaceKindName;
-const TABS: ReadonlyArray<readonly [Tab, string]> = [
-  ['all', 'All'],
-  ['temple', 'Temples'],
-  ['shrine', 'Shrines'],
-  ['altar', 'Altars'],
-];
 
 interface Card {
   key: string;
@@ -27,12 +19,10 @@ interface Card {
   action: string;
 }
 
-/** "Spaces to visit": every Temple and Shrine open on devnet, Your Altar and Our showcase Altars, as cards. */
-export function SpacesGallery() {
+/** Every Temple and Shrine open on devnet, Your Altar and Our showcase Altars, as cards (Temples, Shrines, Altars). */
+function useSpaceCards(): Card[] {
   const { publicKey } = useWallet();
-  const [tab, setTab] = useState<Tab>('all');
-
-  const cards = useMemo<Card[]>(() => {
+  return useMemo<Card[]>(() => {
     const onChain: Card[] = DEVNET_LIVE_SPACES.map((s) => {
       const kind: SpaceKindName = s.kind === 'Temple' ? 'temple' : 'shrine';
       return {
@@ -75,45 +65,56 @@ export function SpacesGallery() {
     }));
     return [...onChain.filter((c) => c.kind === 'temple'), ...onChain.filter((c) => c.kind === 'shrine'), mine, ...showcase];
   }, [publicKey]);
+}
 
-  const shown = tab === 'all' ? cards : cards.filter((c) => c.kind === tab);
-  const emptyWord = TABS.find(([t]) => t === tab)?.[1].replace(/s$/, '') ?? '';
+const SECTIONS: Record<SpaceKindName, { id: string; title: string; sub: ReactNode }> = {
+  temple: {
+    id: 'temples',
+    title: 'Temples',
+    sub: (
+      <>
+        Houses of Our own gods. Each Temple has its own Grace coin on devnet: pray, make an offering, and see what the
+        Temple has gathered. Everything runs on Solana devnet with test SOL, through program{' '}
+        <a href={devnetExplorerUrl('address', SHRINE_PROGRAM_ID.toBase58())} target="_blank" rel="noreferrer" className="link-muted">
+          {shortenAddress(SHRINE_PROGRAM_ID.toBase58(), 6, 6)} ↗
+        </a>
+        .
+      </>
+    ),
+  },
+  shrine: {
+    id: 'shrines',
+    title: 'Shrines',
+    sub: 'Every Solana token can have a Shrine. Read its three Omens, light a lantern, make an offering. These are open on devnet; paste any token address above to open another.',
+  },
+  altar: {
+    id: 'altars',
+    title: 'Altars',
+    sub: 'Where relics are kept: the Core NFTs You were given or bought. Connect a devnet wallet for Your own, or visit the Altars Our team dressed.',
+  },
+};
+
+/** One kind of space as its own section of the main page: a header, then its cards, then anything it brings along. */
+export function SpaceSection({ kind, children }: { kind: SpaceKindName; children?: ReactNode }) {
+  const cards = useSpaceCards();
+  const shown = cards.filter((c) => c.kind === kind);
+  const { id, title, sub } = SECTIONS[kind];
 
   return (
-    <section className="section-block spaces" aria-labelledby="spaces-heading">
+    <section id={id} className="section-block spaces" aria-labelledby={`${id}-heading`}>
       <div className="section-header">
         <div>
-          <h2 id="spaces-heading">Spaces to visit</h2>
-          <p className="section-sub">
-            Shrines for Solana tokens, Temples for Our own gods, and the Altars where relics are kept. Everything runs on
-            Solana devnet with test SOL, through program{' '}
-            <a href={devnetExplorerUrl('address', SHRINE_PROGRAM_ID.toBase58())} target="_blank" rel="noreferrer" className="link-muted">
-              {shortenAddress(SHRINE_PROGRAM_ID.toBase58(), 6, 6)} ↗
-            </a>
-            .
-          </p>
-        </div>
-        <div className="tab-strip tab-strip--compact spaces__tabs" role="tablist" aria-label="Kinds of space">
-          {TABS.map(([t, label]) => (
-            <button
-              key={t}
-              type="button"
-              role="tab"
-              aria-selected={tab === t}
-              className={`tab-btn${tab === t ? ' tab-btn--active' : ''}`}
-              onClick={() => setTab(t)}
-            >
-              {label}
-              <span className="spaces__count">{t === 'all' ? cards.length : cards.filter((c) => c.kind === t).length}</span>
-            </button>
-          ))}
+          <h2 id={`${id}-heading`}>
+            {title} <span className="spaces__count">{shown.length}</span>
+          </h2>
+          <p className="section-sub">{sub}</p>
         </div>
       </div>
 
       {shown.length === 0 ? (
-        <p className="quiet-hint">No {emptyWord} open on devnet yet.</p>
+        <p className="quiet-hint">No {title.replace(/s$/, '')} open on devnet yet.</p>
       ) : (
-        <div className="spaces__grid" role="tabpanel">
+        <div className="spaces__grid">
           {shown.map((c) => (
             <article key={c.key} className="space-card">
               <Link to={c.to} className="space-card__picture" tabIndex={-1} aria-hidden="true">
@@ -121,8 +122,9 @@ export function SpacesGallery() {
               </Link>
               <div className="space-card__body">
                 <h3 className="space-card__name">
-                  {c.symbol && <span className="space-card__symbol">${c.symbol}</span>} {c.name}
+                  {c.symbol && c.kind === 'shrine' && <span className="space-card__symbol">${c.symbol}</span>} {c.name}
                 </h3>
+                {c.kind === 'temple' && c.symbol && <span className="grace-chip">Grace coin {c.symbol} · devnet</span>}
                 <p className="space-card__note">{c.note}</p>
                 <Link to={c.to} className={`btn btn--full ${c.kind === 'altar' ? 'btn--secondary' : 'btn--primary'}`}>
                   {c.action}
@@ -132,6 +134,7 @@ export function SpacesGallery() {
           ))}
         </div>
       )}
+      {children}
     </section>
   );
 }

@@ -1052,15 +1052,45 @@ const cardImages = new Map<string, HTMLImageElement>();
 
 /** A picture as a round medallion: cropped to its middle, with a soft rim. */
 export function buildMedallionCanvas(picture: HTMLImageElement): HTMLCanvasElement {
-  const [c, ctx] = makeCanvas(512, 512);
-  const k = 512 / Math.min(picture.naturalWidth, picture.naturalHeight);
-  ctx.drawImage(picture, 256 - (picture.naturalWidth * k) / 2, 256 - (picture.naturalHeight * k) / 2, picture.naturalWidth * k, picture.naturalHeight * k);
-  const rim = ctx.createRadialGradient(256, 256, 190, 256, 256, 256);
+  const N = 1024;
+  const [c, ctx] = makeCanvas(N, N);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  const k = N / Math.min(picture.naturalWidth, picture.naturalHeight);
+  ctx.drawImage(picture, N / 2 - (picture.naturalWidth * k) / 2, N / 2 - (picture.naturalHeight * k) / 2, picture.naturalWidth * k, picture.naturalHeight * k);
+  // Token pictures are small (often 250 px): a light unsharp mask gives their edges back after the upscale.
+  sharpen(ctx, N, 0.6);
+  // Only the very edge darkens, so the picture reads at full strength.
+  const rim = ctx.createRadialGradient(N / 2, N / 2, N * 0.44, N / 2, N / 2, N / 2);
   rim.addColorStop(0, 'rgba(0,0,0,0)');
-  rim.addColorStop(1, 'rgba(4,8,15,0.75)');
+  rim.addColorStop(1, 'rgba(4,8,15,0.55)');
   ctx.fillStyle = rim;
-  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillRect(0, 0, N, N);
   return c;
+}
+
+/** Unsharp mask: picture + amount × (picture − its 3×3 blur). */
+function sharpen(ctx: CanvasRenderingContext2D, n: number, amount: number): void {
+  let img: ImageData;
+  try {
+    img = ctx.getImageData(0, 0, n, n);
+  } catch {
+    return; // a picture from another site without CORS: leave it as it is
+  }
+  const src = img.data;
+  const out = new Uint8ClampedArray(src);
+  for (let y = 1; y < n - 1; y++) {
+    for (let x = 1; x < n - 1; x++) {
+      const i = (y * n + x) * 4;
+      for (let ch = 0; ch < 3; ch++) {
+        let sum = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) sum += src[i + (dy * n + dx) * 4 + ch];
+        out[i + ch] = src[i + ch] + amount * (src[i + ch] - sum / 9);
+      }
+    }
+  }
+  img.data.set(out);
+  ctx.putImageData(img, 0, 0);
 }
 
 /** The card's picture, shared by every card that shows it. `onReady` runs once it can be drawn (at once if cached). */

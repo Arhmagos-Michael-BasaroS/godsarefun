@@ -87,6 +87,14 @@ export const OFFERING_CATALOG: readonly OfferingCatalogItem[] = [
     kind: 'food', sizeM: 0.2, fit: 'width', powerWeight: 14, decayDays: 3, tint: '#ffc6dc', imported: true,
     summary: 'An open lotus resting in a jade bowl.',
   }),
+  item('golden_cat_cushion', 'Golden Cat', 'Golden Cat on a Cushion', {
+    kind: 'relic', sizeM: 0.22, fit: 'width', powerWeight: 26, decayDays: 30, tint: '#ffd27a', imported: true,
+    summary: 'A round cat of polished gold, asleep on a violet cushion with gold tassels.',
+  }),
+  item('singularity_artifact', 'Singularity Orb', 'Artifact of the Singularity', {
+    kind: 'relic', sizeM: 0.24, fit: 'height', powerWeight: 30, decayDays: 30, tint: '#7fe8ff', imported: true,
+    summary: 'A cracked obsidian sphere with light in its seams, held over a marble base by curved gold arms.',
+  }),
   item('tea_matcha_set', 'Matcha Set', 'Ceremonial Matcha Set', {
     kind: 'food', sizeM: 0.22, fit: 'width', powerWeight: 11, decayDays: 2, tint: '#d6e6c8', imported: true,
     summary: 'Frothy matcha, a bamboo whisk and a scoop on black lacquer.',
@@ -121,6 +129,8 @@ const DEMO_SEQUENCE: ReadonlyArray<string | undefined> = [
   'bol_runic_violet',
   'tea_matcha_set',
   'rin_bell_scroll',
+  'golden_cat_cushion',
+  'singularity_artifact',
 ];
 
 export function demoCatalogIdFor(index: number): string | undefined {

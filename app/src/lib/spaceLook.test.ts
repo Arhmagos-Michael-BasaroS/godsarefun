@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { DEVNET_LIVE_SPACES } from '../config/shrine';
 import { fileURLToPath } from 'node:url';
-import { SHOWCASE_ALTARS, STYLE_IDS, hashOf, ownLook, previewUri, readChosenLook, saveChosenLook } from './spaceLook';
+import { SHOWCASE_ALTARS, STYLE_IDS, canPlayLoops, hashOf, loopUri, ownLook, previewUri, readChosenLook, saveChosenLook } from './spaceLook';
 
 const memory = () => {
   const m = new Map<string, string>();
@@ -27,8 +27,33 @@ describe('a space keeps its own look', () => {
     expect(new Set(DEVNET_LIVE_SPACES.map((s) => ownLook(s.spaceId).styleId)).size).toBe(STYLE_IDS.length);
     expect(new Set(DEVNET_LIVE_SPACES.filter((s) => s.kind === 'Temple').map((s) => ownLook(s.spaceId).styleId)).size).toBe(4);
   });
+  it('opens half the devnet Shrines on grass, half on water (Arhmagos, 13 Dec)', () => {
+    const shrines = DEVNET_LIVE_SPACES.filter((s) => s.kind === 'Shrine');
+    const grass = shrines.filter((s) => ownLook(s.spaceId).floorMode === 'grass').map((s) => s.symbol);
+    expect(grass.sort()).toEqual(['BONK', 'MEW', 'PENGU', 'POPCAT', 'RAY', 'WIF']);
+    expect(shrines.length - grass.length).toBe(grass.length);
+  });
   it('keeps the BONK Shrine of the video in the forest', () => {
     expect(ownLook('DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263')).toMatchObject({ styleId: 's1_forest', renderAppearance: 'photoreal' });
+  });
+});
+
+describe('the four Temples', () => {
+  const temples = DEVNET_LIVE_SPACES.filter((s) => s.kind === 'Temple');
+  it('each stand their own centre statue (Arhmagos, 13 Dec)', () => {
+    const statues = temples.map((t) => ownLook(t.spaceId));
+    expect(statues.every((l) => l.hero === 'statue')).toBe(true);
+    expect(new Set(statues.map((l) => l.statue?.uri)).size).toBe(4);
+    for (const l of statues) expect(existsSync(fileURLToPath(new URL(`../../public${l.statue?.uri}`, import.meta.url)))).toBe(true);
+  });
+  it('turn the Michaelism coin, so both of its sides are seen', () => {
+    const michaelism = temples.find((t) => /Michaelism/.test(t.name));
+    expect(ownLook(michaelism!.spaceId).statue).toEqual({ uri: '/models/heroes/hero_michaelism_coin.glb', spin: true });
+  });
+  it('keep their statue whatever a visitor saves', () => {
+    const m = memory();
+    m.setItem('gaf.look.' + temples[0].spaceId, JSON.stringify({ statue: { uri: '/evil.glb' } }));
+    expect(readChosenLook(temples[0].spaceId, m).statue).toBeUndefined();
   });
 });
 
@@ -40,6 +65,13 @@ describe("a visitor's own choice", () => {
     expect(readChosenLook('B', s)).toEqual({});
     saveChosenLook('A', null, s);
     expect(readChosenLook('A', s)).toEqual({});
+  });
+  it('remembers decor tried on, and only decor that exists', () => {
+    const s = memory();
+    saveChosenLook('A', { decor: { lanterns: 'cyber_hex' } }, s);
+    expect(readChosenLook('A', s)).toEqual({ decor: { lanterns: 'cyber_hex' } });
+    s.setItem('gaf.look.A', JSON.stringify({ decor: { lanterns: 'no_such_lantern', heroFrame: 'gold_astrolabe' } }));
+    expect(readChosenLook('A', s)).toEqual({ decor: { heroFrame: 'gold_astrolabe' } });
   });
   it('ignores anything it does not know', () => {
     const s = memory();
@@ -59,5 +91,22 @@ describe('previews', () => {
   });
   it('showcase Altars use real styles', () => {
     for (const a of SHOWCASE_ALTARS) expect(STYLE_IDS).toContain(a.styleId);
+  });
+});
+
+describe('hover loops', () => {
+  const env = (hover: boolean, calm: boolean, saveData = false) => ({
+    saveData,
+    matchMedia: (q: string) => ({ matches: q.includes('reduced-motion') ? calm : hover }),
+  });
+  it('play only with a mouse, normal motion and no data saver', () => {
+    expect(canPlayLoops(env(true, false))).toBe(true);
+    expect(canPlayLoops(env(false, false))).toBe(false); // a phone or a tablet
+    expect(canPlayLoops(env(true, true))).toBe(false); // less motion, please
+    expect(canPlayLoops(env(true, false, true))).toBe(false); // data saver
+    expect(canPlayLoops(undefined)).toBe(false);
+  });
+  it('sit beside the stills', () => {
+    expect(loopUri('temple', 's9_circuiticus')).toBe('/previews/loops/temple_s9_circuiticus.mp4');
   });
 });

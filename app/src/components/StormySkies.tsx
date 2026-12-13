@@ -69,10 +69,10 @@ export function StormySkies() {
   if (stormy === null) return null;
 
   return (
-    <section className="section-block" aria-labelledby="stormy-heading">
+    <section className="subsection" aria-labelledby="stormy-heading">
       <div className="section-header">
         <div>
-          <h2 id="stormy-heading">Stormy skies 🌧️</h2>
+          <h3 id="stormy-heading">Stormy skies 🌧️</h3>
           <p className="section-sub">
             A hard day for the believers of these{' '}
             <span title="Market cap (or FDV) of $1M or more and a pool of $50K or more, by Coingecko.">established</span>{' '}

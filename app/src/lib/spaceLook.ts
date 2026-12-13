@@ -1,5 +1,6 @@
 import type { RenderAppearance, StyleId } from '../scene/types';
-import type { FloorMode, HeroKind } from '../scene/hero';
+import type { FloorMode, HeroKind, StatuePick } from '../scene/hero';
+import { PROP_SLOT_ORDER, isKnownCosmeticId, type PropSlotId } from '../scene/cosmetics';
 
 /** The three kinds of space; each draws its own 3D scene. */
 export type SpaceKindName = 'temple' | 'shrine' | 'altar';
@@ -23,6 +24,10 @@ export interface SpaceLook {
   renderAppearance: RenderAppearance;
   floorMode: FloorMode;
   hero: HeroKind;
+  /** The space's own statue (the Temples): set by Our team, never by a visitor. */
+  statue?: StatuePick;
+  /** Decor this visitor tried on (only on their screen). */
+  decor?: Partial<Record<PropSlotId, string>>;
 }
 
 /**
@@ -30,23 +35,23 @@ export interface SpaceLook {
  * (BONK, the video's Shrine, keeps the forest). Every other token draws its style from its address.
  */
 const CHOSEN: Record<string, Partial<SpaceLook>> = {
-  // Temples
-  '5vEQYBzGKSfbX475kZaun5LkDWEQKc49EKVXccNdfqxa': { styleId: 's9_circuiticus' }, // Singularity
-  H4RgCmTh1oJKohCyWvoX2oqaUn5Fa4wgVfXNHVnWR49L: { styleId: 's2_ivory' }, // Light
-  '55N5YiHTakekNrcU7fiiRm935JkCUfPmb5sHahhRX9UK': { styleId: 's4_crimson' }, // Victory
-  '6BZqJBYCcgNqytbfDRMHgFnSKYbkXykfuhxckSggh91h': { styleId: 's8_cogforge' }, // Michaelism
+  // Temples (each stands its own centre statue, made by Arhmagos on 13 Dec)
+  '5vEQYBzGKSfbX475kZaun5LkDWEQKc49EKVXccNdfqxa': { styleId: 's9_circuiticus', hero: 'statue', statue: { uri: '/models/heroes/hero_singularity.glb' } }, // Singularity
+  H4RgCmTh1oJKohCyWvoX2oqaUn5Fa4wgVfXNHVnWR49L: { styleId: 's2_ivory', hero: 'statue', statue: { uri: '/models/heroes/hero_light.glb' } }, // Light
+  '55N5YiHTakekNrcU7fiiRm935JkCUfPmb5sHahhRX9UK': { styleId: 's4_crimson', hero: 'statue', statue: { uri: '/models/heroes/hero_victory.glb' } }, // Victory
+  '6BZqJBYCcgNqytbfDRMHgFnSKYbkXykfuhxckSggh91h': { styleId: 's8_cogforge', hero: 'statue', statue: { uri: '/models/heroes/hero_michaelism_coin.glb', spin: true } }, // Michaelism: the coin turns
   // Shrines
-  DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263: { styleId: 's1_forest', renderAppearance: 'photoreal' }, // BONK
-  EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm: { styleId: 's10_voxel' }, // WIF
-  JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN: { styleId: 's7_cyber_blue' }, // JUP
-  HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3: { styleId: 's3_obsidian' }, // PYTH
-  jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL: { styleId: 's2_ivory' }, // JTO
-  '4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R': { styleId: 's6_cyber_violet' }, // RAY
-  orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE: { styleId: 's5_lagoon' }, // ORCA
-  rndrizKT3MK1iimdxRdWabcF7Zg7AR5T4nud4EkHBof: { styleId: 's8_cogforge' }, // RENDER
-  hntyVP6YFm1Hg25TN9WGLqM12b8TQmcknKrdu1oxWux: { styleId: 's9_circuiticus' }, // HNT
-  '7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr': { styleId: 's4_crimson' }, // POPCAT
-  '2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv': { styleId: 's11_liberty' }, // PENGU
+  DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263: { styleId: 's1_forest', renderAppearance: 'photoreal', floorMode: 'grass' }, // BONK
+  EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm: { styleId: 's10_voxel', floorMode: 'grass', hero: 'statue' }, // WIF
+  JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN: { styleId: 's7_cyber_blue', floorMode: 'water' }, // JUP
+  HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3: { styleId: 's3_obsidian', floorMode: 'water' }, // PYTH
+  jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL: { styleId: 's2_ivory', floorMode: 'water' }, // JTO
+  '4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R': { styleId: 's6_cyber_violet', floorMode: 'grass' }, // RAY
+  orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE: { styleId: 's5_lagoon', floorMode: 'water', hero: 'statue' }, // ORCA (the frog)
+  rndrizKT3MK1iimdxRdWabcF7Zg7AR5T4nud4EkHBof: { styleId: 's8_cogforge', floorMode: 'water' }, // RENDER
+  hntyVP6YFm1Hg25TN9WGLqM12b8TQmcknKrdu1oxWux: { styleId: 's9_circuiticus', floorMode: 'water' }, // HNT
+  '7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr': { styleId: 's4_crimson', floorMode: 'grass' }, // POPCAT
+  '2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv': { styleId: 's11_liberty', floorMode: 'grass', hero: 'statue' }, // PENGU
   MEW1gQWJ3nEXg2qgERiKu7FAFj79PHvQVREQUzScPP5: { styleId: 's5_lagoon', floorMode: 'grass' }, // MEW
   // The demo Altar
   'altar:demo': { styleId: 's1_forest', renderAppearance: 'photoreal' },
@@ -96,6 +101,14 @@ export function readChosenLook(spaceId: string, storage: Pick<Storage, 'getItem'
       ...(LOOKS.includes(parsed.renderAppearance as RenderAppearance) ? { renderAppearance: parsed.renderAppearance } : {}),
       ...(parsed.floorMode === 'grass' || parsed.floorMode === 'water' ? { floorMode: parsed.floorMode } : {}),
       ...(['icon', 'nft', 'statue', 'name'].includes(parsed.hero as string) ? { hero: parsed.hero } : {}),
+      ...(parsed.decor && typeof parsed.decor === 'object'
+        ? (() => {
+            const decor = Object.fromEntries(
+              PROP_SLOT_ORDER.filter((slot) => isKnownCosmeticId(slot, (parsed.decor as Record<string, unknown>)[slot] as string)).map((slot) => [slot, (parsed.decor as Record<string, string>)[slot]]),
+            );
+            return Object.keys(decor).length ? { decor } : {};
+          })()
+        : {}),
     };
   } catch {
     return {};
@@ -116,6 +129,20 @@ export const LOOKS: readonly RenderAppearance[] = ['photoreal', 'universal_arcan
 /** The picture of a space in its style, for cards (rendered from the real scenes: app/public/previews/). */
 export function previewUri(kind: SpaceKindName, styleId: StyleId): string {
   return `/previews/${kind}_${styleId}.webp`;
+}
+
+/** A short loop of the same space, played only while a pointer rests on its card. */
+export function loopUri(kind: SpaceKindName, styleId: StyleId): string {
+  return `/previews/loops/${kind}_${styleId}.mp4`;
+}
+
+/**
+ * Loops play only where they cost nothing to the visitor: a mouse (not a phone or a tablet), no wish for less
+ * motion, and no data saver.
+ */
+export function canPlayLoops(env: { matchMedia?: (q: string) => { matches: boolean }; saveData?: boolean } | undefined): boolean {
+  if (!env?.matchMedia || env.saveData) return false;
+  return env.matchMedia('(hover: hover) and (pointer: fine)').matches && !env.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 /** Altars Our team dressed, to show what an Altar can be. Labelled "showcase" wherever they appear. */

@@ -24,9 +24,9 @@ export function cardFromRelic(r: AltarRelicItem): NftCardData {
   return { id: r.id, name: r.name, imageUri: r.imageUri, tier, foil: tier === 'common' ? 'none' : 'aureum', artStyle: 'photoreal' };
 }
 
-/** Kept candles and incense stand on the altar steps; every other relic is a card. */
+/** Kept candles and incense, and any relic with its own 3D model, stand on the altar steps; every other relic is a card. */
 function isKeptOffering(r: AltarRelicItem): boolean {
-  return !r.card && (r.slot === 'candle' || r.slot === 'incense');
+  return !r.card && (r.slot === 'candle' || r.slot === 'incense' || (r.design !== undefined && catalogIdFor(r.design) !== undefined));
 }
 
 function designFromOffering(o: ShrineOffering): OfferingDesign {

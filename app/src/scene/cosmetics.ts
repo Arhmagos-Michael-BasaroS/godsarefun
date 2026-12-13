@@ -140,6 +140,17 @@ export const COSMETIC_CATALOG: Record<PropSlotId, CosmeticItem[]> = {
   ],
   sideProps: [
     {
+      id: 'guardian_shiba',
+      slot: 'sideProps',
+      name: 'Moss Stone Shiba Guardians',
+      tier: 'free',
+      badge: 'Starter · Free',
+      swatch: '#7d8b6c',
+      summary: 'Cheerful stone Shibas with moss on their backs, keeping watch beside the Shrine.',
+      glbUri: '/models/props/prop_guardian_shiba.glb',
+      thumbUri: '/thumbs/thumb_prop_guardian_shiba.jpg',
+    },
+    {
       id: 'moss_boulders',
       slot: 'sideProps',
       name: 'Mossy Granite Clusters',
@@ -304,7 +315,7 @@ export const COSMETIC_CATALOG: Record<PropSlotId, CosmeticItem[]> = {
 const STYLE_DEFAULT_LOADOUTS: Record<StyleId, Omit<CosmeticLoadout, ArtifactSlotId>> = {
   s1_forest: {
     lanterns: 'toro_granite',
-    sideProps: 'moss_boulders',
+    sideProps: 'guardian_shiba',
     heroFrame: 'arch_stone',
     trimFinish: 'native_theme',
   },

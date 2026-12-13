@@ -843,6 +843,10 @@ export function createSanctuaryArchitecture(
   discBackMesh.rotation.y = Math.PI;
   iconMedallion.add(discEdgeMesh, discMesh, discBackMesh);
   let statue: THREE.Object3D | null = null;
+  /** A two-faced statue (the Michaelism coin) turns slowly; it faces front for visitors who ask for less motion. */
+  let statueSpin = false;
+  /** True while the centre shows a picture (a token icon or an NFT), which keeps its own light. */
+  let pictureShown = false;
   let heroSeq = 0;
   const showMedallion = (on: boolean) => {
     for (const part of [rimMesh, discEdgeMesh, discMesh, discBackMesh]) part.visible = on;
@@ -1254,7 +1258,14 @@ export function createSanctuaryArchitecture(
     }
   }
 
-  const sidePropAnchors: Array<[number, number, number, number]> = isAltar
+  // The stone Shiba guardians keep watch in a pair at the foot of the steps, where they are seen (not behind the lanterns).
+  const guardians = isCourtyard && loadout.sideProps === 'guardian_shiba';
+  const sidePropAnchors: Array<[number, number, number, number]> = guardians
+    ? [
+        [-2.62, 0, 1.78, 0.72],
+        [2.62, 0, 1.78, 0.72],
+      ]
+    : isAltar
     ? [
         [-0.82, 0.72, -0.36, 0.24],
         [0.82, 0.72, -0.36, 0.24],
@@ -1318,6 +1329,7 @@ export function createSanctuaryArchitecture(
       spGroup.position.set(ax, ay, az);
       spGroup.scale.setScalar(aScale);
       spGroup.userData.propSlot = 'sideProps';
+      if (guardians) spGroup.rotation.y = ax < 0 ? 0.32 : -0.32;
 
       if (loadout.sideProps === 'crystal_prisms') {
         const plinth = new THREE.Mesh(hexBaseGeo, roseGoldMat);
@@ -1487,10 +1499,17 @@ export function createSanctuaryArchitecture(
     },
     setHero(hero: HeroChoice, sym: string) {
       const seq = ++heroSeq;
+      statueSpin = hero.kind === 'statue' && hero.spin === true;
       emblemAbort = true;
       floaters.delete('hero');
       showMedallion(true);
       discMat.metalness = 0.68;
+      discMat.roughness = 0.22;
+      discMat.color.setScalar(1);
+      discMat.emissive.set(st.accentGlow);
+      discMat.emissiveMap = null;
+      discMat.needsUpdate = true;
+      pictureShown = false;
       applySymbolFallback(sym);
       if (hero.kind === 'name' || !isLoadableUri(hero.uri)) return;
       if (hero.kind === 'statue') {
@@ -1519,11 +1538,18 @@ export function createSanctuaryArchitecture(
         if (archDisposed || seq !== heroSeq) return;
         const tex = new THREE.CanvasTexture(buildMedallionCanvas(img));
         tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = 8;
+        tex.anisotropy = 16;
         emblemTex?.dispose();
         emblemTex = tex;
         discMat.map = tex;
-        discMat.metalness = 0.05;
+        // A picture should read like a lit sign, not like polished metal: matte, self-lit, no coloured glow on top.
+        discMat.metalness = 0;
+        discMat.roughness = 0.6;
+        discMat.color.setScalar(0.55);
+        discMat.emissive.set('#ffffff');
+        discMat.emissiveMap = tex;
+        discMat.emissiveIntensity = 0.75;
+        pictureShown = true;
         discMat.needsUpdate = true;
       });
     },
@@ -1929,7 +1955,8 @@ export function createSanctuaryArchitecture(
       iconMedallion.position.y =
         iconSlot.position[1] / overlayScale + Math.sin(nowSec * 1.4) * (isAltar ? 0.015 : 0.035) * motion;
       iconMedallion.rotation.y = Math.sin(nowSec * 0.55) * 0.14 * motion;
-      discMat.emissiveIntensity = 0.08 + liquidityDepth * 0.14;
+      if (statue && statueSpin) statue.rotation.y = nowSec * 0.5 * motion;
+      if (!pictureShown) discMat.emissiveIntensity = 0.08 + liquidityDepth * 0.14;
 
       for (const f of floaters.values()) animateFloater(f, nowSec, motion);
       for (const s of animatedSpinners) {

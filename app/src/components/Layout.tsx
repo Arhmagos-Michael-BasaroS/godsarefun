@@ -4,10 +4,13 @@ import { CoingeckoCredit } from './AttributionBadge';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
 import { shortenAddress } from '../config/solana';
-import { SHRINE_PROGRAM_ID, devnetExplorerUrl } from '../config/shrine';
+import { DEVNET_LIVE_SPACES, SHRINE_PROGRAM_ID, devnetExplorerUrl } from '../config/shrine';
 import { activePlace, navItems } from '../lib/siteNav';
 import { BrandMark } from './BrandMark';
 import { DevnetWalletModal } from './DevnetWalletModal';
+
+const TEMPLE_IDS = new Set(DEVNET_LIVE_SPACES.filter((s) => s.kind === 'Temple').map((s) => s.spaceId));
+const isTempleId = (spaceId: string) => TEMPLE_IDS.has(spaceId);
 
 interface LayoutProps {
   children: ReactNode;
@@ -21,8 +24,8 @@ export function Layout({ children }: LayoutProps) {
 
   const wallet = publicKey?.toBase58();
   const altarPath = wallet ? `/a/${wallet}` : '/a/demo';
-  const items = navItems(altarPath, wallet ? ` (${shortenAddress(wallet, 3, 3)})` : '');
-  const here = activePlace(pathname, hash);
+  const items = navItems();
+  const here = activePlace(pathname, hash, isTempleId);
 
   // A new page closes the phone menu; so does Escape.
   useEffect(() => setMenuOpen(false), [pathname, hash]);
@@ -131,8 +134,10 @@ export function Layout({ children }: LayoutProps) {
           <nav className="site-footer__col" aria-label="Explore">
             <h2>Explore</h2>
             <ul>
-              <li><Link to="/">Omens &amp; Shrines</Link></li>
-              <li><Link to={altarPath}>My Altar</Link></li>
+              <li><Link to="/#temples">Temples</Link></li>
+              <li><Link to="/#shrines">Shrines</Link></li>
+              <li><Link to="/#altars">Altars</Link></li>
+              <li><Link to={altarPath}>My Altar{wallet ? ` (${shortenAddress(wallet, 3, 3)})` : ''}</Link></li>
               {wallet && <li><Link to="/a/demo">Demo Altar</Link></li>}
             </ul>
           </nav>

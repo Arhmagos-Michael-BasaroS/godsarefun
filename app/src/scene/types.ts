@@ -5,6 +5,7 @@
  */
 
 import type { CosmeticLoadout } from './cosmetics';
+import type { HeroChoice } from './hero';
 import type { VerificationTier } from './divinePower';
 import type { LightingGroupsConfig } from './lightingGroups';
 import type { TierDisplayConfig } from './ringBuffer';
@@ -164,6 +165,8 @@ export interface ShrineSceneProps {
 export interface AltarSceneProps {
   wallet: string;
   relics: AltarRelicItem[];
+  /** What stands in the centre (a showcase Altar's medallion); none shows the Altar's name. */
+  hero?: HeroChoice;
   accentMood?: SkyWeather['mood'];
   debugPerf?: boolean;
   debugFocus?: string;

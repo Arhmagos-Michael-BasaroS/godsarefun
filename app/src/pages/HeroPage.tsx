@@ -3,7 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AttributionBadge } from '../components/AttributionBadge';
 import { StormySkies } from '../components/StormySkies';
 import { SpacePreview } from '../components/SpacePreview';
-import { SpacesGallery } from '../components/SpacesGallery';
+import { SpaceSection } from '../components/SpacesGallery';
+import { sectionOfHash } from '../lib/siteNav';
 import { ownLook } from '../lib/spaceLook';
 import {
   isValidSolanaAddress,
@@ -31,9 +32,10 @@ const SKY_BADGE_MAP: Record<SkyWeather['mood'], { label: string; className: stri
 export function HeroPage() {
   const navigate = useNavigate();
   const { hash } = useLocation();
-  // "How it works" in the header lands here, from any page.
+  // The header's Temples, Shrines, Altars and How it works land on their section, from any page.
   useEffect(() => {
-    if (hash === '#how') document.getElementById('how')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const section = sectionOfHash(hash);
+    if (section) document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [hash]);
   const [mintInput, setMintInput] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -141,7 +143,152 @@ export function HeroPage() {
       </section>
 
 
-      <SpacesGallery />
+      <SpaceSection kind="temple" />
+
+      <SpaceSection kind="shrine">
+        <StormySkies />
+
+        <section className="subsection" aria-labelledby="live-shrines-heading">
+          <div className="section-header">
+            <div>
+              <h3 id="live-shrines-heading">Live Token Shrines</h3>
+              <p className="section-sub">
+                Open any Shrine to read its three plain-English Omens, watch the market sky, light a
+                lantern, or place a Core NFT offering.
+              </p>
+            </div>
+            <div className="feed-controls">
+              <div className="tab-strip tab-strip--compact" role="tablist" aria-label="Pool feeds">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeFeed === 'trending'}
+                  className={`tab-btn${activeFeed === 'trending' ? ' tab-btn--active' : ''}`}
+                  onClick={() => setActiveFeed('trending')}
+                >
+                  Trending Pools
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeFeed === 'new'}
+                  className={`tab-btn${activeFeed === 'new' ? ' tab-btn--active' : ''}`}
+                  onClick={() => setActiveFeed('new')}
+                >
+                  New Pools
+                </button>
+              </div>
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => setReloadNonce((n) => n + 1)}
+                disabled={loadingFeed}
+              >
+                {loadingFeed ? 'Refreshing...' : 'Refresh'}
+              </button>
+              <AttributionBadge meta={feedMeta} />
+            </div>
+          </div>
+
+          {loadingFeed && (
+            <div className="shrine-grid" aria-busy="true" aria-label="Loading live Token Shrines">
+              {[0, 1, 2].map((idx) => (
+                <div key={idx} className="shrine-card shrine-card--skeleton">
+                  <div className="skeleton-line skeleton-line--short" />
+                  <div className="skeleton-line skeleton-line--title" />
+                  <div className="skeleton-line" />
+                  <div className="skeleton-line skeleton-line--btn" />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {!loadingFeed && liveShrines.length > 0 && (
+            <div className="shrine-grid">
+              {liveShrines.map((shrine) => (
+                <article key={shrine.mint} className="shrine-card shrine-card--pictured">
+                  <SpacePreview kind="shrine" styleId={ownLook(shrine.mint).styleId} />
+                  <div className="shrine-card__top">
+                    {shrine.imageUrl ? (
+                      <img
+                        src={shrine.imageUrl}
+                        alt=""
+                        className="token-avatar"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <span className={`mood-dot mood-dot--${shrine.mood}`} aria-hidden="true" />
+                    )}
+                    <span className="shrine-card__symbol">${shrine.symbol}</span>
+                    <span className={`pill ${SKY_BADGE_MAP[shrine.mood].className}`}>
+                      {SKY_BADGE_MAP[shrine.mood].label}
+                    </span>
+                  </div>
+
+                  <h3 className="shrine-card__name">{shrine.name}</h3>
+
+                  <div className="shrine-metrics">
+                    <span>Pool depth: {formatCompactUsd(shrine.liquidityUsd)}</span>
+                    <span>24h volume: {formatCompactUsd(shrine.volume24hUsd)}</span>
+                  </div>
+
+                  <code className="mint-chip" title={shrine.mint}>
+                    {shortenAddress(shrine.mint, 6, 6)}
+                  </code>
+
+                  <div className="shrine-card__actions">
+                    <Link to={`/s/${shrine.mint}`} className="btn btn--secondary btn--full">
+                      Inspect Omens &amp; Enter
+                    </Link>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+
+          {!loadingFeed && feedUnavailable && (
+            <>
+              <div className="helper-box helper-box--inline">
+                <span>
+                  Live Coingecko pool discovery is temporarily offline. Browse curated Shrines below
+                  or paste any Solana mint address above.
+                </span>
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  onClick={() => setReloadNonce((n) => n + 1)}
+                >
+                  Retry Live Feed
+                </button>
+              </div>
+              <div className="shrine-grid">
+                {SAMPLE_TOKEN_SHRINES.map((shrine) => (
+                  <article key={shrine.mint} className="shrine-card shrine-card--pictured">
+                    <SpacePreview kind="shrine" styleId={ownLook(shrine.mint).styleId} />
+                    <div className="shrine-card__top">
+                      <span className={`mood-dot mood-dot--${shrine.mood}`} aria-hidden="true" />
+                      <span className="shrine-card__symbol">${shrine.symbol}</span>
+                      <span className="pill pill--subtle">Token Shrine</span>
+                    </div>
+                    <h3 className="shrine-card__name">{shrine.name}</h3>
+                    <p className="shrine-card__tagline">{shrine.tagline}</p>
+                    <code className="mint-chip" title={shrine.mint}>
+                      {shortenAddress(shrine.mint, 6, 6)}
+                    </code>
+                    <div className="shrine-card__actions">
+                      <Link to={`/s/${shrine.mint}`} className="btn btn--secondary btn--full">
+                        Inspect Omens &amp; Enter
+                      </Link>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+      </SpaceSection>
+
+      <SpaceSection kind="altar" />
 
       <section id="how" className="section-block" aria-labelledby="how-heading">
         <div className="section-header">
@@ -170,146 +317,7 @@ export function HeroPage() {
         </ol>
       </section>
 
-      <StormySkies />
 
-      <section className="section-block" aria-labelledby="shrines-heading">
-        <div className="section-header">
-          <div>
-            <h2 id="shrines-heading">Live Token Shrines</h2>
-            <p className="section-sub">
-              Open any Shrine to read its three plain-English Omens, watch the market sky, light a
-              lantern, or place a Core NFT offering.
-            </p>
-          </div>
-          <div className="feed-controls">
-            <div className="tab-strip tab-strip--compact" role="tablist" aria-label="Pool feeds">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeFeed === 'trending'}
-                className={`tab-btn${activeFeed === 'trending' ? ' tab-btn--active' : ''}`}
-                onClick={() => setActiveFeed('trending')}
-              >
-                Trending Pools
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeFeed === 'new'}
-                className={`tab-btn${activeFeed === 'new' ? ' tab-btn--active' : ''}`}
-                onClick={() => setActiveFeed('new')}
-              >
-                New Pools
-              </button>
-            </div>
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm"
-              onClick={() => setReloadNonce((n) => n + 1)}
-              disabled={loadingFeed}
-            >
-              {loadingFeed ? 'Refreshing...' : 'Refresh'}
-            </button>
-            <AttributionBadge meta={feedMeta} />
-          </div>
-        </div>
-
-        {loadingFeed && (
-          <div className="shrine-grid" aria-busy="true" aria-label="Loading live Token Shrines">
-            {[0, 1, 2].map((idx) => (
-              <div key={idx} className="shrine-card shrine-card--skeleton">
-                <div className="skeleton-line skeleton-line--short" />
-                <div className="skeleton-line skeleton-line--title" />
-                <div className="skeleton-line" />
-                <div className="skeleton-line skeleton-line--btn" />
-              </div>
-            ))}
-          </div>
-        )}
-
-        {!loadingFeed && liveShrines.length > 0 && (
-          <div className="shrine-grid">
-            {liveShrines.map((shrine) => (
-              <article key={shrine.mint} className="shrine-card shrine-card--pictured">
-                <SpacePreview kind="shrine" styleId={ownLook(shrine.mint).styleId} />
-                <div className="shrine-card__top">
-                  {shrine.imageUrl ? (
-                    <img
-                      src={shrine.imageUrl}
-                      alt=""
-                      className="token-avatar"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <span className={`mood-dot mood-dot--${shrine.mood}`} aria-hidden="true" />
-                  )}
-                  <span className="shrine-card__symbol">${shrine.symbol}</span>
-                  <span className={`pill ${SKY_BADGE_MAP[shrine.mood].className}`}>
-                    {SKY_BADGE_MAP[shrine.mood].label}
-                  </span>
-                </div>
-
-                <h3 className="shrine-card__name">{shrine.name}</h3>
-
-                <div className="shrine-metrics">
-                  <span>Pool depth: {formatCompactUsd(shrine.liquidityUsd)}</span>
-                  <span>24h volume: {formatCompactUsd(shrine.volume24hUsd)}</span>
-                </div>
-
-                <code className="mint-chip" title={shrine.mint}>
-                  {shortenAddress(shrine.mint, 6, 6)}
-                </code>
-
-                <div className="shrine-card__actions">
-                  <Link to={`/s/${shrine.mint}`} className="btn btn--secondary btn--full">
-                    Inspect Omens &amp; Enter
-                  </Link>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-
-        {!loadingFeed && feedUnavailable && (
-          <>
-            <div className="helper-box helper-box--inline">
-              <span>
-                Live Coingecko pool discovery is temporarily offline. Browse curated Shrines below
-                or paste any Solana mint address above.
-              </span>
-              <button
-                type="button"
-                className="btn btn--secondary btn--sm"
-                onClick={() => setReloadNonce((n) => n + 1)}
-              >
-                Retry Live Feed
-              </button>
-            </div>
-            <div className="shrine-grid">
-              {SAMPLE_TOKEN_SHRINES.map((shrine) => (
-                <article key={shrine.mint} className="shrine-card shrine-card--pictured">
-                  <SpacePreview kind="shrine" styleId={ownLook(shrine.mint).styleId} />
-                  <div className="shrine-card__top">
-                    <span className={`mood-dot mood-dot--${shrine.mood}`} aria-hidden="true" />
-                    <span className="shrine-card__symbol">${shrine.symbol}</span>
-                    <span className="pill pill--subtle">Token Shrine</span>
-                  </div>
-                  <h3 className="shrine-card__name">{shrine.name}</h3>
-                  <p className="shrine-card__tagline">{shrine.tagline}</p>
-                  <code className="mint-chip" title={shrine.mint}>
-                    {shortenAddress(shrine.mint, 6, 6)}
-                  </code>
-                  <div className="shrine-card__actions">
-                    <Link to={`/s/${shrine.mint}`} className="btn btn--secondary btn--full">
-                      Inspect Omens &amp; Enter
-                    </Link>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </>
-        )}
-      </section>
     </div>
   );
 }

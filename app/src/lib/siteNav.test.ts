@@ -1,24 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import { activePlace, navItems } from './siteNav';
+import { activePlace, navItems, sectionOfHash } from './siteNav';
+
+const TEMPLE = '5vEQYBzGKSfbX475kZaun5LkDWEQKc49EKVXccNdfqxa';
+const isTemple = (id: string) => id === TEMPLE;
 
 describe('site navigation', () => {
-  it('keeps "Omens & Shrines" lit inside a Shrine', () => {
-    expect(activePlace('/')).toBe('shrines');
-    expect(activePlace('/s/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263')).toBe('shrines');
+  it('names the three spaces, then How it works', () => {
+    expect(navItems().map((i) => [i.label, i.to])).toEqual([
+      ['Temples', '/#temples'],
+      ['Shrines', '/#shrines'],
+      ['Altars', '/#altars'],
+      ['How it works', '/#how'],
+    ]);
   });
-  it('knows every Altar, the demo one too', () => {
-    expect(activePlace('/a/demo')).toBe('altar');
-    expect(activePlace('/a')).toBe('altar');
+  it('lights the section a visitor jumped to on the main page', () => {
+    expect(activePlace('/', '#temples')).toBe('temples');
+    expect(activePlace('/', '#shrines')).toBe('shrines');
+    expect(activePlace('/', '#altars')).toBe('altars');
+    expect(activePlace('/', '#how')).toBe('how');
+    expect(activePlace('/')).toBeNull();
+  });
+  it('keeps a space page under its own kind', () => {
+    expect(activePlace('/s/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263', '', isTemple)).toBe('shrines');
+    expect(activePlace(`/s/${TEMPLE}`, '', isTemple)).toBe('temples');
+    expect(activePlace('/s/x', '#how', isTemple)).toBe('shrines');
+    expect(activePlace('/a/demo')).toBe('altars');
+    expect(activePlace('/a')).toBe('altars');
     expect(activePlace('/about')).toBeNull();
     expect(activePlace('/archive')).toBeNull();
   });
-  it('lights "How it works" only on its own section', () => {
-    expect(activePlace('/', '#how')).toBe('how');
-    expect(activePlace('/s/x', '#how')).toBe('shrines');
-  });
-  it("links My Altar to the visitor's own Altar", () => {
-    const items = navItems('/a/Wallet111', ' (Wal…111)');
-    expect(items.map((i) => i.to)).toEqual(['/', '/a/Wallet111', '/#how']);
-    expect(items[1].label).toBe('My Altar (Wal…111)');
+  it('scrolls only to sections that exist', () => {
+    expect(sectionOfHash('#altars')).toBe('altars');
+    expect(sectionOfHash('#how')).toBe('how');
+    expect(sectionOfHash('#nowhere')).toBeNull();
+    expect(sectionOfHash('')).toBeNull();
   });
 });

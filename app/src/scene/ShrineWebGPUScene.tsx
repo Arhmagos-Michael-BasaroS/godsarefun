@@ -24,6 +24,7 @@ import { SceneErrorBoundary } from './SceneErrorBoundary';
 import {
   WebGPUShrineEngine,
   type HoveredAssetInfo,
+  type InspectInfo,
   type PerfSnapshot,
   type SceneNftEntry,
 } from './engine';
@@ -64,6 +65,10 @@ export interface ShrineWebGPUSceneExtraProps {
   onPropSelect?: (info: { slot: PropSlotId; screenX: number; screenY: number }) => void;
   onSceneInventoryChange?: (entries: SceneNftEntry[], power: SpacePowerMetrics) => void;
   onSelectedNftChange?: (selectedId: string | null) => void;
+  /** A click on a card, an offering or a piece of decor (null: clicked away). */
+  onInspect?: (info: InspectInfo | null) => void;
+  /** False when the page closed its inspector: the scene lets go of the card it flew to. */
+  inspectOpen?: boolean;
 }
 
 export const ShrineScene = forwardRef<
@@ -80,6 +85,15 @@ export const ShrineScene = forwardRef<
   const quality: QualityTier = props.quality && props.quality !== 'auto' ? props.quality : autoLevel.quality;
   const renderScale = isAuto ? autoLevel.renderScale : 1;
   const isAutoRef = useRef(isAuto);
+  useEffect(() => {
+    if (props.inspectOpen === false) engineRef.current?.clearSelection();
+  }, [props.inspectOpen]);
+  const onInspectRef = useRef(props.onInspect);
+  onInspectRef.current = props.onInspect;
+  const onHoverRef = useRef(props.onHoverChange);
+  onHoverRef.current = props.onHoverChange;
+  const onToastRef = useRef(props.onToast);
+  onToastRef.current = props.onToast;
   const modelsRef = useRef(0);
   useEffect(() => {
     isAutoRef.current = isAuto;
@@ -174,12 +188,13 @@ export const ShrineScene = forwardRef<
           if (document.hidden || loading) auto.settle(now);
           else if (isAutoRef.current && auto.feed(snap.fps, now)) setAutoLevel(auto.current);
         },
-        onHoverChange: props.onHoverChange,
-        onToast: props.onToast,
+        onHoverChange: (h) => onHoverRef.current?.(h),
+        onToast: (m) => onToastRef.current?.(m),
         onFocusChange: props.onFocusChange,
         onPropSelect: props.onPropSelect,
         onSceneInventoryChange: props.onSceneInventoryChange,
         onSelectedNftChange: props.onSelectedNftChange,
+        onInspect: (info) => onInspectRef.current?.(info),
         onError: (err) => setInitError(err.message),
       },
     );
@@ -280,7 +295,9 @@ export const ShrineScene = forwardRef<
 });
 
 /** Drop-in compatibility wrapper for AltarSceneProps callers (e.g. `/a/:wallet`). */
-export function AltarScene(props: AltarSceneProps) {
+export function AltarScene(
+  props: AltarSceneProps & Pick<ShrineWebGPUSceneExtraProps, 'onHoverChange' | 'onInspect' | 'onToast' | 'inspectOpen'>,
+) {
   return (
     <ShrineScene
       mint={props.wallet}
@@ -297,6 +314,7 @@ export function AltarScene(props: AltarSceneProps) {
       debugFocus={props.debugFocus}
       debugFlip={props.debugFlip}
       spaceKind={'altar' as SpaceKind}
+      hero={props.hero}
       styleId={(props.styleId ?? 's1_forest') as StyleId}
       renderAppearance={(props.renderAppearance ?? 'photoreal') as RenderAppearance}
       compatibilityMode={(props.compatibilityMode ?? 'universal') as CompatibilityMode}
@@ -310,6 +328,11 @@ export function AltarScene(props: AltarSceneProps) {
       lightingGroups={props.lightingGroups}
       tierDisplay={props.tierDisplay}
       verificationTier={props.verificationTier}
+      cosmeticLoadout={props.cosmeticLoadout}
+      onHoverChange={props.onHoverChange}
+      onInspect={props.onInspect}
+      inspectOpen={props.inspectOpen}
+      onToast={props.onToast}
     />
   );
 }
