@@ -885,17 +885,26 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
+  /* On a narrow phone the slider shrinks instead of pushing the value out of the bar. */
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   padding: 0.2rem 0.55rem;
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm, 8px);
   font-size: 0.85rem;
 }
 .space-look__brightness input[type='range'] {
+  flex: 1 1 7.5rem;
   width: 7.5rem;
+  min-width: 4.5rem;
+  height: 1.75rem; /* a thumb-sized touch area */
   accent-color: var(--accent-gold);
   cursor: pointer;
 }
-.space-look__value {
+.space-look .space-look__value {
+  height: auto;
+  flex: none;
   min-width: 3.2em;
   padding: 0;
   border: 0;
@@ -905,6 +914,6 @@
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
-.space-look__value:hover {
+.space-look .space-look__value:hover {
   color: var(--accent-gold);
 }
