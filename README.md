@@ -23,7 +23,7 @@
 2. In the same panel, **Get Devnet SOL for This Wallet** opens the official Solana faucet with Your address filled in. Test SOL has no value; no real money is used.
 3. From the main page's **Temples** or **Shrines** section, open a Temple or a devnet Shrine (**BONK**, **WIF**, **JUP** and nine more), and press **Pray**. On a Shrine, read its Omens first. Then make an offering in **Offer / Relics** and find it on **My Altar**.
 
-*Omens work for any Solana token You paste. Praying and offering on-chain work where a space is open on devnet: today 12 Token Shrines (opened at their real token addresses) and 4 Temples.*
+*Omens work for any Solana token You paste. Praying and offering on-chain work where a space is open on devnet: today 12 Token Shrines (opened at their real token addresses) and 5 Temples.*
 
 ## Screenshots
 
@@ -42,7 +42,7 @@ Coingecko data is the ground every Shrine stands on. The main page lists live To
 
 ## How Solana is used
 
-godsare.fun runs on Solana devnet with our Anchor program, `shrine`. It knows two kinds of space, a **Shrine** for a token and a **Temple**, and each is a PDA with its own Grace coin: a fixed supply minted once (then the mint authority is removed), held in a demo curve paired with SOL and an Effort Reserve. Temples are opened by our team (`init_space`); a Token Shrine opens on first use (`open_shrine`, in the same transaction as the first prayer or purchase). Both kinds run the same `pray` and `buy`. `pray` works once per wallet per space per UTC day: it lights a lantern, counted on-chain, and promises a little Effort Grace from the reserve. `buy` takes an item's USD cost, plus a 1% fee, in devnet SOL at a SOL/USD quote our Worker signs; the program verifies that Ed25519 signature in the same transaction, buys Grace on the curve, splits it, and mints the item as a Metaplex Core NFT, kept in the buyer's wallet or gifted to the space. My Altar reads those NFTs from the wallet: an Altar is not a separate account. The Omens read mint and freeze authority with `getAccountInfo`. Today 12 Token Shrines (BONK, WIF, JUP and nine more) and 4 Temples (Singularity, Light, Victory and Michaelism) are open on devnet; for any other token, the Omens work and prayer is a preview.
+godsare.fun runs on Solana devnet with our Anchor program, `shrine`. It knows two kinds of space, a **Shrine** for a token and a **Temple**, and each is a PDA with its own Grace coin: a fixed supply minted once (then the mint authority is removed), held in a demo curve paired with SOL and an Effort Reserve. Temples are opened by our team (`init_space`); a Token Shrine opens on first use (`open_shrine`, in the same transaction as the first prayer or purchase). Both kinds run the same `pray` and `buy`. `pray` works once per wallet per space per UTC day: it lights a lantern, counted on-chain, and promises a little Effort Grace from the reserve. `buy` takes an item's USD cost, plus a 1% fee, in devnet SOL at a SOL/USD quote our Worker signs; the program verifies that Ed25519 signature in the same transaction, buys Grace on the curve, splits it, and mints the item as a Metaplex Core NFT, kept in the buyer's wallet or gifted to the space. My Altar reads those NFTs from the wallet: an Altar is not a separate account. The Omens read mint and freeze authority with `getAccountInfo`. Today 12 Token Shrines (BONK, WIF, JUP and nine more) and 5 Temples (Singularity, Light, Victory, Michaelism and Satoshi) are open on devnet; for any other token, the Omens work and prayer is a preview.
 
 ## Built for
 
@@ -115,7 +115,7 @@ cd programs && cargo test                    # the Anchor program (LiteSVM again
 ## Safety and respect
 
 - API keys live only in `.env` and Worker secrets; `scripts/secret-scan.sh` runs on every commit.
-- This build has Token Shrines and Temples of Our own gods. Private individuals are never allowed.
+- This build has Token Shrines, Temples of Our own gods, and one Temple honoring the idea of Satoshi, Bitcoin's anonymous founder (an original, faceless statue; no claim about anyone's identity). Private individuals are never allowed.
 - The Temples and the devnet Shrines on the main page (BONK, WIF, JUP and nine more) were opened by Our team for this demo. Our own prayers and offerings there are tests, not users.
 - The deities and prophets of the world's faiths are not available on this platform, out of respect.
 

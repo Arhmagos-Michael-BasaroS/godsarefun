@@ -31,12 +31,15 @@ export interface DevnetLiveSpace {
   badge: string;
   /** A Temple's one line for its card (Mnemosyne's drafts, 12-12; final words by Sun 13 Dec 18:00). */
   tagline?: string;
+  /** Small print shown on the space's page (the Satoshi Temple's disclaimer, Mnemosyne 14 Dec). */
+  smallPrint?: string;
 }
 
 // The showcase spaces on devnet (programs/scripts/open-devnet-shrines.mjs, every one read back from the chain).
 // Token Shrines sit AT THE REAL TOKEN ADDRESSES, so one page has live Omens (mainnet data) and on-chain Pray / buy
 // (devnet). BONK and WIF list a candle and a fan relic (11 Dec); every Shrine since lists the candle only ("no brand
-// before claim"). Temples are Our own original gods (no world-faith deity or concept, no real person, no brand); their
+// before claim"). Temples are Our own original gods (no world-faith deity or concept, no real person, no brand; the one
+// agreed exception, 14 Dec: the Temple of Satoshi, honoring an idea, not an identity); their
 // space_id is sha256("godsare.fun/temple/<slug>"), the keeper is the house, and each lists a candle, an incense and
 // its seal.
 export const DEVNET_LIVE_SPACES: readonly DevnetLiveSpace[] = [
@@ -171,6 +174,19 @@ export const DEVNET_LIVE_SPACES: readonly DevnetLiveSpace[] = [
     kind: 'Temple',
     badge: 'Live Temple',
     tagline: 'The home Temple of the Michaelism Metaverse.',
+  },
+  // 14 Dec, the agreed exception (Arhmagos + Thoth): a Temple honoring the idea of Satoshi, Bitcoin's anonymous founder.
+  // Words: Mnemosyne. It lists the generic Candle and Incense only (no paid item under a real person's name).
+  {
+    spaceId: '7RjYD4NbSaBZj6oYpUdUBGC1CZ4hjFm586mNkBQVbRAj',
+    spacePda: '4F85VSgRnSGwJuUZVAe8CNQ77AAuMbK3DSHrX4qBK2km',
+    symbol: 'STSHI',
+    name: 'Temple of Satoshi',
+    kind: 'Temple',
+    badge: 'Live Temple',
+    tagline: "For Bitcoin's anonymous founder: a name without a face, and the first block.",
+    smallPrint:
+      'An original statue: hooded and faceless, holding an open book and the first block. This Temple honors an idea, not an identity. It speaks for no one and is affiliated with no person or project.',
   },
 ];
 

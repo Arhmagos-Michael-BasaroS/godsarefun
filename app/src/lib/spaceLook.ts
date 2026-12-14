@@ -42,6 +42,7 @@ const CHOSEN: Record<string, Partial<SpaceLook>> = {
   H4RgCmTh1oJKohCyWvoX2oqaUn5Fa4wgVfXNHVnWR49L: { styleId: 's2_ivory', hero: 'statue', statue: { uri: '/models/heroes/hero_light.glb' } }, // Light
   '55N5YiHTakekNrcU7fiiRm935JkCUfPmb5sHahhRX9UK': { styleId: 's4_crimson', hero: 'statue', statue: { uri: '/models/heroes/hero_victory.glb' } }, // Victory
   '6BZqJBYCcgNqytbfDRMHgFnSKYbkXykfuhxckSggh91h': { styleId: 's8_cogforge', hero: 'statue', statue: { uri: '/models/heroes/hero_michaelism_coin.glb', spin: true }, iconUri: '/cards/token_michaelism.webp' }, // Michaelism: the coin turns
+  '7RjYD4NbSaBZj6oYpUdUBGC1CZ4hjFm586mNkBQVbRAj': { styleId: 's3_obsidian', hero: 'statue', statue: { uri: '/models/heroes/hero_satoshi.glb' } }, // Satoshi
   // Shrines
   DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263: { styleId: 's1_forest', renderAppearance: 'photoreal', floorMode: 'grass' }, // BONK
   EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm: { styleId: 's10_voxel', floorMode: 'grass', hero: 'statue' }, // WIF

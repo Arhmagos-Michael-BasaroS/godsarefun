@@ -567,6 +567,7 @@ export function ShrinePage() {
               {/* A Temple's coin is Our own devnet Grace coin: no "$", which would read like a real token. */}
               <h1 className="stage-title">{isTempleSpace ? displayName : `$${displaySymbol} · ${displayName}`}</h1>
               {isTempleSpace && <span className="grace-chip">Grace coin {displaySymbol} · devnet</span>}
+              {knownDevnetSpace?.smallPrint && <p className="quiet-hint space-small-print">{knownDevnetSpace.smallPrint}</p>}
               <code className="mint-chip">{mint}</code>
               <div className="stage-market-pills">
                 {onChain?.space?.opened && (

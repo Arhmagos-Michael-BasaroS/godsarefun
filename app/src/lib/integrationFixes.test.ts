@@ -70,7 +70,7 @@ describe('the devnet showcase spaces are the ones opened on-chain (open-devnet-s
     expect(DEVNET_LIVE_SHRINES.map((s) => s.symbol)).toEqual([
       'BONK', 'WIF', 'JUP', 'PYTH', 'JTO', 'RAY', 'ORCA', 'RENDER', 'HNT', 'POPCAT', 'PENGU', 'MEW',
     ]);
-    expect(DEVNET_LIVE_TEMPLES.map((s) => s.symbol)).toEqual(['SING', 'LIGHT', 'VICTR', 'MCHLM']);
+    expect(DEVNET_LIVE_TEMPLES.map((s) => s.symbol)).toEqual(['SING', 'LIGHT', 'VICTR', 'MCHLM', 'STSHI']);
     expect(DEVNET_LIVE_SPACES).toHaveLength(DEVNET_LIVE_SHRINES.length + DEVNET_LIVE_TEMPLES.length);
     expect(DEVNET_LIVE_SPACES[0].spaceId).toBe('DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263');
     expect(new Set(DEVNET_LIVE_SPACES.map((s) => s.spaceId)).size).toBe(DEVNET_LIVE_SPACES.length);
@@ -81,15 +81,21 @@ describe('the devnet showcase spaces are the ones opened on-chain (open-devnet-s
   });
 
   it("a Temple's space_id is sha256(\"godsare.fun/temple/<slug>\"), so anyone can derive it again", () => {
-    const slugs = ['singularity', 'light', 'victory', 'michaelism'];
+    const slugs = ['singularity', 'light', 'victory', 'michaelism', 'satoshi'];
     expect(DEVNET_LIVE_TEMPLES.map((t) => t.spaceId)).toEqual(
       slugs.map((slug) => new PublicKey(createHash('sha256').update(`godsare.fun/temple/${slug}`).digest()).toBase58())
     );
     for (const t of DEVNET_LIVE_TEMPLES) expect(t.tagline).toBeTruthy();
   });
 
-  it('never uses MICH (our real ERC-20) as a Grace symbol', () => {
-    expect(DEVNET_LIVE_SPACES.some((s) => s.symbol === 'MICH')).toBe(false);
+  it('never uses MICH (our real ERC-20) or a real coin/unit name (SATS, SAT, BTC, SATOSHI) as a Grace symbol', () => {
+    for (const bad of ['MICH', 'SATS', 'SAT', 'BTC', 'SATOSHI']) expect(DEVNET_LIVE_SPACES.some((s) => s.symbol === bad)).toBe(false);
+  });
+
+  it('the Temple of Satoshi carries its small print (an idea, not an identity)', () => {
+    const t = DEVNET_LIVE_TEMPLES.find((x) => x.symbol === 'STSHI');
+    expect(t?.smallPrint).toMatch(/honors an idea, not an identity/);
+    expect(t?.smallPrint).toMatch(/affiliated with no person or project/);
   });
 });
 

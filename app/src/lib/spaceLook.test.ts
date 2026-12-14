@@ -23,9 +23,10 @@ describe('a space keeps its own look', () => {
     expect(looks.some((l) => l.floorMode === 'grass')).toBe(true);
     expect(looks.some((l) => l.renderAppearance === 'universal_museum')).toBe(false);
   });
-  it('gives the 16 devnet spaces every one of the eleven styles', () => {
+  it('gives the devnet spaces every one of the eleven styles, and every Temple its own', () => {
     expect(new Set(DEVNET_LIVE_SPACES.map((s) => ownLook(s.spaceId).styleId)).size).toBe(STYLE_IDS.length);
-    expect(new Set(DEVNET_LIVE_SPACES.filter((s) => s.kind === 'Temple').map((s) => ownLook(s.spaceId).styleId)).size).toBe(4);
+    const templeIds = DEVNET_LIVE_SPACES.filter((s) => s.kind === 'Temple').map((s) => s.spaceId);
+    expect(new Set(templeIds.map((id) => ownLook(id).styleId)).size).toBe(templeIds.length);
   });
   it('opens half the devnet Shrines on grass, half on water (Arhmagos, 13 Dec)', () => {
     const shrines = DEVNET_LIVE_SPACES.filter((s) => s.kind === 'Shrine');
@@ -38,12 +39,12 @@ describe('a space keeps its own look', () => {
   });
 });
 
-describe('the four Temples', () => {
+describe('the Temples', () => {
   const temples = DEVNET_LIVE_SPACES.filter((s) => s.kind === 'Temple');
   it('each stand their own centre statue (Arhmagos, 13 Dec)', () => {
     const statues = temples.map((t) => ownLook(t.spaceId));
     expect(statues.every((l) => l.hero === 'statue')).toBe(true);
-    expect(new Set(statues.map((l) => l.statue?.uri)).size).toBe(4);
+    expect(new Set(statues.map((l) => l.statue?.uri)).size).toBe(temples.length);
     for (const l of statues) expect(existsSync(fileURLToPath(new URL(`../../public${l.statue?.uri}`, import.meta.url)))).toBe(true);
   });
   it('turn the Michaelism coin, so both of its sides are seen', () => {

@@ -38,7 +38,7 @@ const shrine = (mint, sym, items = [candle()]) => ({ kind: SHRINE, spaceId: new 
 // Temples are Our own original gods only (Thoth's brief, 12-12): the freeze's seed Idea Gods and Michaelism, with
 // Mnemosyne's names and symbols (never MICH: that is the real ERC-20). Never a world-faith deity or concept, a real
 // person or a brand. The keeper is the house (the admin, also the devnet treasury): our own relics, as in the freeze.
-const temple = (slug, sym, title, keeper) => ({ kind: TEMPLE, spaceId: templeSpaceId(slug), sym, keeper, items: [candle(), incense, seal(slug, title)] });
+const temple = (slug, sym, title, keeper, items = [candle(), incense, seal(slug, title)]) => ({ kind: TEMPLE, spaceId: templeSpaceId(slug), sym, keeper, items });
 
 const fail = (m) => { console.log('FAIL  ' + m); process.exit(1); };
 const pass = (m) => console.log('PASS  ' + m);
@@ -68,6 +68,10 @@ const SPACES = [
   temple('light', 'LIGHT', 'Light', admin.publicKey),
   temple('victory', 'VICTR', 'Victory', admin.publicKey),
   temple('michaelism', 'MCHLM', 'Michaelism', admin.publicKey),
+  // 14 Dec: the agreed exception (Arhmagos + Thoth): a Temple honoring the idea of Satoshi, Bitcoin's anonymous founder
+  // (Mnemosyne's name and symbol; never SATS/SAT/BTC/SATOSHI). The generic Candle and Incense only: no paid item under
+  // a real person's name, as with "no brand before claim" (the JUP talisman), since this name can never claim its space.
+  temple('satoshi', 'STSHI', 'Satoshi', admin.publicKey, [candle(), incense]),
 ];
 
 const c = new Connection(RPC, 'confirmed');
