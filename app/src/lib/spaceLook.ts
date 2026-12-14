@@ -37,12 +37,13 @@ export interface SpaceLook {
  * (BONK, the video's Shrine, keeps the forest). Every other token draws its style from its address.
  */
 const CHOSEN: Record<string, Partial<SpaceLook>> = {
-  // Temples (each stands its own centre statue, made by Arhmagos on 13 Dec)
-  '5vEQYBzGKSfbX475kZaun5LkDWEQKc49EKVXccNdfqxa': { styleId: 's9_circuiticus', hero: 'statue', statue: { uri: '/models/heroes/hero_singularity.glb' } }, // Singularity
-  H4RgCmTh1oJKohCyWvoX2oqaUn5Fa4wgVfXNHVnWR49L: { styleId: 's2_ivory', hero: 'statue', statue: { uri: '/models/heroes/hero_light.glb' } }, // Light
-  '55N5YiHTakekNrcU7fiiRm935JkCUfPmb5sHahhRX9UK': { styleId: 's4_crimson', hero: 'statue', statue: { uri: '/models/heroes/hero_victory.glb' } }, // Victory
-  '6BZqJBYCcgNqytbfDRMHgFnSKYbkXykfuhxckSggh91h': { styleId: 's8_cogforge', hero: 'statue', statue: { uri: '/models/heroes/hero_michaelism_coin.glb', spin: true }, iconUri: '/cards/token_michaelism.webp' }, // Michaelism: the coin turns
-  '7RjYD4NbSaBZj6oYpUdUBGC1CZ4hjFm586mNkBQVbRAj': { styleId: 's3_obsidian', hero: 'statue', statue: { uri: '/models/heroes/hero_satoshi.glb' } }, // Satoshi
+  // Temples (each stands its own centre statue, made by Arhmagos on 13 Dec), always photoreal like their card pictures
+  '5vEQYBzGKSfbX475kZaun5LkDWEQKc49EKVXccNdfqxa': { styleId: 's9_circuiticus', renderAppearance: 'photoreal', hero: 'statue', statue: { uri: '/models/heroes/hero_singularity.glb' } }, // Singularity
+  H4RgCmTh1oJKohCyWvoX2oqaUn5Fa4wgVfXNHVnWR49L: { styleId: 's2_ivory', renderAppearance: 'photoreal', hero: 'statue', statue: { uri: '/models/heroes/hero_light.glb' } }, // Light
+  '55N5YiHTakekNrcU7fiiRm935JkCUfPmb5sHahhRX9UK': { styleId: 's4_crimson', renderAppearance: 'photoreal', hero: 'statue', statue: { uri: '/models/heroes/hero_victory.glb' } }, // Victory
+  '6BZqJBYCcgNqytbfDRMHgFnSKYbkXykfuhxckSggh91h': { styleId: 's8_cogforge', renderAppearance: 'photoreal', hero: 'statue', statue: { uri: '/models/heroes/hero_michaelism_coin.glb', spin: true }, iconUri: '/cards/token_michaelism.webp' }, // Michaelism: the coin turns
+  // Photoreal, like his card picture (without it the address drew pixel art by lot).
+  '7RjYD4NbSaBZj6oYpUdUBGC1CZ4hjFm586mNkBQVbRAj': { styleId: 's3_obsidian', renderAppearance: 'photoreal', hero: 'statue', statue: { uri: '/models/heroes/hero_satoshi.glb' } }, // Satoshi
   // Shrines
   DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263: { styleId: 's1_forest', renderAppearance: 'photoreal', floorMode: 'grass' }, // BONK
   EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm: { styleId: 's10_voxel', floorMode: 'grass', hero: 'statue' }, // WIF

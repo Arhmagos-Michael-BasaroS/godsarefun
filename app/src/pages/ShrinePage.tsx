@@ -567,7 +567,6 @@ export function ShrinePage() {
               {/* A Temple's coin is Our own devnet Grace coin: no "$", which would read like a real token. */}
               <h1 className="stage-title">{isTempleSpace ? displayName : `$${displaySymbol} · ${displayName}`}</h1>
               {isTempleSpace && <span className="grace-chip">Grace coin {displaySymbol} · devnet</span>}
-              {knownDevnetSpace?.smallPrint && <p className="quiet-hint space-small-print">{knownDevnetSpace.smallPrint}</p>}
               <code className="mint-chip">{mint}</code>
               <div className="stage-market-pills">
                 {onChain?.space?.opened && (
@@ -609,9 +608,9 @@ export function ShrinePage() {
           </div>
 
           <div className="stage-overlay stage-overlay--bottom">
-            {/* A Temple has no token, so no market sky and no Coingecko data to credit. */}
+            {/* A Temple has no token, so no market sky and no Coingecko data to credit: its small print sits here, by the statue. */}
             {isTempleSpace ? (
-              <span />
+              knownDevnetSpace?.smallPrint ? <p className="stage-caption space-small-print">{knownDevnetSpace.smallPrint}</p> : <span />
             ) : (
               <AttributionBadge
                 meta={marketSky?.meta}

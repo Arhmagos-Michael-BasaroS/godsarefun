@@ -41,6 +41,9 @@ describe('a space keeps its own look', () => {
 
 describe('the Temples', () => {
   const temples = DEVNET_LIVE_SPACES.filter((s) => s.kind === 'Temple');
+  it('open photoreal, like their card pictures (Satoshi drew pixel art by lot, 14 Dec)', () => {
+    for (const t of temples) expect([t.name, ownLook(t.spaceId).renderAppearance]).toEqual([t.name, 'photoreal']);
+  });
   it('each stand their own centre statue (Arhmagos, 13 Dec)', () => {
     const statues = temples.map((t) => ownLook(t.spaceId));
     expect(statues.every((l) => l.hero === 'statue')).toBe(true);

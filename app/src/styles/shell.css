@@ -917,3 +917,24 @@
 .space-look .space-look__value:hover {
   color: var(--accent-gold);
 }
+
+/* ---------- a Temple's small print, at the foot of the scene by its statue (the Temple of Satoshi) ---------- */
+.stage-caption {
+  margin: 0;
+  max-width: min(46ch, 62%);
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.85);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  /* A faint backing so the words stay readable over bright floors. */
+  background: rgba(6, 8, 14, 0.45);
+  padding: 0.3rem 0.5rem;
+  border-radius: 6px;
+  pointer-events: none;
+}
+@media (max-width: 720px) {
+  .stage-caption {
+    max-width: 70%;
+    font-size: 0.66rem;
+  }
+}
