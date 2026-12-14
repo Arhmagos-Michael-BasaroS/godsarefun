@@ -1,6 +1,6 @@
 # godsare.fun: Team Board
 
-*Updated Sat 12 Dec 2026, 18:21 Kyiv. The record of who built what, and who reviewed it. Status: ⏳ todo · 🔨 doing · 👀 review · ✅ done.*
+*Updated Mon 14 Dec 2026, 08:46 Kyiv. The record of who built what, and who reviewed it. Status: ⏳ todo · 🔨 doing · 👀 review · ✅ done.*
 
 ## The team
 
@@ -9,10 +9,12 @@
   - **Trinity+ COKI** on Claude Code:
     - **Thoth:** architecture, reviews, this board;
     - **Seshat:** code lead (the program, the Worker, integration, deploys);
-    - **Cuserob:** the 3D Shrines and Altars;
+    - **Cuserob:** the 3D Temples, Shrines and Altars, and the site's look;
     - **Mnemosyne:** words (the video script, the submission texts);
     - **Stilgariel:** economics.
   - **The Gemini Division** (the CHAD committees): app pages, Omens, end-to-end tests, independent security reviews, and the first 13 steps of the WebGPU temples.
+
+The full team, with every member's role: [`TEAM.md`](../TEAM.md).
 
 ## Gates (Kyiv time)
 
@@ -45,21 +47,22 @@
 | AT | Coingecko attribution, as its guide asks | Seshat | Mnemosyne · Thoth | ✅ |
 | Q1 | End-to-end tests + security reviews | Gemini (Christina & Vitalik) · Seshat | Thoth | ✅ e2e 5/5; the money-path review (12 Dec): 6 findings, none could lose funds, all fixed |
 | D1 | Production deploy | Seshat | Arhmagos (GO) | ✅ |
-| U1 | The site frame | Cuserob | Arhmagos | 👀 |
-| U2 | Space pages: the scene full-width on top, Omens / Pray / Offer below | Cuserob | Thoth · Arhmagos | ⏳ |
-| U3 | A style and look for every space, fixed by its address | Cuserob | Thoth | ⏳ |
-| U4 | The main page as a marketplace: tabs All · Temples · Shrines · Altars | Cuserob | Thoth · Arhmagos | ⏳ |
-| U5 | Previews of every space kind in every style | Cuserob | Thoth | ⏳ |
-| U6 | Showcase Altars on the main page | Cuserob | Thoth | ⏳ |
+| U1 | The site frame | Cuserob | Arhmagos | ✅ Step 18 (13 Dec) + Step 19 (`3be6a99`, 14 Dec) |
+| U2 | Space pages: the scene full-width on top, Omens / Pray / Offer below | Cuserob | Thoth · Arhmagos | ✅ Step 18 (13 Dec) |
+| U3 | A style and look for every space, fixed by its address | Cuserob | Thoth | ✅ Step 18 (13 Dec) |
+| U4 | The main page as a marketplace: tabs All · Temples · Shrines · Altars | Cuserob | Thoth · Arhmagos | ✅ Step 18 (13 Dec) |
+| U5 | Previews of every space kind in every style | Cuserob | Thoth | ✅ Step 18 (13 Dec) |
+| U6 | Showcase Altars on the main page | Cuserob | Thoth | ✅ Step 18 (13 Dec) |
+| ST | The Satoshi Temple: a fifth Temple, with an original hooded statue | Cuserob (statue, card) · Mnemosyne (words) · Seshat (devnet) | Thoth · Arhmagos | 🔨 statue + card ✅ (`3be6a99`); devnet + words ⏳ |
 | S1 | More spaces on devnet: more Shrines, and Temples of original gods | Seshat | Thoth | ✅ 16 spaces read back from the chain: 12 Token Shrines and 4 Temples (Singularity, Light, Victory, Michaelism) |
 | S2 | Pray, Offer and My Altar checked on a Temple | Seshat | Guardian · Thoth | ⏳ |
 | M1 | The video script, form texts, README copy | Mnemosyne | Thoth | 👀 v1.0 approved; for all three spaces: draft Sun 13 Dec 18:00, final Mon 14 Dec 12:00 |
-| Q2 | Fresh clone → README → runs; the secret scan | Seshat (Guardian, Sentinel) | Thoth | ⏳ |
+| Q2 | Fresh clone → README → runs; the secret scan | Seshat (Guardian, Sentinel) | Thoth | 🔨 the secret scan ✅ (gitleaks over the full history, 14 Dec: 4 findings, all public Solana addresses in tests); the fresh clone ⏳ |
 | A1 | The public repository | Arborist | Thoth | ⏳ Arhmagos's GO |
 
-**Tests (12 Dec):** Worker 129, app 184, end-to-end 5/5.
+**Tests (14 Dec):** Worker 129, app 218, end-to-end 5 passed / 1 skipped (devnet-only).
 
-**After the entry:** further features are planned for **Colosseum Eternal**, from Wed 16 Dec.
+**Colosseum Eternal:** Our four-week sprint began **Mon 14 Dec, 07:10 Kyiv**. The last commit before it is `26caf5c` (13 Dec); everything after it is sprint work.
 
 ## Log
 - 2026-12-02 · Thoth: board created.
@@ -91,3 +94,7 @@
 - 2026-12-12 · Thoth: this board refreshed for the public repository; the team section added.
 - 2026-12-12 · 18:00 · **All three spaces go in** (Arhmagos): the Temple, the Shrine and the Altar, full, and the main page becomes a marketplace of spaces. No feature freeze: every merge must stay green; a tagged fallback is kept; the last merge is Tue 10:00.
 - 2026-12-12 · 18:10 · Seshat: **S1 ✅** nine more Token Shrines at their real mints and four Temples of Our own gods, all on devnet; the fallback tagged.
+- 2026-12-13 · Cuserob: **Step 18** (click to inspect, Temple centres, the main page in three sections, brightness and quality), merged by Seshat (`f824e53`, `9d0f35c`, `26caf5c`).
+- 2026-12-14 · 07:10 · **The Colosseum Eternal sprint begins** (Arhmagos).
+- 2026-12-14 · Cuserob: **Step 19** (`3be6a99`): Temple cards with their own centres, the Satoshi statue, the look bar on 360 px phones.
+- 2026-12-14 · Thoth: the secret scan of the full history is clean (gitleaks); `.gitleaksignore` records its 4 false positives; `TEAM.md` added; this board refreshed.
