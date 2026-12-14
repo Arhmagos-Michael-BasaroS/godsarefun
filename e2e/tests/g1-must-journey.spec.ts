@@ -73,6 +73,10 @@ test.describe('Q1 G1 MUST User Journey', () => {
   test('Pray tab: the local lantern preview, the on-chain prayer path, and the devnet wallet + faucet helper', async ({
     page,
   }) => {
+    // Two full 3D Shrine scenes on a CPU renderer (no GPU in CI): measured 40.8–44.9 s on 14 Dec against the 45 s
+    // budget, the same on 26caf5c and 8a69e07, so the budget was the edge, not the app. slow() triples it; no assertion
+    // changes.
+    test.slow();
     const violations = attachNetworkGuards(page);
 
     // A token with no devnet Shrine: the lantern is a local preview and the page points to the live devnet Shrines.
