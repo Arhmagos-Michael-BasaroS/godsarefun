@@ -74,10 +74,17 @@ npm test --silent >"$RUN/worker-test.log" 2>&1 && pass "worker tests: $(grep -Eo
 npx --no-install tsc --noEmit -p . && pass "worker types" || fail "worker types"
 (cd ../app && npm test --silent >"$RUN/app-test.log" 2>&1) && pass "app tests: $(grep -Eo 'Tests +[0-9]+ passed' "$RUN/app-test.log" | tail -1)" || { tail -20 "$RUN/app-test.log"; fail "app tests"; }
 # Same origin in production: the API base stays empty and the browser uses the public devnet RPC.
-(cd ../app && env -u VITE_API_BASE_URL -u VITE_SOLANA_RPC_URL npm run build >"$RUN/app-build.log" 2>&1) && pass "app build: $(du -sh ../app/dist | cut -f1) in app/dist" || { tail -20 "$RUN/app-build.log"; fail "app build"; }
+# NODE_ENV=production always: this machine's ~/.bashrc exports NODE_ENV=development, and Vite honours it, so a build
+# without it ships React's DEVELOPMENT build (Deploys 1 and 2 did; found by Cuserob, 14 Dec).
+(cd ../app && env -u VITE_API_BASE_URL -u VITE_SOLANA_RPC_URL NODE_ENV=production npm run build >"$RUN/app-build.log" 2>&1) && pass "app build: $(du -sh ../app/dist | cut -f1) in app/dist" || { tail -20 "$RUN/app-build.log"; fail "app build"; }
 # Cloudflare refuses a Pages-style `_redirects` SPA rule next to single-page-application routing ("infinite loop",
 # code 100324) and only its servers check it: catch it here, before anything is uploaded (the first deploy, 12-12).
 [ ! -e ../app/dist/_redirects ] && pass "no _redirects in the assets (single-page-application routing does that job)" || fail "app/dist/_redirects exists: Cloudflare refuses it with single-page-application routing; remove app/public/_redirects"
+# React's development build must never reach production: its dev-only warning text is absent from a production build, and
+# a production build carries the react.dev/errors decoder URL (both checked on 14 Dec, in each direction).
+DEV_JS=$(grep -l -F "change in the order of Hooks" ../app/dist/assets/*.js 2>/dev/null | head -1 || true)
+PROD_JS=$(grep -l -F "react.dev/errors" ../app/dist/assets/*.js 2>/dev/null | head -1 || true)
+[ -z "$DEV_JS" ] && [ -n "$PROD_JS" ] && pass "React's production build (no development-only code in app/dist)" || fail "app/dist holds React's DEVELOPMENT build ($(basename "${DEV_JS:-no react.dev/errors marker}")): build with NODE_ENV=production"
 python3 - "$SECRETS_JSON" ../app/dist <<'P' || exit 1
 import json,os,sys
 vals=json.load(open(sys.argv[1])); hits=[]
