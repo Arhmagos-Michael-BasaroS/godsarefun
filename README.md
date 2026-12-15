@@ -35,6 +35,8 @@
 | *A Temple: the Temple of Light* | *Offerings and relics: costs in USD, paid in devnet SOL* |
 | ![An Altar: relics kept in 3D (the demo preview)](docs/screenshots/5-my-altar.jpg) | ![A Token Shrine: Raydium](docs/screenshots/6-token-shrine-raydium.jpg) |
 | *An Altar: relics kept in 3D (the demo preview)* | *A Token Shrine: Raydium* |
+| ![A Token Shrine: Jito](docs/screenshots/7-token-shrine-jito.jpg) | ![A Temple: the Temple of Victory](docs/screenshots/8-temple-of-victory.jpg) |
+| *A Token Shrine: Jito* | *A Temple: the Temple of Victory* |
 
 ## How Coingecko API is used
 
