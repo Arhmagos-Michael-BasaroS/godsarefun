@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# The history guard (Arhmagos's rule, 15 Dec 2026; docs/HISTORY_RULE.md): published history moves forward only.
+# It refuses a push that would rewrite or delete a published branch, move a published tag,
+# or carry re-dated work (a rebase, squash, amend or cherry-pick of older commits).
+# Enabled with: git config core.hooksPath .githooks
+set -u
+remote="$1"
+zero=0000000000000000000000000000000000000000
+sprint_start=1797225000   # the Colosseum Eternal sprint start: 2026-12-14 07:10 Kyiv (05:10 UTC)
+max_gap=86400             # a commit committed more than 24 h after it was written was re-dated
+fail=0
+refuse() { echo "history-guard: REFUSED: $*" >&2; fail=1; }
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ -z "${local_ref:-}" ] && continue
+  case "$remote_ref" in refs/heads/*|refs/tags/*) ;; *) continue ;; esac
+  name=${remote_ref#refs/heads/}; name=${name#refs/tags/}
+
+  if [ "$local_sha" = "$zero" ]; then
+    case "$remote_ref" in
+      refs/heads/main|refs/heads/feat/g1-c2|refs/tags/*) refuse "deleting $name on $remote" ;;
+    esac
+    continue
+  fi
+
+  case "$remote_ref" in
+    refs/tags/*)
+      [ "$remote_sha" != "$zero" ] && [ "$remote_sha" != "$local_sha" ] && refuse "moving the published tag $name"
+      continue ;;
+  esac
+
+  if [ "$remote_sha" != "$zero" ]; then
+    if ! git cat-file -e "${remote_sha}^{commit}" 2>/dev/null; then
+      refuse "$name on $remote has commits You don't have: fetch, then fast-forward (never rebase)"; continue
+    fi
+    if ! git merge-base --is-ancestor "$remote_sha" "$local_sha"; then
+      refuse "$name is not a fast-forward of $name on $remote: this would rewrite published history"; continue
+    fi
+    commits=$(git log --format='%h %at %ct' "$remote_sha..$local_sha")
+  else
+    commits=$(git log --format='%h %at %ct' "$local_sha" --not --remotes="$remote")
+  fi
+
+  while read -r h at ct; do
+    [ -z "${h:-}" ] && continue
+    if [ "$at" -lt "$sprint_start" ] && [ "$ct" -ge "$sprint_start" ]; then
+      refuse "$h was written before the Eternal sprint but committed inside it (re-dated by a rebase, squash, amend or cherry-pick)"
+    elif [ $((ct - at)) -gt "$max_gap" ]; then
+      refuse "$h was committed more than 24 h after it was written (re-dated)"
+    fi
+  done <<< "$commits"
+done
+
+if [ "$fail" -ne 0 ]; then
+  echo "history-guard: published history moves forward only. Fast-forward; if that's impossible, stop and ask Seshat (a merge commit, never a rebase). Never squash, amend or force-push shared work. See docs/HISTORY_RULE.md." >&2
+  exit 1
+fi
+exit 0
