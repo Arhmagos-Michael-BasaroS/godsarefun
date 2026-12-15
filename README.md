@@ -29,10 +29,12 @@
 
 | | |
 |---|---|
-| ![The main page: live Token Shrines and Stormy skies](docs/screenshots/1-main-page.png) | ![A Shrine: three Omens under its sky](docs/screenshots/2-shrine-omens.png) |
-| *The main page: live Token Shrines and Stormy skies* | *A Shrine: three Omens under its sky* |
-| ![The shop: costs in USD, paid in devnet SOL](docs/screenshots/3-shop.png) | ![My Altar](docs/screenshots/4-my-altar.png) |
-| *The shop: costs in USD, paid in devnet SOL* | *My Altar* |
+| ![The main page: Omens for any Solana token, and the Temples](docs/screenshots/1-main-page.jpg) | ![A Token Shrine: BONK under its market sky](docs/screenshots/2-token-shrine-bonk.jpg) |
+| *The main page: Omens for any Solana token, and the Temples* | *A Token Shrine: BONK under its market sky* |
+| ![A Temple: the Temple of Light](docs/screenshots/3-temple-of-light.jpg) | ![Offerings and relics: costs in USD, paid in devnet SOL](docs/screenshots/4-offerings.jpg) |
+| *A Temple: the Temple of Light* | *Offerings and relics: costs in USD, paid in devnet SOL* |
+| ![An Altar: relics kept in 3D (the demo preview)](docs/screenshots/5-my-altar.jpg) | ![A Token Shrine: Raydium](docs/screenshots/6-token-shrine-raydium.jpg) |
+| *An Altar: relics kept in 3D (the demo preview)* | *A Token Shrine: Raydium* |
 
 ## How Coingecko API is used
 
