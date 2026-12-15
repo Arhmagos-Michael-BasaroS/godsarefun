@@ -21,7 +21,7 @@ The full team, with every member's role: [`TEAM.md`](../TEAM.md).
 | Gate | When | State |
 |---|---|---|
 | G1: the full flow (hero → Shrine → Omens → Pray → buy → My Altar) on devnet | Thu 10 Dec 22:00 | ✅ reached Fri 11 Dec on a local copy of devnet, and Sat 12 Dec on real devnet (BONK) |
-| Live at **godsare.fun** | Sat 12 Dec | ✅ 12:27, `5acf3e6` |
+| Live at **godsare.fun** | Sat 12 Dec | ✅ 12:27, `9cc6bba` |
 | G2: all three spaces (Temple, Shrine, Altar) live, the main page a marketplace of spaces | Mon 14 Dec 16:00 | ⏳ (no feature freeze: every merge must stay green) |
 | The video + a fresh-clone run | Mon 14 Dec | ⏳ |
 | The last merge, the last deploy | Tue 15 Dec 10:00 / 10:30 | ⏳ |
@@ -47,13 +47,13 @@ The full team, with every member's role: [`TEAM.md`](../TEAM.md).
 | AT | Coingecko attribution, as its guide asks | Seshat | Mnemosyne · Thoth | ✅ |
 | Q1 | End-to-end tests + security reviews | Gemini (Christina & Vitalik) · Seshat | Thoth | ✅ e2e 5/5; the money-path review (12 Dec): 6 findings, none could lose funds, all fixed |
 | D1 | Production deploy | Seshat | Arhmagos (GO) | ✅ |
-| U1 | The site frame | Cuserob | Arhmagos | ✅ Step 18 (13 Dec) + Step 19 (`3be6a99`, 14 Dec) |
+| U1 | The site frame | Cuserob | Arhmagos | ✅ Step 18 (13 Dec) + Step 19 (`de462e5`, 14 Dec) |
 | U2 | Space pages: the scene full-width on top, Omens / Pray / Offer below | Cuserob | Thoth · Arhmagos | ✅ Step 18 (13 Dec) |
 | U3 | A style and look for every space, fixed by its address | Cuserob | Thoth | ✅ Step 18 (13 Dec) |
 | U4 | The main page as a marketplace: tabs All · Temples · Shrines · Altars | Cuserob | Thoth · Arhmagos | ✅ Step 18 (13 Dec) |
 | U5 | Previews of every space kind in every style | Cuserob | Thoth | ✅ Step 18 (13 Dec) |
 | U6 | Showcase Altars on the main page | Cuserob | Thoth | ✅ Step 18 (13 Dec) |
-| ST | The Satoshi Temple: a fifth Temple, with an original hooded statue | Cuserob (statue, card) · Mnemosyne (words) · Seshat (devnet) | Thoth · Arhmagos | 🔨 statue + card ✅ (`3be6a99`); devnet + words ⏳ |
+| ST | The Satoshi Temple: a fifth Temple, with an original hooded statue | Cuserob (statue, card) · Mnemosyne (words) · Seshat (devnet) | Thoth · Arhmagos | 🔨 statue + card ✅ (`de462e5`); devnet + words ⏳ |
 | S1 | More spaces on devnet: more Shrines, and Temples of original gods | Seshat | Thoth | ✅ 16 spaces read back from the chain: 12 Token Shrines and 4 Temples (Singularity, Light, Victory, Michaelism) |
 | S2 | Pray, Offer and My Altar checked on a Temple | Seshat | Guardian · Thoth | ⏳ |
 | M1 | The video script, form texts, README copy | Mnemosyne | Thoth | 👀 v1.0 approved; for all three spaces: draft Sun 13 Dec 18:00, final Mon 14 Dec 12:00 |
@@ -62,7 +62,7 @@ The full team, with every member's role: [`TEAM.md`](../TEAM.md).
 
 **Tests (14 Dec):** Worker 129, app 218, end-to-end 5 passed / 1 skipped (devnet-only).
 
-**Colosseum Eternal:** Our four-week sprint began **Mon 14 Dec, 07:10 Kyiv**. The last commit before it is `26caf5c` (13 Dec); everything after it is sprint work.
+**Colosseum Eternal:** Our four-week sprint began **Mon 14 Dec, 07:10 Kyiv**. The last commit before it is `2945f19` (13 Dec); everything after it is sprint work.
 
 ## Log
 - 2026-12-02 · Thoth: board created.
@@ -94,7 +94,7 @@ The full team, with every member's role: [`TEAM.md`](../TEAM.md).
 - 2026-12-12 · Thoth: this board refreshed for the public repository; the team section added.
 - 2026-12-12 · 18:00 · **All three spaces go in** (Arhmagos): the Temple, the Shrine and the Altar, full, and the main page becomes a marketplace of spaces. No feature freeze: every merge must stay green; a tagged fallback is kept; the last merge is Tue 10:00.
 - 2026-12-12 · 18:10 · Seshat: **S1 ✅** nine more Token Shrines at their real mints and four Temples of Our own gods, all on devnet; the fallback tagged.
-- 2026-12-13 · Cuserob: **Step 18** (click to inspect, Temple centres, the main page in three sections, brightness and quality), merged by Seshat (`f824e53`, `9d0f35c`, `26caf5c`).
+- 2026-12-13 · Cuserob: **Step 18** (click to inspect, Temple centres, the main page in three sections, brightness and quality), merged by Seshat (`4a62847`, `2aea479`, `2945f19`).
 - 2026-12-14 · 07:10 · **The Colosseum Eternal sprint begins** (Arhmagos).
-- 2026-12-14 · Cuserob: **Step 19** (`3be6a99`): Temple cards with their own centres, the Satoshi statue, the look bar on 360 px phones.
+- 2026-12-14 · Cuserob: **Step 19** (`de462e5`): Temple cards with their own centres, the Satoshi statue, the look bar on 360 px phones.
 - 2026-12-14 · Thoth: the secret scan of the full history is clean (gitleaks); `.gitleaksignore` records its 4 false positives; `TEAM.md` added; this board refreshed.

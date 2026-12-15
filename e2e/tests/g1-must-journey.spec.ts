@@ -74,7 +74,7 @@ test.describe('Q1 G1 MUST User Journey', () => {
     page,
   }) => {
     // Two full 3D Shrine scenes on a CPU renderer (no GPU in CI): measured 40.8–44.9 s on 14 Dec against the 45 s
-    // budget, the same on 26caf5c and 8a69e07, so the budget was the edge, not the app. slow() triples it; no assertion
+    // budget, the same on 2945f19 and 4872769, so the budget was the edge, not the app. slow() triples it; no assertion
     // changes.
     test.slow();
     const violations = attachNetworkGuards(page);
