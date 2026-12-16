@@ -5,10 +5,11 @@ const TEMPLE = '5vEQYBzGKSfbX475kZaun5LkDWEQKc49EKVXccNdfqxa';
 const isTemple = (id: string) => id === TEMPLE;
 
 describe('site navigation', () => {
-  it('names the three spaces, then How it works', () => {
+  it('names the spaces, the God Arena, and How it works', () => {
     expect(navItems().map((i) => [i.label, i.to])).toEqual([
       ['Temples', '/#temples'],
       ['Shrines', '/#shrines'],
+      ['Arena', '/arena'],
       ['Altars', '/#altars'],
       ['How it works', '/#how'],
     ]);
@@ -20,10 +21,11 @@ describe('site navigation', () => {
     expect(activePlace('/', '#how')).toBe('how');
     expect(activePlace('/')).toBeNull();
   });
-  it('keeps a space page under its own kind', () => {
+  it('keeps a space page under its own kind and highlights /arena', () => {
     expect(activePlace('/s/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263', '', isTemple)).toBe('shrines');
     expect(activePlace(`/s/${TEMPLE}`, '', isTemple)).toBe('temples');
     expect(activePlace('/s/x', '#how', isTemple)).toBe('shrines');
+    expect(activePlace('/arena')).toBe('arena');
     expect(activePlace('/a/demo')).toBe('altars');
     expect(activePlace('/a')).toBe('altars');
     expect(activePlace('/about')).toBeNull();
@@ -32,6 +34,7 @@ describe('site navigation', () => {
   it('scrolls only to sections that exist', () => {
     expect(sectionOfHash('#altars')).toBe('altars');
     expect(sectionOfHash('#how')).toBe('how');
+    expect(sectionOfHash('#arena')).toBeNull();
     expect(sectionOfHash('#nowhere')).toBeNull();
     expect(sectionOfHash('')).toBeNull();
   });

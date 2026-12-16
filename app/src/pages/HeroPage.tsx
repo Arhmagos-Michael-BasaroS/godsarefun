@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AttributionBadge } from '../components/AttributionBadge';
+import { CardSkyPill, Change24hMetric } from '../components/CardSky';
 import { StormySkies } from '../components/StormySkies';
 import { SpacePreview } from '../components/SpacePreview';
 import { SpaceSection } from '../components/SpacesGallery';
@@ -145,6 +146,20 @@ export function HeroPage() {
 
       <SpaceSection kind="temple" />
 
+      <section className="arena-callout" aria-label="The God Arena live rankings">
+        <div>
+          <span className="pill pill--devnet">Devnet Live Leaderboard</span>
+          <h2 className="arena-callout__title">The God Arena</h2>
+          <p className="arena-callout__copy">
+            Compare all 17 open Temples and Token Shrines ranked on Solana devnet by internal
+            Power Points (TP / SP) and daily vigil lanterns lit.
+          </p>
+        </div>
+        <Link to="/arena" className="btn btn--primary">
+          Open The God Arena →
+        </Link>
+      </section>
+
       <SpaceSection kind="shrine">
         <StormySkies />
 
@@ -154,7 +169,8 @@ export function HeroPage() {
               <h3 id="live-shrines-heading">Live Token Shrines</h3>
               <p className="section-sub">
                 Open any Shrine to read its three plain-English Omens, watch the market sky, light a
-                lantern, or place a Core NFT offering.
+                lantern, or place a Core NFT offering. A card&apos;s sky follows the 24h change (±5%
+                turns it); inside a Shrine the sky reads the candles, and only there can it storm.
               </p>
             </div>
             <div className="feed-controls">
@@ -220,9 +236,11 @@ export function HeroPage() {
                       <span className={`mood-dot mood-dot--${shrine.mood}`} aria-hidden="true" />
                     )}
                     <span className="shrine-card__symbol">${shrine.symbol}</span>
-                    <span className={`pill ${SKY_BADGE_MAP[shrine.mood].className}`}>
-                      {SKY_BADGE_MAP[shrine.mood].label}
-                    </span>
+                    <CardSkyPill
+                      label={SKY_BADGE_MAP[shrine.mood].label}
+                      className={SKY_BADGE_MAP[shrine.mood].className}
+                      change24hPct={shrine.change24hPct}
+                    />
                   </div>
 
                   <h3 className="shrine-card__name">{shrine.name}</h3>
@@ -230,6 +248,7 @@ export function HeroPage() {
                   <div className="shrine-metrics">
                     <span>Pool depth: {formatCompactUsd(shrine.liquidityUsd)}</span>
                     <span>24h volume: {formatCompactUsd(shrine.volume24hUsd)}</span>
+                    <Change24hMetric change24hPct={shrine.change24hPct} />
                   </div>
 
                   <code className="mint-chip" title={shrine.mint}>

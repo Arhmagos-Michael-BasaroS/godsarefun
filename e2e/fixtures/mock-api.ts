@@ -238,9 +238,20 @@ export async function installMockApi(page: Page): Promise<void> {
     });
   });
 
-  await page.route('**/api/omens*', async (route) => {
-    const url = new URL(route.request().url());
-    const mint = url.searchParams.get('mint') ?? SAMPLE_MINTS.BONK;
+  await page.route('**/api/cg/token/*/pools*', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(MOCK_POOLS_RESPONSE),
+    });
+  });
+
+  await page.route(/\/api\/omens(?:\/([^/?]+))?(?:\?.*)?$/, async (route) => {
+    const reqUrl = new URL(route.request().url());
+    const pathMatch = /\/api\/omens\/([^/?]+)/.exec(reqUrl.pathname);
+    const mint = pathMatch?.[1]
+      ? decodeURIComponent(pathMatch[1])
+      : reqUrl.searchParams.get('mint') ?? SAMPLE_MINTS.BONK;
     await route.fulfill({
       status: 200,
       contentType: 'application/json',

@@ -92,11 +92,36 @@ function scaleLiquidityDepth(liquidityUsd: number | null): number {
   return Number(Math.max(0.1, Math.min(1, normalized)).toFixed(3));
 }
 
+/** A card's sky turns Golden at +5% or more in 24 hours, Restless at -5% or less. */
+export const SKY_TURN_PCT = 5;
+
+/** The 24h change as the card shows it (one decimal). The sky turns on this, so the number and the sky never disagree. */
+function shownSize(change24hPct: number): string {
+  return Math.abs(change24hPct).toFixed(1);
+}
+
 function moodFromChange(change24hPct: number | null): SkyWeather['mood'] {
-  if (change24hPct === null) return 'calm';
-  if (change24hPct >= 5) return 'aurora';
-  if (change24hPct <= -5) return 'ember';
-  return 'calm';
+  if (change24hPct === null || !Number.isFinite(change24hPct)) return 'calm';
+  const size = Number(shownSize(change24hPct));
+  if (size < SKY_TURN_PCT) return 'calm';
+  return change24hPct > 0 ? 'aurora' : 'ember';
+}
+
+/** "▲ +7.2%" / "▼ −12.4%" / "0.0%" / "—": the arrow and the sign, never colour alone. */
+export function formatChange24h(change24hPct: number | null): string {
+  if (change24hPct === null || !Number.isFinite(change24hPct)) return '—';
+  const shown = shownSize(change24hPct);
+  if (shown === '0.0') return '0.0%';
+  return change24hPct > 0 ? `▲ +${shown}%` : `▼ \u2212${shown}%`;
+}
+
+/** The sky pill's own words, e.g. "Restless sky: down 12.4% in 24 hours (±5% turns the sky)". */
+export function explainCardSky(skyLabel: string, change24hPct: number | null): string {
+  const rule = `(±${SKY_TURN_PCT}% turns the sky)`;
+  if (change24hPct === null || !Number.isFinite(change24hPct)) return `${skyLabel}: no 24h change yet ${rule}`;
+  const shown = shownSize(change24hPct);
+  if (shown === '0.0') return `${skyLabel}: flat in 24 hours ${rule}`;
+  return `${skyLabel}: ${change24hPct > 0 ? 'up' : 'down'} ${shown}% in 24 hours ${rule}`;
 }
 
 export function formatCompactUsd(value: number | null): string {

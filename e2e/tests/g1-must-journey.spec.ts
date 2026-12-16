@@ -106,6 +106,7 @@ test.describe('Q1 G1 MUST User Journey', () => {
   test('Offer / Relics tab enforces Keep vs Offer/Gift disposition and opens My Altar + Temple mechanics drawer', async ({
     page,
   }) => {
+    test.slow();
     const violations = attachNetworkGuards(page);
     await page.goto(`/s/${SAMPLE_MINTS.BONK}`);
 

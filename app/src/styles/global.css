@@ -291,6 +291,21 @@ code {
   color: var(--text-muted);
 }
 
+/* The 24h change that sets a card's sky: the arrow and sign carry the meaning, the colour only echoes the pill. */
+.shrine-metrics__change {
+  flex-basis: 100%; /* always its own line, so every card in a row keeps one shape */
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.shrine-metrics__change--up {
+  color: #f8d288;
+}
+
+.shrine-metrics__change--down {
+  color: #fda4af;
+}
+
 .shrine-card__actions {
   display: flex;
   gap: 0.6rem;
@@ -1107,4 +1122,141 @@ code {
   color: inherit;
   text-decoration: underline dotted;
   text-underline-offset: 2px;
+}
+
+/* Eternal Day 1: The God Arena CTA banner and leaderboard rows */
+.arena-callout {
+  margin-top: 2rem;
+  padding: 1.25rem 1.4rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-gold);
+  background: linear-gradient(135deg, rgba(35, 22, 58, 0.9), rgba(14, 11, 24, 0.94));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.arena-callout__title {
+  margin: 0.45rem 0 0.25rem;
+  font-size: 1.35rem;
+}
+
+.arena-callout__copy {
+  margin: 0;
+  color: var(--text-muted);
+  max-width: 66ch;
+  font-size: 0.92rem;
+}
+
+.arena-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.arena-filters {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.arena-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.arena-row {
+  display: grid;
+  grid-template-columns: 52px 176px minmax(0, 1.3fr) minmax(240px, 1fr) 168px;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-soft);
+  background: var(--bg-surface);
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+
+.arena-row:hover {
+  border-color: var(--border-gold);
+  transform: translateY(-1px);
+}
+
+.arena-row__rank {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--accent-gold);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.arena-row__thumb {
+  display: block;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border-soft);
+}
+
+.arena-row__main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.arena-row__top {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.arena-row__name {
+  margin: 0;
+  font-size: 1.06rem;
+}
+
+.arena-row__tagline {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.arena-row__metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.arena-row__cta {
+  display: flex;
+  align-items: center;
+}
+
+@media (max-width: 980px) {
+  .arena-row {
+    grid-template-columns: 44px 140px minmax(0, 1fr);
+  }
+  .arena-row__metrics,
+  .arena-row__cta {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .arena-row {
+    grid-template-columns: 1fr;
+  }
+  .arena-row__rank {
+    text-align: left;
+  }
+  .arena-row__metrics {
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  }
 }

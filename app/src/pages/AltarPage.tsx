@@ -10,6 +10,7 @@ import { SHOWCASE_ALTARS } from '../lib/spaceLook';
 import { altarCentre } from '../scene/hero';
 import { DEVNET_RELICS_COLLECTION } from '../config/shrine';
 import { isValidSolanaAddress, shortenAddress } from '../config/solana';
+import { computeAltarPowerSummary } from '../lib/arena';
 import { fetchCoreAssetsByOwner, type AltarHoldingEntry } from '../lib/shrineClient';
 import type { AltarRelicItem } from '../scene/types';
 
@@ -108,6 +109,11 @@ export function AltarPage() {
     return holdings.map((entry) => entry.item);
   }, [isDemo, holdings]);
 
+  const powerSummary = useMemo(
+    () => computeAltarPowerSummary(relicsToShow, 'wallet'),
+    [relicsToShow]
+  );
+
   if (!walletValid) {
     return (
       <div className="page-container">
@@ -191,6 +197,26 @@ export function AltarPage() {
             {isDemo
               ? 'Previewing a sample Altar with three Core NFT artifacts. Connect your devnet wallet to open your own Altar.'
               : 'Metaplex Core NFTs held by this devnet wallet inside the godsare.fun Relics collection.'}
+          </p>
+
+          <div className="onchain-stats-grid" aria-label="Altar Power Summary">
+            <div className="stat-tile">
+              <span className="stat-tile__label">Grace Force (GGF)</span>
+              <span className="stat-tile__value">{powerSummary.ggf.toLocaleString('en-US')}</span>
+            </div>
+            <div className="stat-tile">
+              <span className="stat-tile__label">Prayer Power (PP)</span>
+              <span className="stat-tile__value">{powerSummary.prayerPower.toLocaleString('en-US')}</span>
+            </div>
+            <div className="stat-tile">
+              <span className="stat-tile__label">Astral Tier</span>
+              <span className="stat-tile__value">
+                {powerSummary.astralTierLabel} · {powerSummary.astralPerHour.toFixed(1)}/hr
+              </span>
+            </div>
+          </div>
+          <p className="quiet-hint">
+            Astral is non-convertible devotion credit calculated from your Altar&apos;s relics.
           </p>
 
           {loading && (

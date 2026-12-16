@@ -12,8 +12,8 @@
 
 | You | What happens |
 |---|---|
-| **Browse** | Temples of Our own gods, live Token Shrines from Solana's trending and new pools, *Stormy skies* for established tokens having a hard day, or paste any token address |
-| **Read the Omens** | Three plain cards: can more tokens still be minted or holdings of it be frozen, who holds the supply, how old and deep the pools are, and whether people are buying or selling |
+| **Browse** | Temples of Our own gods, live Token Shrines from Solana's trending and new pools, **The God Arena** live leaderboard (`/arena`), *Stormy skies*, or paste any token address |
+| **Read the Omens** | Three plain cards: can more tokens still be minted or holdings of it be frozen, who holds the supply, how old and deep the pools are, and how activity is moving |
 | **Pray** | Once a day per Shrine or Temple: light a lantern for everyone to see, and the space promises You a little Grace (its own coin, from its reserve) and Astral |
 | **Offer** | Choose an offering or a relic: its cost is shown in USD (via Coingecko) and paid in devnet SOL. Each one is a Metaplex Core NFT: keep it on Your Altar, or gift it to the Shrine or Temple |
 | **My Altar** | Every relic You keep, with its picture, in Your own 3D Altar |
@@ -52,8 +52,8 @@ godsare.fun runs on Solana devnet with our Anchor program, `shrine`. It knows tw
 
 | Event | Deadline | Focus |
 |---|---|---|
-| Coingecko × Superteam, **Long Tail: Consumer Apps** | 15 Dec 2026, 23:59 UTC | Token Shrines, Omens and the Shrine sky, driven by Coingecko data |
-| **Colosseum Eternal** | sprint from 16 Dec 2026 | the full product |
+| Coingecko × Superteam, **Long Tail: Consumer Apps** | 15 Dec 2026, 23:59 UTC (submitted · [Demo Video](https://youtu.be/I1eOCSlQBhs)) | Token Shrines, Omens and the Shrine sky, driven by Coingecko data |
+| **Colosseum Eternal** | Sprint from `14 Dec 2026 07:10 Kyiv` → `11 Jan 2027` ([Roadmap](docs/ETERNAL_ROADMAP.md)) | The God Arena, Open Magic Shop, Moments & Memorials, X Social Flex Plugin, audited mainnet readiness |
 
 **All code in this repository was written from 2 Dec 2026 onward.** The CHANGELOG below records what was built when.
 
@@ -136,3 +136,5 @@ Third-party 3D assets keep their own licences: see [app/ATTRIBUTION.md](app/ATTR
 - **2026-12-05 – 12-10:** the signed SOL/USD quote (`/api/quote`); the on-chain client (Pray, the shop, My Altar); reviews of every module; NFT cards; the copy linter.
 - **2026-12-11:** the modules joined into one build and walked end to end in a browser; `/api/omens` routed; the BONK, WIF and JUP Shrines opened on devnet at their real token addresses.
 - **2026-12-12:** honest transaction outcomes; the official faucet link; relic art; the WebGPU temples (C2) as the Shrine and Altar scenes; *Stormy skies*; a money-path review; the production deploy to godsare.fun.
+- **2026-12-13 – 12-15:** all three spaces full-width across 11 visual styles, Showcase Altars, the Temple of Satoshi (`STSHI`), production React build enforcement, public repository launch (`a5055a7`), and Long Tail hackathon submission ([youtu.be/I1eOCSlQBhs](https://youtu.be/I1eOCSlQBhs)).
+- **2026-12-16 (Eternal Sprint · Day 1):** 24-hour market change & `±5%` sky pill explanations on Shrine cards, Freeze v1.15 quiet-list filter (`$Punch`), Freeze v1.14 internal Power units (`TP` / `SP` with zero currency symbols), Altar `GGF` / `Prayer Power` / `Astral Tier` panel, live **God Arena** leaderboard (`/arena`), and the 4-week [`docs/ETERNAL_ROADMAP.md`](docs/ETERNAL_ROADMAP.md).

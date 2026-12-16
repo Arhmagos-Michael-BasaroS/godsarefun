@@ -10,6 +10,7 @@ import { SpaceLookBar, useBrightness, useQuality, useSpaceLook } from '../compon
 import { SceneHoverLabel, SceneToast, SpaceInspector, useSceneInspector } from '../components/SpaceInspector';
 import { heroChoice } from '../scene/hero';
 import { DEVNET_LIVE_SPACES, devnetExplorerUrl } from '../config/shrine';
+import { computeInternalPowerUnits, formatInternalPower } from '../lib/arena';
 import {
   isValidSolanaAddress,
   SAMPLE_TOKEN_SHRINES,
@@ -577,9 +578,10 @@ export function ShrinePage() {
                     className="pill pill--devnet"
                   >
                     Devnet Open ·{' '}
-                    {onChain.space.paidCentsTotal > 0n
-                      ? `$${(Number(onChain.space.paidCentsTotal) / 100).toFixed(2)} spent here in test SOL`
-                      : 'nothing spent here yet'}{' '}
+                    {formatInternalPower(
+                      computeInternalPowerUnits(onChain.space.tpCents, onChain.space.prayersTotal),
+                      onChain.space.kind
+                    )}{' '}
                     ↗
                   </a>
                 )}
@@ -706,9 +708,14 @@ export function ShrinePage() {
               {onChain?.space?.opened && (
                 <div className="onchain-stats-grid">
                   <div className="stat-tile">
-                    <span className="stat-tile__label">Temple Power</span>
+                    <span className="stat-tile__label">
+                      {isTempleSpace ? 'Temple Power' : 'Shrine Shine'}
+                    </span>
                     <span className="stat-tile__value">
-                      ${(Number(onChain.space.tpCents) / 100).toFixed(2)}
+                      {formatInternalPower(
+                        computeInternalPowerUnits(onChain.space.tpCents, onChain.space.prayersTotal),
+                        onChain.space.kind
+                      )}
                     </span>
                   </div>
                   <div className="stat-tile">

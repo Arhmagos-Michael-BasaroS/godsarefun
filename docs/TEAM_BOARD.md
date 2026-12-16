@@ -62,7 +62,19 @@ The full team, with every member's role: [`TEAM.md`](../TEAM.md).
 
 **Tests (14 Dec):** Worker 129, app 218, end-to-end 5 passed / 1 skipped (devnet-only).
 
-**Colosseum Eternal:** Our four-week sprint began **Mon 14 Dec, 07:10 Kyiv**. The last commit before it is `2945f19` (13 Dec); everything after it is sprint work.
+**Colosseum Eternal:** Our four-week sprint began **Mon 14 Dec, 07:10 Kyiv** (baseline `2945f19`; Long Tail public submission `a5055a7` on 15 Dec). Full schedule in [`ETERNAL_ROADMAP.md`](ETERNAL_ROADMAP.md).
+
+## Eternal Sprint Tasks (Week 1–4)
+
+| ID | Task | Owner | Reviewer | State |
+|---|---|---|---|---|
+| E1-D1 | Eternal Day 1: GitHub `a5055a7` sync, 24h change + Quiet List, `TP`/`SP` internal unit fix, Altar Power strip, **God Arena (`/arena`)**, Roadmap | Gemini (CHAD v3.0) | Thoth / Arhmagos | ✅ |
+| E1-D2 | Eternal Day 2: **Open Magic Shop (`/shop`)** (Blender 3D trapezoid room, 2D marketplace grid, unbranded listing drawer, v1.13 artist-first split) | Gemini (CHAD v3.0) | Cuserob / Thoth | ⏳ Thu 17 Dec |
+| E1-D3 | Eternal Day 3: **Moments & Event Memorials (`v1.15`)**, Welcome New Shrines, PNG Share Cards & X Flex Sandbox, Week 1 script | Gemini (CHAD v3.0) | Mnemosyne / Thoth | ⏳ Fri 18 Dec |
+| E2-XExt | **X Social Flex Plugin** (`Altar · Temple · Shrine · Shop` switcher, 4 badges + Repost Herald, Worker `/api/og/card`, MV3 extension) | Gemini (CHAD v3.0) | Cuserob / Mnemosyne | ⏳ Week 2 |
+| E2-Prog | Anchor programs (`a09b879`, Memorial mode, Magic Shop splits, Fan Claim, Launchpad, Effort Refill, Bazaar) | Seshat & The Forge | Gemini G3 (Christina & Vitalik) | ⏳ Sat 19 Dec+ |
+| E2-Sim | **7-Scenario Decline Simulation** (`scripts/eternal_decline_sim.py`, updated for v1.13/v1.14) | Gemini (Gamma & Solomon) | Stilgariel / Thoth | ⏳ Week 2 |
+| E4-Guide | **Week 4 Interactive Newcomer Guide** (6-step spotlight tour for Web3 beginners) | Gemini + Cuserob | Mnemosyne / Arhmagos | ⏳ Week 4 |
 
 ## Log
 - 2026-12-02 · Thoth: board created.
@@ -98,3 +110,5 @@ The full team, with every member's role: [`TEAM.md`](../TEAM.md).
 - 2026-12-14 · 07:10 · **The Colosseum Eternal sprint begins** (Arhmagos).
 - 2026-12-14 · Cuserob: **Step 19** (`de462e5`): Temple cards with their own centres, the Satoshi statue, the look bar on 360 px phones.
 - 2026-12-14 · Thoth: the secret scan of the full history is clean (gitleaks); `.gitleaksignore` records its 4 false positives; `TEAM.md` added; this board refreshed.
+- 2026-12-15 · Thoth & Seshat: Long Tail submitted (`a5055a7`, public GitHub repo, Deploy 3 live `ac44854`, video `https://youtu.be/I1eOCSlQBhs`).
+- 2026-12-16 · Supreme Scriptor v4.0 (CHAD v3.0): **E1-D1 ✅** — synced `eternal-w1` to `a5055a7`, ported 24h change + Quiet List, fixed `TP`/`SP` internal unit compliance, added Altar Power HUD (`GGF`/`PP`/`Astral`), shipped live **God Arena (`/arena`)**, and codified `ETERNAL_ROADMAP.md` (with X Social Flex Plugin + Week 4 Newcomer Guide).

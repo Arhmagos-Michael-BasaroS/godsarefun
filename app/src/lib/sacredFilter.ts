@@ -5,10 +5,30 @@
  */
 
 export interface DiscoverableTokenFields {
+  mint?: string | null;
   symbol?: string | null;
   name?: string | null;
   poolName?: string | null;
 }
+
+export interface QuietTokenEntry {
+  mint?: string;
+  symbol?: string;
+  reason: string;
+  until: string;
+}
+
+/**
+ * Freeze v1.15 Guard #4 quiet list: tokens named after active memorial subjects are kept
+ * out of Live Token Shrines and Stormy skies until their review date passes.
+ */
+export const QUIET_TOKENS: readonly QuietTokenEntry[] = [
+  {
+    symbol: 'PUNCH',
+    reason: 'Event memorial subject (Punch, 11 Dec 2026) — kept off regular token rows per Freeze v1.15 Guard #4',
+    until: '2027-01-20',
+  },
+];
 
 const EXACT_EXCLUDED_TICKERS = new Set([
   'JESUS',
@@ -178,12 +198,36 @@ function hasExcludedContent(raw: string): boolean {
   return false;
 }
 
-export function isExcludedFromHeroDiscovery(entry: DiscoverableTokenFields): boolean {
-  const tickerUpper = (entry.symbol ?? '')
+function normalizeTicker(raw: string | null | undefined): string {
+  return (raw ?? '')
     .trim()
     .replace(/^\$+/, '')
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '');
+}
+
+export function isQuietListedToken(
+  entry: DiscoverableTokenFields,
+  nowIso: string = new Date().toISOString().slice(0, 10)
+): boolean {
+  const today = nowIso.slice(0, 10);
+  const mint = (entry.mint ?? '').trim();
+  const tickerUpper = normalizeTicker(entry.symbol);
+
+  return QUIET_TOKENS.some((q) => {
+    if (today >= q.until) return false;
+    if (q.mint && mint && q.mint === mint) return true;
+    if (q.symbol && tickerUpper && q.symbol.toUpperCase() === tickerUpper) return true;
+    return false;
+  });
+}
+
+export function isExcludedFromHeroDiscovery(entry: DiscoverableTokenFields): boolean {
+  if (isQuietListedToken(entry)) {
+    return true;
+  }
+
+  const tickerUpper = normalizeTicker(entry.symbol);
 
   if (tickerUpper && EXACT_EXCLUDED_TICKERS.has(tickerUpper)) {
     return true;

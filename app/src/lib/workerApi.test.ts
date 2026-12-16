@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   computeSkyWeatherFromOhlcv,
+  explainCardSky,
   fetchSignedSolUsdQuote,
+  formatChange24h,
   formatCompactUsd,
   formatUsdToSol,
   parsePoolsEnvelope,
@@ -164,6 +166,85 @@ describe('USD and SOL formatting', () => {
     expect(formatCompactUsd(4_100_000)).toBe('$4.10M');
     expect(formatUsdToSol(12, 200)).toBe('~0.0600 SOL');
     expect(formatUsdToSol(12, null)).toBeNull();
+  });
+});
+
+describe('the 24h change on Token Shrine cards', () => {
+  it('shows the arrow and the sign, one decimal, a true minus', () => {
+    expect(formatChange24h(7.24)).toBe('▲ +7.2%');
+    expect(formatChange24h(-12.43)).toBe('▼ \u221212.4%');
+    expect(formatChange24h(5)).toBe('▲ +5.0%');
+  });
+
+  it('shows a flat day without an arrow, and a dash when there is no data', () => {
+    expect(formatChange24h(0.04)).toBe('0.0%');
+    expect(formatChange24h(-0.04)).toBe('0.0%');
+    expect(formatChange24h(null)).toBe('—');
+    expect(formatChange24h(Number.NaN)).toBe('—');
+  });
+
+  it('lets the sky pill explain itself in words', () => {
+    expect(explainCardSky('Restless sky', -12.43)).toBe(
+      'Restless sky: down 12.4% in 24 hours (±5% turns the sky)',
+    );
+    expect(explainCardSky('Golden sky', 7.2)).toBe('Golden sky: up 7.2% in 24 hours (±5% turns the sky)');
+    expect(explainCardSky('Calm sky', 0.01)).toBe('Calm sky: flat in 24 hours (±5% turns the sky)');
+    expect(explainCardSky('Calm sky', null)).toBe('Calm sky: no 24h change yet (±5% turns the sky)');
+  });
+
+  it('turns the card sky at ±5%, the same line the words name', () => {
+    const mint = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263';
+    const shrineWith = (h24: string | null) =>
+      parsePoolsEnvelope({
+        meta: { source: 'CoinGecko', fetched_at: '2026-12-15T05:00:00.000Z', age_s: 1, cache: 'hit' as const },
+        data: {
+          data: [
+            {
+              id: 'solana_pool',
+              attributes: {
+                address: 'PoolDeep11111111111111111111111111111111111',
+                reserve_in_usd: '50000',
+                price_change_percentage: { h24 },
+              },
+              relationships: { base_token: { data: { id: `solana_${mint}` } } },
+            },
+          ],
+          included: [{ id: `solana_${mint}`, attributes: { address: mint, symbol: 'BONK', name: 'Bonk' } }],
+        },
+      } as never)[0];
+    expect(shrineWith('5')?.mood).toBe('aurora');
+    expect(shrineWith('4.94')?.mood).toBe('calm'); // shown as +4.9%: still Calm
+    expect(shrineWith('-5')?.mood).toBe('ember');
+    expect(shrineWith(null)?.mood).toBe('calm');
+  });
+
+  it('turns the sky on the shown number, so a card never reads "Calm sky: up 5.0%"', () => {
+    const mint = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263';
+    const moodAt = (h24: string) =>
+      parsePoolsEnvelope({
+        meta: { source: 'CoinGecko', fetched_at: '2026-12-15T05:00:00.000Z', age_s: 1, cache: 'hit' as const },
+        data: {
+          data: [
+            {
+              id: 'solana_pool',
+              attributes: { address: 'PoolDeep11111111111111111111111111111111111', reserve_in_usd: '50000', price_change_percentage: { h24 } },
+              relationships: { base_token: { data: { id: `solana_${mint}` } } },
+            },
+          ],
+          included: [{ id: `solana_${mint}`, attributes: { address: mint, symbol: 'BONK', name: 'Bonk' } }],
+        },
+      } as never)[0]?.mood;
+    for (const v of ['4.96', '4.95']) {
+      expect(formatChange24h(Number(v))).toBe('▲ +5.0%');
+      expect(moodAt(v)).toBe('aurora');
+    }
+    for (const v of ['-4.96', '-4.95']) {
+      expect(formatChange24h(Number(v))).toBe('▼ \u22125.0%');
+      expect(moodAt(v)).toBe('ember');
+    }
+    expect(formatChange24h(4.94)).toBe('▲ +4.9%');
+    expect(moodAt('4.94')).toBe('calm');
+    expect(moodAt('-4.94')).toBe('calm');
   });
 });
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   filterDiscoverableShrines,
   isExcludedFromHeroDiscovery,
+  isQuietListedToken,
 } from './sacredFilter';
 
 describe('Sacred & celebrity hero discovery filter (F2-c)', () => {
@@ -40,5 +41,21 @@ describe('Sacred & celebrity hero discovery filter (F2-c)', () => {
 
     const mixed = [{ symbol: '$Jesus', name: 'So Did Jesus' }, ...allowed];
     expect(filterDiscoverableShrines(mixed)).toEqual(allowed);
+  });
+
+  it('excludes active Freeze v1.15 quiet-list tokens ($Punch) while active, and allows them after expiry', () => {
+    const punchToken = {
+      mint: 'Punch11111111111111111111111111111111111111',
+      symbol: '$Punch',
+      name: 'Punch',
+      poolName: 'PUNCH / SOL',
+    };
+    expect(isQuietListedToken(punchToken, '2026-12-16')).toBe(true);
+    expect(isExcludedFromHeroDiscovery(punchToken)).toBe(true);
+    expect(filterDiscoverableShrines([punchToken, { symbol: 'BONK', name: 'Bonk' }])).toEqual([
+      { symbol: 'BONK', name: 'Bonk' },
+    ]);
+    expect(isQuietListedToken(punchToken, '2027-01-20')).toBe(false);
+    expect(isQuietListedToken(punchToken, '2027-01-21')).toBe(false);
   });
 });

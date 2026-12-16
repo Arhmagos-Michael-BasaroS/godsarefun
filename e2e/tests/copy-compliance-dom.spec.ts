@@ -67,7 +67,7 @@ const FORBIDDEN_DOM_RULES: Array<{ id: string; pattern: RegExp }> = [
   },
 ];
 
-const ROUTES_TO_AUDIT = ['/', `/s/${SAMPLE_MINTS.BONK}`, '/a/demo'];
+const ROUTES_TO_AUDIT = ['/', '/arena', `/s/${SAMPLE_MINTS.BONK}`, '/a/demo'];
 
 test.describe('Freeze v1.10 Public Copy & Network Hygiene DOM Sweep', () => {
   test.beforeEach(async ({ page }) => {

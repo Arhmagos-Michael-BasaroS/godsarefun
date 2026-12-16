@@ -10,6 +10,7 @@ import { mergeStormySources, selectStormyShrines } from '../lib/stormy';
 import { fetchTokenPoolShrine, fetchTrendingShrines, formatCompactUsd } from '../lib/workerApi';
 import type { LivePoolShrine, WorkerMeta } from '../types/api';
 import { AttributionBadge } from './AttributionBadge';
+import { CardSkyPill, Change24hMetric } from './CardSky';
 import { SpacePreview } from './SpacePreview';
 import { ownLook } from '../lib/spaceLook';
 
@@ -98,13 +99,14 @@ export function StormySkies() {
                       <span className="mood-dot mood-dot--ember" aria-hidden="true" />
                     )}
                     <span className="shrine-card__symbol">${shrine.symbol}</span>
-                    <span className="pill pill--sky-ember">Restless sky</span>
+                    <CardSkyPill label="Restless sky" className="pill--sky-ember" change24hPct={shrine.change24hPct} />
                   </div>
                   <h3 className="shrine-card__name">{shrine.name}</h3>
                   <p className="shrine-card__tagline">Hard day for ${shrine.symbol}&apos;s believers. Keep them company.</p>
                   <div className="shrine-metrics">
                     <span>Pool depth: {formatCompactUsd(shrine.liquidityUsd)}</span>
                     <span>24h volume: {formatCompactUsd(shrine.volume24hUsd)}</span>
+                    <Change24hMetric change24hPct={shrine.change24hPct} />
                   </div>
                   {count !== undefined && (
                     <p className="quiet-hint">

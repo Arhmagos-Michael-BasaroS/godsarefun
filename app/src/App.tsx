@@ -1,6 +1,7 @@
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { AltarPage } from './pages/AltarPage';
+import { ArenaPage } from './pages/ArenaPage';
 import { HeroPage } from './pages/HeroPage';
 import { ShrinePage } from './pages/ShrinePage';
 import { WalletContextProvider } from './providers/WalletContextProvider';
@@ -33,6 +34,7 @@ export function App() {
         <Layout>
           <Routes>
             <Route path="/" element={<HeroPage />} />
+            <Route path="/arena" element={<ArenaPage />} />
             <Route path="/s/:mint" element={<ShrinePage />} />
             <Route path="/a" element={<Navigate to="/a/demo" replace />} />
             <Route path="/a/:wallet" element={<AltarPage />} />
