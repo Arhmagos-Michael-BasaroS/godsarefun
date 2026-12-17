@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import { DEVNET_LIVE_SPACES, DEVNET_QUOTE_SIGNER } from '../config/shrine';
 import {
+  buildLiveShopItems,
   buildStaticShopCatalog,
   computeArtistSplitPreview,
   filterShopItems,
+  guessThumbFromUri,
   resolveArtistTier,
   validateUnbrandedListing,
   type SpaceOwnerStageId,
 } from './magicShop';
+import type { DecodedConfig, DecodedItem, DecodedSpaceState } from './shrineClient';
 
 describe('Open Magic Shop catalog and filters', () => {
   it('builds the complete unbranded showcase catalog with verified /models and /thumbs paths', () => {
@@ -172,5 +176,76 @@ describe('computeArtistSplitPreview (Freeze v1.13 artist-first split)', () => {
         archonWithKeeper.ownerCents +
         archonWithKeeper.platformCents
     ).toBe(10_000);
+  });
+});
+
+describe('guessThumbFromUri and buildLiveShopItems deduplication', () => {
+  it('maps offering/relic names and JSON URIs to matching studio thumbnails', () => {
+    expect(guessThumbFromUri('https://arweave.net/demo-meta.json', 'Offering', 'Vigil Wax Candle')).toBe(
+      '/thumbs/thumb_offer_hc_moon_sakura.jpg'
+    );
+    expect(guessThumbFromUri('https://arweave.net/incense.json', 'Offering', 'Cedar & Lotus Incense')).toBe(
+      '/thumbs/thumb_offer_incense_senko_censer.jpg'
+    );
+    expect(guessThumbFromUri('https://godsare.fun/thumbs/thumb_offer_bol_filigree_gold.jpg', 'Offering', 'Candle')).toBe(
+      '/thumbs/thumb_offer_bol_filigree_gold.jpg'
+    );
+  });
+
+  it('deduplicates identical live on-chain listings across spaces and sums totals cleanly', () => {
+    const creator = DEVNET_QUOTE_SIGNER;
+    const cfg = { admin: creator, treasury: creator, quoteSigner: creator, collection: creator } as DecodedConfig;
+    const makeSpace = (idx: number) =>
+      ({
+        opened: true,
+        symbol: DEVNET_LIVE_SPACES[idx].symbol,
+        kind: DEVNET_LIVE_SPACES[idx].kind,
+        spaceId: creator,
+      }) as unknown as DecodedSpaceState;
+    const makeItem = (idx: number, name: string, usdCents: bigint, sold: bigint): DecodedItem => ({
+      address: creator,
+      bump: 255,
+      space: creator,
+      itemId: BigInt(idx),
+      kind: 'Offering',
+      usdCents,
+      creator,
+      name,
+      uri: 'https://godsare.fun/meta/offering.json',
+      sold,
+      active: true,
+    });
+
+    const items = buildLiveShopItems(cfg, [
+      { spaceMeta: DEVNET_LIVE_SPACES[0], space: makeSpace(0), item: makeItem(0, 'Vigil Wax Candle', 100n, 2n) },
+      { spaceMeta: DEVNET_LIVE_SPACES[1], space: makeSpace(1), item: makeItem(1, 'Vigil Wax Candle', 100n, 5n) },
+      { spaceMeta: DEVNET_LIVE_SPACES[2], space: makeSpace(2), item: makeItem(2, 'Vigil Wax Candle', 100n, 1n) },
+      { spaceMeta: DEVNET_LIVE_SPACES[13], space: makeSpace(13), item: makeItem(13, 'Cedar & Lotus Incense', 300n, 4n) },
+    ]);
+
+    expect(items.length).toBe(2);
+
+    const candle = items.find((i) => i.title === 'Vigil Wax Candle');
+    expect(candle).toBeDefined();
+    expect(candle?.badge).toBe('Live · 3 Spaces');
+    expect(candle?.thumbUri).toBe('/thumbs/thumb_offer_hc_moon_sakura.jpg');
+    expect(candle?.liveVariants?.length).toBe(3);
+    expect(candle?.liveListing?.spaceMeta.symbol).toBe(DEVNET_LIVE_SPACES[1].symbol); // highest sold (5) first
+    expect(candle?.summary).toContain('3 devnet Spaces (8 placed total)');
+
+    const incense = items.find((i) => i.title === 'Cedar & Lotus Incense');
+    expect(incense?.badge).toBe(`Live · ${DEVNET_LIVE_SPACES[13].symbol}`);
+    expect(incense?.thumbUri).toBe('/thumbs/thumb_offer_incense_senko_censer.jpg');
+    expect(incense?.liveVariants?.length).toBe(1);
+
+    // Search filter still matches any space in a grouped card
+    expect(
+      filterShopItems(items, {
+        category: 'live',
+        costTier: 'all',
+        query: DEVNET_LIVE_SPACES[2].symbol.toLowerCase(),
+        sort: 'featured',
+      }).map((i) => i.title)
+    ).toEqual(['Vigil Wax Candle']);
   });
 });

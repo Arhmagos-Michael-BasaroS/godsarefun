@@ -116,40 +116,67 @@ const SHOWCASE_MOUNTS: readonly MountedSlotSpec[] = [
   },
 ];
 
-const WALL_CAMERA_PRESETS: Record<
-  ShopWallId,
-  {
-    pos: [number, number, number];
-    target: [number, number, number];
-    azimuthSpread: number;
-    label: string;
-  }
-> = {
+interface ShopCameraPreset {
+  pos: [number, number, number];
+  target: [number, number, number];
+  azimuthSpread: number;
+  minPolar: number;
+  maxPolar: number;
+  minDistance: number;
+  maxDistance: number;
+  label: string;
+}
+
+const WALL_CAMERA_PRESETS: Record<ShopWallId, ShopCameraPreset> = {
   all: {
-    pos: [0.0, 2.08, 4.35],
-    target: [0.0, 1.32, -1.65],
-    azimuthSpread: 0.96, // +/-55 degrees inside open front side
+    pos: [0.0, 1.62, 2.05],
+    target: [0.0, 1.38, -1.65],
+    azimuthSpread: 0.24,
+    minPolar: 1.34,
+    maxPolar: 1.60,
+    minDistance: 2.20,
+    maxDistance: 3.80,
     label: 'Full Chamber',
   },
   offerings: {
-    pos: [0.35, 1.68, 1.25],
-    target: [-3.12, 1.30, -0.38],
-    azimuthSpread: 0.68,
+    pos: [0.45, 1.56, 1.65],
+    target: [-2.35, 1.40, -1.35],
+    azimuthSpread: 0.16,
+    minPolar: 1.38,
+    maxPolar: 1.60,
+    minDistance: 2.20,
+    maxDistance: 4.15,
     label: 'Offerings Wall',
   },
   relics: {
-    pos: [0.0, 1.60, 0.35],
-    target: [0.0, 1.38, -2.85],
-    azimuthSpread: 0.72,
+    pos: [0.0, 1.54, 0.55],
+    target: [0.0, 1.42, -2.85],
+    azimuthSpread: 0.34,
+    minPolar: 1.34,
+    maxPolar: 1.60,
+    minDistance: 2.00,
+    maxDistance: 3.80,
     label: 'Relics Vault',
   },
   decor: {
-    pos: [-0.35, 1.68, 1.25],
-    target: [3.12, 1.30, -0.38],
-    azimuthSpread: 0.68,
+    pos: [-0.45, 1.56, 1.65],
+    target: [2.35, 1.40, -1.35],
+    azimuthSpread: 0.16,
+    minPolar: 1.38,
+    maxPolar: 1.60,
+    minDistance: 2.20,
+    maxDistance: 4.15,
     label: 'Decor Gallery',
   },
 };
+
+function clampCameraToInterior(camera: THREE.PerspectiveCamera): void {
+  const z = THREE.MathUtils.clamp(camera.position.z, -3.10, 2.26);
+  const halfWidth = 2.7 + (1.6 * (z + 3.4)) / 5.8 - 0.35;
+  const x = THREE.MathUtils.clamp(camera.position.x, -halfWidth, halfWidth);
+  const y = THREE.MathUtils.clamp(camera.position.y, 0.65, 3.05);
+  camera.position.set(x, y, z);
+}
 
 const WALL_TITLES: Record<Exclude<ShopWallId, 'all'>, string> = {
   offerings: 'Offerings Wall (Candles, Incense & Hospitality)',
@@ -204,7 +231,7 @@ function MagicShopCanvas({ activeWall, onSelectWall, onSelectItemId, className }
 
     const width = Math.max(320, container.clientWidth);
     const height = Math.max(240, container.clientHeight);
-    const camera = new THREE.PerspectiveCamera(46, width / height, 0.1, 45);
+    const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 45);
 
     const initPreset = WALL_CAMERA_PRESETS[activeWall];
     camera.position.set(...initPreset.pos);
@@ -226,7 +253,7 @@ function MagicShopCanvas({ activeWall, onSelectWall, onSelectItemId, className }
     const reducedMotion =
       typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
-    const applyAzimuthClamp = (wall: ShopWallId) => {
+    const applyCameraLimits = (wall: ShopWallId) => {
       if (!controls) return;
       const preset = WALL_CAMERA_PRESETS[wall];
       const dx = preset.pos[0] - preset.target[0];
@@ -234,12 +261,16 @@ function MagicShopCanvas({ activeWall, onSelectWall, onSelectItemId, className }
       const centerAz = Math.atan2(dx, dz);
       controls.minAzimuthAngle = centerAz - preset.azimuthSpread;
       controls.maxAzimuthAngle = centerAz + preset.azimuthSpread;
+      controls.minPolarAngle = preset.minPolar;
+      controls.maxPolarAngle = preset.maxPolar;
+      controls.minDistance = preset.minDistance;
+      controls.maxDistance = preset.maxDistance;
     };
 
     const setCameraWall = (wall: ShopWallId, instant = false) => {
       if (!controls) return;
       const preset = WALL_CAMERA_PRESETS[wall];
-      applyAzimuthClamp(wall);
+      applyCameraLimits(wall);
       const toPos = new THREE.Vector3(...preset.pos);
       const toTarget = new THREE.Vector3(...preset.target);
       if (instant || reducedMotion) {
@@ -247,6 +278,7 @@ function MagicShopCanvas({ activeWall, onSelectWall, onSelectItemId, className }
         camera.position.copy(toPos);
         controls.target.copy(toTarget);
         controls.update();
+        clampCameraToInterior(camera);
         return;
       }
       cameraFlight = {
@@ -283,6 +315,29 @@ function MagicShopCanvas({ activeWall, onSelectWall, onSelectItemId, className }
       const rightLight = new THREE.PointLight(0x7fe7ef, 3.8, 7.0, 1.6);
       rightLight.position.set(2.2, 2.35, -0.35);
       scene.add(rightLight);
+    };
+
+    const addChamberBackdrop = () => {
+      // Inward-facing architectural closure behind open entrance (z = +2.44m) so wide aspect ratios never show empty void
+      const backUpperMat = new THREE.MeshStandardMaterial({
+        color: 0xe6ddd0,
+        roughness: 0.72,
+        metalness: 0.04,
+      });
+      const backUpper = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 3.85), backUpperMat);
+      backUpper.position.set(0, 1.88, 2.44);
+      backUpper.rotation.y = Math.PI;
+      scene.add(backUpper);
+
+      const backDadoMat = new THREE.MeshStandardMaterial({
+        color: 0x261a14,
+        roughness: 0.58,
+        metalness: 0.08,
+      });
+      const backDado = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 0.92), backDadoMat);
+      backDado.position.set(0, 0.45, 2.435);
+      backDado.rotation.y = Math.PI;
+      scene.add(backDado);
     };
 
     const addInteractiveWallZones = () => {
@@ -468,16 +523,17 @@ function MagicShopCanvas({ activeWall, onSelectWall, onSelectItemId, className }
         controls.enableDamping = true;
         controls.dampingFactor = 0.07;
         controls.enablePan = false;
-        controls.minPolarAngle = 0.85;
+        controls.minPolarAngle = 1.34;
         controls.maxPolarAngle = 1.60;
         controls.minDistance = 2.0;
-        controls.maxDistance = 6.6;
+        controls.maxDistance = 4.15;
         controls.addEventListener('start', () => {
           cameraFlight = null;
         });
 
         setCameraWall(activeWall, true);
         setupSceneLights();
+        addChamberBackdrop();
         addInteractiveWallZones();
         void populateShop();
 
@@ -513,6 +569,7 @@ function MagicShopCanvas({ activeWall, onSelectWall, onSelectItemId, className }
           }
 
           controls.update();
+          clampCameraToInterior(camera);
           renderer.render(scene, camera);
           rafId = requestAnimationFrame(renderFrame);
         };

@@ -57,6 +57,11 @@ export function ShopItemModal({
     return () => window.removeEventListener('keydown', onKey);
   }, [item, onClose]);
 
+  const activeLiveListing = useMemo(
+    () => item?.liveVariants?.find((v) => v.spaceMeta.spaceId === targetSpaceId) ?? item?.liveListing,
+    [item, targetSpaceId]
+  );
+
   const selectedSpace = useMemo(
     () => DEVNET_LIVE_SPACES.find((s) => s.spaceId === targetSpaceId) ?? DEVNET_LIVE_SPACES[0],
     [targetSpaceId]
@@ -69,7 +74,7 @@ export function ShopItemModal({
   const powerLabel = item.category === 'decor' ? 'Decor Slot' : `+${item.powerWeight} TP/SP`;
 
   const handleBuyLiveItem = async () => {
-    const live = item.liveListing;
+    const live = activeLiveListing;
     if (!live) return;
 
     if (!connected || !publicKey) {
@@ -253,9 +258,29 @@ export function ShopItemModal({
                 </div>
               )}
 
-              {destinationMode === 'space' && item.liveListing && (
+              {destinationMode === 'space' && activeLiveListing && item.liveVariants && item.liveVariants.length > 1 && (
+                <div className="shop-modal__space-pick">
+                  <label htmlFor="shop-modal-live-space-select" className="field-label">
+                    Choose devnet Temple or Shrine ({item.liveVariants.length} spaces carry this listing)
+                  </label>
+                  <select
+                    id="shop-modal-live-space-select"
+                    className="text-input"
+                    value={targetSpaceId}
+                    onChange={(e) => setTargetSpaceId(e.target.value)}
+                  >
+                    {item.liveVariants.map((variant) => (
+                      <option key={variant.spaceMeta.spaceId} value={variant.spaceMeta.spaceId}>
+                        {variant.spaceMeta.name} ({variant.spaceMeta.kind} · {variant.spaceMeta.symbol} — {variant.item.sold.toString()} placed)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {destinationMode === 'space' && activeLiveListing && (!item.liveVariants || item.liveVariants.length <= 1) && (
                 <p className="quiet-hint">
-                  Listed on Solana devnet in <strong>{item.liveListing.spaceMeta.name}</strong> ({item.liveListing.spaceMeta.symbol}).
+                  Listed on Solana devnet in <strong>{activeLiveListing.spaceMeta.name}</strong> ({activeLiveListing.spaceMeta.symbol}).
                 </p>
               )}
             </div>
@@ -287,7 +312,7 @@ export function ShopItemModal({
             )}
 
             <div className="shop-modal__actions">
-              {item.liveListing ? (
+              {activeLiveListing ? (
                 <button
                   type="button"
                   className="btn btn--primary btn--full"
@@ -299,7 +324,7 @@ export function ShopItemModal({
                     : connected
                       ? destinationMode === 'altar'
                         ? `Acquire & Keep on My Altar ($${usdValue.toFixed(2)} USD)`
-                        : `Acquire & Place in ${item.liveListing.spaceMeta.symbol} ($${usdValue.toFixed(2)} USD)`
+                        : `Acquire & Place in ${activeLiveListing.spaceMeta.symbol} ($${usdValue.toFixed(2)} USD)`
                       : 'Connect Devnet Wallet to Acquire'}
                 </button>
               ) : (

@@ -57,6 +57,7 @@ export interface ShopItem {
   crafter: CrafterProfile;
   isLiveOnChain: boolean;
   liveListing?: LiveOnChainListingRef;
+  liveVariants?: LiveOnChainListingRef[];
 }
 
 export interface ShopFilterOptions {
@@ -300,7 +301,8 @@ export function filterShopItems(items: readonly ShopItem[], opts: ShopFilterOpti
     if (opts.costTier === 'paid' && item.isFree) return false;
 
     if (query) {
-      const hay = `${item.title} ${item.summary} ${item.badge} ${item.crafter.name} ${item.liveListing?.spaceMeta.symbol ?? ''}`.toLowerCase();
+      const variantSymbols = item.liveVariants?.map((v) => `${v.spaceMeta.symbol} ${v.spaceMeta.name}`).join(' ') ?? '';
+      const hay = `${item.title} ${item.summary} ${item.badge} ${item.crafter.name} ${item.liveListing?.spaceMeta.symbol ?? ''} ${variantSymbols}`.toLowerCase();
       if (!hay.includes(query)) return false;
     }
 
@@ -485,14 +487,112 @@ export function computeArtistSplitPreview(
   };
 }
 
-function guessThumbFromUri(uri: string, kind: DecodedItem['kind']): string {
+const OFFERING_FALLBACK_THUMB = '/thumbs/thumb_offer_hc_moon_sakura.jpg';
+const RELIC_FALLBACK_THUMB = '/thumbs/thumb_artifact_talisman_templar.jpg';
+
+const THUMB_HINT_RULES: ReadonlyArray<readonly [RegExp, string]> = [
+  [/incense|cedar|sandalwood|censer|smoke/i, '/thumbs/thumb_offer_incense_senko_censer.jpg'],
+  [/lotus/i, '/thumbs/thumb_offer_lotus_blossom_bowl.jpg'],
+  [/matcha|tea/i, '/thumbs/thumb_offer_tea_matcha_set.jpg'],
+  [/sushi|platter|food/i, '/thumbs/thumb_offer_food_sushi_platter.jpg'],
+  [/bell|scroll/i, '/thumbs/thumb_offer_rin_bell_scroll.jpg'],
+  [/cat/i, '/thumbs/thumb_offer_golden_cat_cushion.jpg'],
+  [/candle|wax|vigil|flame|taper/i, '/thumbs/thumb_offer_hc_moon_sakura.jpg'],
+  [/beacon|lantern|filigree/i, '/thumbs/thumb_offer_bol_filigree_gold.jpg'],
+  [/wolf/i, '/thumbs/thumb_artifact_talisman_wolf.jpg'],
+  [/crimson|vow/i, '/thumbs/thumb_artifact_talisman_crimson.jpg'],
+];
+
+export function guessThumbFromUri(uri: string, kind: DecodedItem['kind'], name = ''): string {
   const clean = uri.trim();
   if (/^https?:\/\/[^/]+\/thumbs\/[a-z0-9_.-]+\.(?:jpg|jpeg|png|webp)$/i.test(clean)) {
     return clean.replace(/^https?:\/\/[^/]+/i, '');
   }
   if (/^\/thumbs\/[a-z0-9_.-]+/i.test(clean)) return clean;
   if (/^https?:\/\/.+\.(?:png|jpe?g|webp|gif)(?:\?.*)?$/i.test(clean)) return clean;
-  return kind === 'Offering' ? '/thumbs/thumb_offer_bol_filigree_gold.jpg' : '/thumbs/thumb_artifact_talisman_templar.jpg';
+
+  const hintText = `${name} ${clean}`;
+  for (const [pattern, thumbPath] of THUMB_HINT_RULES) {
+    if (pattern.test(hintText)) {
+      return thumbPath;
+    }
+  }
+  return kind === 'Offering' ? OFFERING_FALLBACK_THUMB : RELIC_FALLBACK_THUMB;
+}
+
+/**
+ * Normalizes and deduplicates decoded on-chain listings across spaces so identical listings
+ * (e.g. "Vigil Wax Candle" seeded across multiple Shrines) appear once with multi-space selection.
+ */
+export function buildLiveShopItems(
+  config: DecodedConfig,
+  records: ReadonlyArray<{ spaceMeta: DevnetLiveSpace; space: DecodedSpaceState; item: DecodedItem }>
+): ShopItem[] {
+  const allowedSet = new Set(visibleShopItems(records.map((r) => r.item)));
+  const grouped = new Map<string, LiveOnChainListingRef[]>();
+
+  for (const r of records) {
+    if (!allowedSet.has(r.item)) continue;
+    const dedupeKey = `${r.item.kind}:${r.item.name.trim().toLowerCase()}:${r.item.usdCents.toString()}:${r.item.creator.toBase58()}`;
+    const list = grouped.get(dedupeKey) ?? [];
+    list.push({
+      config,
+      space: r.space,
+      spaceMeta: r.spaceMeta,
+      item: r.item,
+    });
+    grouped.set(dedupeKey, list);
+  }
+
+  const spaceOrder = new Map<string, number>(DEVNET_LIVE_SPACES.map((s, idx) => [s.spaceId, idx]));
+  const items: ShopItem[] = [];
+
+  for (const variants of grouped.values()) {
+    const sortedVariants = [...variants].sort((a, b) => {
+      if (a.item.sold !== b.item.sold) return a.item.sold > b.item.sold ? -1 : 1;
+      const orderA = spaceOrder.get(a.spaceMeta.spaceId) ?? Number.MAX_SAFE_INTEGER;
+      const orderB = spaceOrder.get(b.spaceMeta.spaceId) ?? Number.MAX_SAFE_INTEGER;
+      return orderA - orderB || a.spaceMeta.symbol.localeCompare(b.spaceMeta.symbol);
+    });
+
+    const primary = sortedVariants[0];
+    const totalSold = sortedVariants.reduce((sum, v) => sum + v.item.sold, 0n);
+    const usdCents = Number(primary.item.usdCents);
+    const category = primary.item.kind === 'Offering' ? 'offering' : 'relic';
+    const isMultiSpace = sortedVariants.length > 1;
+
+    items.push({
+      id: `live-${primary.spaceMeta.symbol.toLowerCase()}-${primary.item.itemId.toString()}`,
+      title: primary.item.name,
+      shortTitle: primary.item.name,
+      category,
+      wall: category === 'offering' ? 'offerings' : 'relics',
+      summary: isMultiSpace
+        ? `Live on-chain ${primary.item.kind} available across ${sortedVariants.length} devnet Spaces (${totalSold.toString()} placed total).`
+        : `Live on-chain ${primary.item.kind} listed in ${primary.spaceMeta.name} (${primary.item.sold.toString()} placed on devnet).`,
+      badge: isMultiSpace ? `Live · ${sortedVariants.length} Spaces` : `Live · ${primary.spaceMeta.symbol}`,
+      thumbUri: guessThumbFromUri(primary.item.uri, primary.item.kind, primary.item.name),
+      usdCents,
+      isFree: usdCents === 0,
+      powerWeight: Math.max(1, Math.round(usdCents / 100)),
+      lifetimeLabel: category === 'offering' ? 'Seasonal Devotion' : 'Permanent Core NFT',
+      tint: category === 'offering' ? '#fbbf24' : '#7dd3fc',
+      crafter: {
+        name: `${primary.item.creator.toBase58().slice(0, 4)}...${primary.item.creator.toBase58().slice(-4)}`,
+        discipline: isMultiSpace
+          ? `Devnet Crafter (${sortedVariants.length} Spaces)`
+          : `Devnet Crafter (${primary.spaceMeta.symbol})`,
+        intention: isMultiSpace
+          ? `On-chain ${primary.item.kind} ready to keep on My Altar or offer into any of ${sortedVariants.length} devnet Spaces.`
+          : `On-chain ${primary.item.kind} ready to keep on My Altar or offer into ${primary.spaceMeta.name}.`,
+      },
+      isLiveOnChain: true,
+      liveListing: primary,
+      liveVariants: sortedVariants,
+    });
+  }
+
+  return items;
 }
 
 /**
@@ -551,40 +651,7 @@ export async function fetchAllLiveListings(
       }
     }
 
-    const allowedSet = new Set(visibleShopItems(decodedRecords.map((r) => r.item)));
-    return decodedRecords
-      .filter((r) => allowedSet.has(r.item))
-      .map((r): ShopItem => {
-        const usdCents = Number(r.item.usdCents);
-        const category = r.item.kind === 'Offering' ? 'offering' : 'relic';
-        return {
-          id: `live-${r.spaceMeta.symbol.toLowerCase()}-${r.item.itemId.toString()}`,
-          title: r.item.name,
-          shortTitle: r.item.name,
-          category,
-          wall: category === 'offering' ? 'offerings' : 'relics',
-          summary: `Live on-chain ${r.item.kind} listed in ${r.spaceMeta.name} (${r.item.sold.toString()} placed on devnet).`,
-          badge: `Live · ${r.spaceMeta.symbol}`,
-          thumbUri: guessThumbFromUri(r.item.uri, r.item.kind),
-          usdCents,
-          isFree: usdCents === 0,
-          powerWeight: Math.max(1, Math.round(usdCents / 100)),
-          lifetimeLabel: category === 'offering' ? 'Seasonal Devotion' : 'Permanent Core NFT',
-          tint: category === 'offering' ? '#fbbf24' : '#7dd3fc',
-          crafter: {
-            name: `${r.item.creator.toBase58().slice(0, 4)}...${r.item.creator.toBase58().slice(-4)}`,
-            discipline: `Devnet Crafter (${r.spaceMeta.symbol})`,
-            intention: `On-chain ${r.item.kind} ready to keep on My Altar or offer into ${r.spaceMeta.name}.`,
-          },
-          isLiveOnChain: true,
-          liveListing: {
-            config,
-            space: r.space,
-            spaceMeta: r.spaceMeta,
-            item: r.item,
-          },
-        };
-      });
+    return buildLiveShopItems(config, decodedRecords);
   } catch {
     return [];
   }

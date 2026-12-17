@@ -1651,7 +1651,7 @@ code {
   aspect-ratio: 16 / 10;
   padding: 0;
   border: 0;
-  background: #0d101b;
+  background: #0d141e;
   overflow: hidden;
   cursor: pointer;
 }
@@ -1659,7 +1659,9 @@ code {
 .shop-card__media img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  padding: 0.3rem;
+  box-sizing: border-box;
   display: block;
 }
 
@@ -1765,7 +1767,10 @@ code {
 .shop-modal__thumb {
   width: 100%;
   aspect-ratio: 16 / 11;
-  object-fit: cover;
+  object-fit: contain;
+  background: #0d141e;
+  padding: 0.45rem;
+  box-sizing: border-box;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-soft);
 }
