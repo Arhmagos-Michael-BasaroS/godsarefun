@@ -69,7 +69,7 @@ The full team, with every member's role: [`TEAM.md`](../TEAM.md).
 | ID | Task | Owner | Reviewer | State |
 |---|---|---|---|---|
 | E1-D1 | Eternal Day 1: GitHub `a5055a7` sync, 24h change + Quiet List, `TP`/`SP` internal unit fix, Altar Power strip, **God Arena (`/arena`)**, Roadmap | Gemini (CHAD v3.0) | Thoth / Arhmagos | ✅ |
-| E1-D2 | Eternal Day 2: **Open Magic Shop (`/shop`)** (Blender 3D trapezoid room, 2D marketplace grid, unbranded listing drawer, v1.13 artist-first split) | Gemini (CHAD v3.0) | Cuserob / Thoth | ⏳ Thu 17 Dec |
+| E1-D2 | Eternal Day 2: **Open Magic Shop (`/shop`)** (Blender 3D trapezoid room, 2D marketplace grid, unbranded listing drawer, v1.13 artist-first split, X OG fix) | Gemini (CHAD v3.0) | Cuserob / Thoth | ✅ Thu 17 Dec |
 | E1-D3 | Eternal Day 3: **Moments & Event Memorials (`v1.15`)**, Welcome New Shrines, PNG Share Cards & X Flex Sandbox, Week 1 script | Gemini (CHAD v3.0) | Mnemosyne / Thoth | ⏳ Fri 18 Dec |
 | E2-XExt | **X Social Flex Plugin** (`Altar · Temple · Shrine · Shop` switcher, 4 badges + Repost Herald, Worker `/api/og/card`, MV3 extension) | Gemini (CHAD v3.0) | Cuserob / Mnemosyne | ⏳ Week 2 |
 | E2-Prog | Anchor programs (`a09b879`, Memorial mode, Magic Shop splits, Fan Claim, Launchpad, Effort Refill, Bazaar) | Seshat & The Forge | Gemini G3 (Christina & Vitalik) | ⏳ Sat 19 Dec+ |
@@ -112,3 +112,4 @@ The full team, with every member's role: [`TEAM.md`](../TEAM.md).
 - 2026-12-14 · Thoth: the secret scan of the full history is clean (gitleaks); `.gitleaksignore` records its 4 false positives; `TEAM.md` added; this board refreshed.
 - 2026-12-15 · Thoth & Seshat: Long Tail submitted (`a5055a7`, public GitHub repo, Deploy 3 live `ac44854`, video `https://youtu.be/I1eOCSlQBhs`).
 - 2026-12-16 · Supreme Scriptor v4.0 (CHAD v3.0): **E1-D1 ✅** — synced `eternal-w1` to `a5055a7`, ported 24h change + Quiet List, fixed `TP`/`SP` internal unit compliance, added Altar Power HUD (`GGF`/`PP`/`Astral`), shipped live **God Arena (`/arena`)**, and codified `ETERNAL_ROADMAP.md` (with X Social Flex Plugin + Week 4 Newcomer Guide).
+- 2026-12-17 · Supreme Scriptor v4.0 (CHAD v3.0): **E1-D2 ✅** — fixed `app/index.html` absolute X/OpenGraph card tags (`?v=2`), forged 3-wall trapezoid `magic_shop_shell.glb` (363.7 KB) in Blender 5.1.1, built Three.js WebGPU `MagicShopScene.tsx`, and shipped **The Open Magic Shop (`/shop`)** with 36 sculpted catalog items, cross-space devnet listings aggregator, Freeze v1.14 unbranded validator, and Freeze v1.13 artist-first split simulator.

@@ -1,5 +1,5 @@
-/** The site's main places (the three kinds of space, Arena, and How it works), and which one a path belongs to. */
-export type NavPlace = 'temples' | 'shrines' | 'arena' | 'altars' | 'how';
+/** The site's main places (the three kinds of space, Arena, Magic Shop, and How it works), and which one a path belongs to. */
+export type NavPlace = 'temples' | 'shrines' | 'arena' | 'shop' | 'altars' | 'how';
 
 export interface NavItem {
   place: NavPlace;
@@ -13,6 +13,7 @@ const PLACES: ReadonlyArray<readonly [NavPlace, string, string]> = [
   ['temples', 'Temples', '/#temples'],
   ['shrines', 'Shrines', '/#shrines'],
   ['arena', 'Arena', '/arena'],
+  ['shop', 'Magic Shop', '/shop'],
   ['altars', 'Altars', '/#altars'],
   ['how', 'How it works', '/#how'],
 ];
@@ -31,6 +32,7 @@ export function sectionOfHash(hash: string): NavPlace | null {
 export function activePlace(pathname: string, hash = '', isTemple: (spaceId: string) => boolean = () => false): NavPlace | null {
   if (pathname === '/') return sectionOfHash(hash);
   if (pathname === '/arena') return 'arena';
+  if (pathname === '/shop') return 'shop';
   if (pathname.startsWith('/s/')) return isTemple(pathname.slice(3)) ? 'temples' : 'shrines';
   if (pathname === '/a' || pathname.startsWith('/a/')) return 'altars';
   return null;

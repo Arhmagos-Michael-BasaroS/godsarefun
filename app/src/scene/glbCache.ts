@@ -42,7 +42,7 @@ export class GlbBufferCache {
   }
 }
 
-export const sharedGlbCache = new GlbBufferCache(24);
+export const sharedGlbCache = new GlbBufferCache(48);
 const inFlightFetches = new Map<string, Promise<ArrayBuffer>>();
 
 function isEphemeralUri(uri: string): boolean {
