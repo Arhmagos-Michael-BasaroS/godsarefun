@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { DEVNET_LIVE_SPACES } from '../config/shrine';
 import { fileURLToPath } from 'node:url';
 import { SHOWCASE_ALTARS, STYLE_IDS, canPlayLoops, hashOf, loopUri, ownLook, previewUri, readChosenLook, saveChosenLook } from './spaceLook';
@@ -66,6 +66,23 @@ describe('the cat Shrines', () => {
   it('POPCAT stands the cat statue; MEW keeps its icon but its statue is the cat too', () => {
     expect(ownLook(byName(/POPCAT/i))).toMatchObject({ hero: 'statue', statue: { uri: '/models/heroes/hero_cat.glb' } });
     expect(ownLook(byName(/MEW|cat in a dogs world/i))).toMatchObject({ hero: 'icon', statue: { uri: '/models/heroes/hero_cat.glb' } });
+  });
+});
+
+describe('Batch 1 Coin Shrine statues (Hunyuan3D optimized)', () => {
+  const bySym = (sym: string) => DEVNET_LIVE_SPACES.find((s) => s.symbol === sym)!.spaceId;
+  it.each([
+    ['ORCA', '/models/heroes/hero_orca.glb'],
+    ['PENGU', '/models/heroes/hero_pengu.glb'],
+    ['WIF', '/models/heroes/hero_wif.glb'],
+    ['BONK', '/models/heroes/hero_bonk.glb'],
+    ['JUP', '/models/heroes/hero_jup.glb'],
+  ])('mounts bespoke %s statue at %s under 1 MB', (sym, expectedUri) => {
+    const look = ownLook(bySym(sym));
+    expect(look).toMatchObject({ hero: 'statue', statue: { uri: expectedUri } });
+    const filePath = fileURLToPath(new URL(`../../public${expectedUri}`, import.meta.url));
+    expect(existsSync(filePath)).toBe(true);
+    expect(statSync(filePath).size).toBeLessThanOrEqual(1024 * 1024);
   });
 });
 

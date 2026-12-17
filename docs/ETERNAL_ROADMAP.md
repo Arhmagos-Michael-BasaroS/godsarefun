@@ -84,7 +84,7 @@ Designed in Week 4 so any first-time visitor with zero Solana experience can com
 
 | Cadence | Target Batch | Exact Files (`app/public/models/...`) | Purpose |
 |---|---|---|---|
-| **Day A** *(5 models)* | Urgent Token Shrine Mismatches + Heroes | `heroes/hero_orca.glb`, `heroes/hero_pengu.glb`, `heroes/hero_wif.glb`, `heroes/hero_bonk.glb`, `heroes/hero_jup.glb` | Fix Frog-for-Orca & Eagle-for-Pengu mismatches cleanly in `spaceLook.ts` |
+| **Day A** *(5 models — Done Dec 17)* | Urgent Token Shrine Mismatches + Heroes | `heroes/hero_orca.glb`, `heroes/hero_pengu.glb`, `heroes/hero_wif.glb`, `heroes/hero_bonk.glb`, `heroes/hero_jup.glb` | Fixed Frog-for-Orca & Eagle-for-Pengu mismatches + wired `$WIF`, `$BONK`, `$JUP` bespoke Hunyuan3D statues cleanly in `spaceLook.ts` |
 | **Day B** *(5 models)* | DeFi / Infrastructure Token Shrines | `heroes/hero_ray.glb`, `heroes/hero_pyth.glb`, `heroes/hero_jto.glb`, `heroes/hero_render.glb`, `heroes/hero_hnt.glb` | Bespoke sculpted centerpieces for all 12 showcase devnet Token Shrines |
 | **Day C** *(5 models)* | Wave-1 Moments & Memorial Hi-Res Upgrades | `heroes/hero_moment_{nihilist_penguin,tariff_penguins,moo_deng,pesto}.glb`, `heroes/hero_memorial_flame.glb` | Swap procedural Blender placeholders onto Hi3D sculpted editions |
 | **Day D** *(6–8 models)* | Open Magic Shop Unbranded Offerings | `offerings/offer_*.glb` *(amber chalices, jade lamps, tea vessels, carved bells)* | Expand Left Offerings Wall inventory on `/shop` |
