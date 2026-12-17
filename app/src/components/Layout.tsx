@@ -141,6 +141,7 @@ export function Layout({ children }: LayoutProps) {
               <li><Link to="/#shrines">Shrines</Link></li>
               <li><Link to="/arena">The God Arena</Link></li>
               <li><Link to="/shop">Open Magic Shop</Link></li>
+              <li><Link to="/m">Moments &amp; Memorials</Link></li>
               <li><Link to="/#altars">Altars</Link></li>
               <li><Link to={altarPath}>My Altar{wallet ? ` (${shortenAddress(wallet, 3, 3)})` : ''}</Link></li>
               {wallet && <li><Link to="/a/demo">Demo Altar</Link></li>}

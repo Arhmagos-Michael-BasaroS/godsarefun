@@ -60,9 +60,9 @@ Designed in Week 4 so any first-time visitor with zero Solana experience can com
   - Fixed Freeze v1.14 compliance bug: `Temple Power (TP)` & `Shrine Shine (SP)` render as pure internal integer units (never `$`).
   - Added **Altar Power HUD** (`GGF`, `Prayer Power`, `Astral Tier`) on `My Altar`.
   - Shipped **Live God Arena (`/arena`)** reading all 17 devnet spaces via batched RPC (`Power Board` + `Followers & Lanterns Board`).
-- **Day 2 (`Thu Dec 17`) — Planned:**
-  - **Open Magic Shop (`/shop`)**: Blender 5.1 **3D Trapezoid Magic Shop (`magic_shop_shell.glb`)** with click-to-filter walls (Offerings / Relics / Decor), 2D Magic Eden-style marketplace grid aggregating all 15 sculpted GLB offerings + 3 talismans + 17 decor items + live devnet `list_item` offerings, **Unbranded Listing Drawer** (`v1.14` guard + live **v1.13 artist-first split calculator** + Crafter Intention card).
-- **Day 3 (`Fri Dec 18`) — Planned:**
+- **Day 2 (`Thu Dec 17`) — Shipped (`60a9f17`):**
+  - **Open Magic Shop (`/shop`)**: Blender 5.1 **3D Trapezoid Magic Shop (`magic_shop_shell.glb`)** with click-to-filter walls (Offerings / Relics / Decor), 2D Magic Eden-style marketplace grid aggregating 36 sculpted GLB works (`15` Offerings, `3` Relics, `18` Decor Props) + live devnet `list_item` aggregator, **Unbranded Listing Drawer** (`v1.14` guard + live **v1.13 artist-first split calculator** + Crafter Intention card), and X OpenGraph preview URL fix (`app/index.html`).
+- **Day 3 (`Fri Dec 18`) — Active:**
   - **Moments & Event Memorials (`v1.15`)**: 4 original sculpted Wave-1 statues (**Nihilist Penguin, Tariffed Penguins, Moo Deng, Pesto**) + universal **Memorial Flame** (`hero_memorial_flame.glb`), `/m/:slug` route with **Quiet Memorial Mode** (zero Grace/curve/rank/flex, 2-source verification guard), Worker `GET /api/memorials/proposals` & `GET /api/omens/welcome` (**"Welcome New Shrines"**), **`1200×630` PNG Share Cards** + Streak/Embers tracker, and **55s Weekly Update 1 Script + Seshat Program Contract Handoff Brief**.
 
 ### Week 2 · Programs, Sim & X Flex Plugin (`Sat Dec 19 – Sun Dec 27`)
@@ -77,3 +77,15 @@ Designed in Week 4 so any first-time visitor with zero Solana experience can com
 - **Interactive Newcomer Guide** spotlight tour live on `godsare.fun`.
 - **Mainnet Beta Decision Gate:** Launch Mainnet Beta on Arhmagos GO if 7-scenario sim PASS + G3 audit PASS + fresh multisig custody + counsel flags pass; otherwise open Devnet Beta with real users & Blinks traction.
 - Final Pitch Video (2–3 min), Technical Demo (≤ 3 min), Pitch Deck, fresh-clone Q2 & full `gitleaks` check, and Colosseum Eternal Final Submission (`Mon Jan 11 07:10 Kyiv`).
+
+---
+
+## Daily 3D Asset Forge Schedule (Arhmagos Hi3D / Hunyuan · `5–10` Models / Day)
+
+| Cadence | Target Batch | Exact Files (`app/public/models/...`) | Purpose |
+|---|---|---|---|
+| **Day A** *(5 models)* | Urgent Token Shrine Mismatches + Heroes | `heroes/hero_orca.glb`, `heroes/hero_pengu.glb`, `heroes/hero_wif.glb`, `heroes/hero_bonk.glb`, `heroes/hero_jup.glb` | Fix Frog-for-Orca & Eagle-for-Pengu mismatches cleanly in `spaceLook.ts` |
+| **Day B** *(5 models)* | DeFi / Infrastructure Token Shrines | `heroes/hero_ray.glb`, `heroes/hero_pyth.glb`, `heroes/hero_jto.glb`, `heroes/hero_render.glb`, `heroes/hero_hnt.glb` | Bespoke sculpted centerpieces for all 12 showcase devnet Token Shrines |
+| **Day C** *(5 models)* | Wave-1 Moments & Memorial Hi-Res Upgrades | `heroes/hero_moment_{nihilist_penguin,tariff_penguins,moo_deng,pesto}.glb`, `heroes/hero_memorial_flame.glb` | Swap procedural Blender placeholders onto Hi3D sculpted editions |
+| **Day D** *(6–8 models)* | Open Magic Shop Unbranded Offerings | `offerings/offer_*.glb` *(amber chalices, jade lamps, tea vessels, carved bells)* | Expand Left Offerings Wall inventory on `/shop` |
+| **Day E** *(6–8 models)* | Unbranded Talismans & Sanctuary Decor | `artifacts/artifact_*.glb`, `props/prop_*.glb` *(lanterns, pedestals, orbital halos)* | Expand Center Vault & Right Gallery on `/shop` + Altar customization |

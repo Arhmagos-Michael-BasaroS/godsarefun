@@ -5,12 +5,14 @@ import { PublicKey, Transaction } from '@solana/web3.js';
 import { AttributionBadge } from '../components/AttributionBadge';
 import { DevnetWalletModal } from '../components/DevnetWalletModal';
 import { MechanicsDrawer } from '../components/MechanicsDrawer';
+import { ShareCardModal } from '../components/ShareCardModal';
 import { BrandMark } from '../components/BrandMark';
 import { SpaceLookBar, useBrightness, useQuality, useSpaceLook } from '../components/SpaceLookBar';
 import { SceneHoverLabel, SceneToast, SpaceInspector, useSceneInspector } from '../components/SpaceInspector';
 import { heroChoice } from '../scene/hero';
 import { DEVNET_LIVE_SPACES, devnetExplorerUrl } from '../config/shrine';
 import { computeInternalPowerUnits, formatInternalPower } from '../lib/arena';
+import { readVigilStreak, recordVigilDay, type VigilStreakSnapshot } from '../lib/streak';
 import {
   isValidSolanaAddress,
   SAMPLE_TOKEN_SHRINES,
@@ -125,7 +127,9 @@ export function ShrinePage() {
   const [txBusy, setTxBusy] = useState(false);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [walletModalOpen, setWalletModalOpen] = useState(false);
+  const [streak, setStreak] = useState<VigilStreakSnapshot>(() => readVigilStreak());
 
   const [omensData, setOmensData] = useState<OmensResponse | null>(null);
   const [omensLoading, setOmensLoading] = useState(false);
@@ -347,6 +351,7 @@ export function ShrinePage() {
         spaceAlreadyOpen: Boolean(onChain?.space?.opened),
       });
       const signature = await sendAndConfirm(sendTransaction, connection, tx);
+      setStreak(recordVigilDay());
       setPrayerText('');
       setTxLink({ signature, label: 'Prayer lantern confirmed on Solana devnet' });
       refreshOnChain();
@@ -359,6 +364,7 @@ export function ShrinePage() {
 
   const handleLocalPrayerPreview = () => {
     setLocalLanternBonus((prev) => Math.min(30, prev + 1));
+    setStreak(recordVigilDay());
     const trimmed = prayerText.trim();
     setPrayerText('');
     setStatusNote(
@@ -600,13 +606,22 @@ export function ShrinePage() {
                 )}
               </div>
             </div>
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm"
-              onClick={() => setDrawerOpen(true)}
-            >
-              Temple mechanics ?
-            </button>
+            <div className="stage-top-actions">
+              <button
+                type="button"
+                className="btn btn--secondary btn--sm"
+                onClick={() => setShareOpen(true)}
+              >
+                Share Card
+              </button>
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => setDrawerOpen(true)}
+              >
+                Temple mechanics ?
+              </button>
+            </div>
           </div>
 
           <div className="stage-overlay stage-overlay--bottom">
@@ -697,7 +712,10 @@ export function ShrinePage() {
               <div className="hud-section__head">
                 <h2>{isTempleSpace ? 'Temple Status' : 'Three Plain-English Omens'}</h2>
                 {/* A Temple has no token, so no Coingecko data and no Coingecko badge (its numbers are on-chain). */}
-                {!isTempleSpace && (
+                <p className="quiet-hint">
+                Your Daily Vigil Streak: <strong>{streak.currentStreak} day(s)</strong> ({streak.tierLabel} · {streak.embers} Embers).
+              </p>
+              {!isTempleSpace && (
                   <AttributionBadge
                     meta={marketSky?.meta}
                     updatedAtIso={omensData?.attribution.updatedAtIso}
@@ -731,6 +749,9 @@ export function ShrinePage() {
                 </div>
               )}
 
+              <p className="quiet-hint">
+                Your Daily Vigil Streak: <strong>{streak.currentStreak} day(s)</strong> ({streak.tierLabel} · {streak.embers} Embers).
+              </p>
               {!isTempleSpace && (
                 <>
                   <div className="authority-bar">
@@ -789,7 +810,10 @@ export function ShrinePage() {
                         ? `Live Omen data could not be loaded (${omensError}).`
                         : 'Live Omen data is unavailable right now.'}
                   </span>
-                  {!isTempleSpace && (
+                  <p className="quiet-hint">
+                Your Daily Vigil Streak: <strong>{streak.currentStreak} day(s)</strong> ({streak.tierLabel} · {streak.embers} Embers).
+              </p>
+              {!isTempleSpace && (
                     <button
                       type="button"
                       className="btn btn--secondary btn--sm"
@@ -809,6 +833,9 @@ export function ShrinePage() {
               <p className="hud-copy">
                 Once per day per {spaceWord}, light a lantern to receive devnet Effort Grace from the
                 Effort Reserve and non-convertible Astral.
+              </p>
+              <p className="quiet-hint">
+                Your Daily Vigil Streak: <strong>{streak.currentStreak} day(s)</strong> ({streak.tierLabel} · {streak.embers} Embers).
               </p>
               {!isTempleSpace && (
                 <p className="quiet-hint">
@@ -917,6 +944,9 @@ export function ShrinePage() {
               <p className="hud-copy">
                 Costs are listed in USD and settled in devnet SOL. Choose whether to keep the Core
                 NFT on My Altar or offer/gift it to this {spaceWord}.
+              </p>
+              <p className="quiet-hint">
+                Your Daily Vigil Streak: <strong>{streak.currentStreak} day(s)</strong> ({streak.tierLabel} · {streak.embers} Embers).
               </p>
               {!isTempleSpace && (
                 <p className="quiet-hint">
@@ -1113,6 +1143,26 @@ export function ShrinePage() {
       </div>
 
       <MechanicsDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+      <ShareCardModal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        defaultBadges={[isTempleSpace ? 'temple_keeper' : 'shrine_keeper', 'repost_herald']}
+        input={{
+          spaceKind: isTempleSpace ? 'temple' : 'shrine',
+          title: displayName,
+          subtitle: isTempleSpace
+            ? knownDevnetSpace?.tagline ?? 'Original Temple on Solana Devnet'
+            : `$${displaySymbol} Token Shrine & Omens`,
+          statPrimaryLabel: isTempleSpace ? 'Temple Power' : 'Shrine Shine',
+          statPrimaryValue: onChain?.space
+            ? formatInternalPower(computeInternalPowerUnits(onChain.space.tpCents, onChain.space.prayersTotal), onChain.space.kind)
+            : `0 ${isTempleSpace ? 'TP' : 'SP'}`,
+          statSecondaryLabel: 'Lanterns Lit',
+          statSecondaryValue: onChain?.space ? onChain.space.prayersTotal.toString() : String(lanternCount),
+          streakText: `${streak.currentStreak}d · ${streak.embers} Embers`,
+          routePath: `/s/${mint}`,
+        }}
+      />
       <DevnetWalletModal open={walletModalOpen} onClose={() => setWalletModalOpen(false)} />
     </div>
   );

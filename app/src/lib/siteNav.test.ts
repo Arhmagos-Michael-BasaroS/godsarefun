@@ -5,12 +5,13 @@ const TEMPLE = '5vEQYBzGKSfbX475kZaun5LkDWEQKc49EKVXccNdfqxa';
 const isTemple = (id: string) => id === TEMPLE;
 
 describe('site navigation', () => {
-  it('names the spaces, the God Arena, Magic Shop, and How it works', () => {
+  it('names the spaces, the God Arena, Magic Shop, Moments, and How it works', () => {
     expect(navItems().map((i) => [i.label, i.to])).toEqual([
       ['Temples', '/#temples'],
       ['Shrines', '/#shrines'],
       ['Arena', '/arena'],
       ['Magic Shop', '/shop'],
+      ['Moments', '/m'],
       ['Altars', '/#altars'],
       ['How it works', '/#how'],
     ]);
@@ -28,6 +29,8 @@ describe('site navigation', () => {
     expect(activePlace('/s/x', '#how', isTemple)).toBe('shrines');
     expect(activePlace('/arena')).toBe('arena');
     expect(activePlace('/shop')).toBe('shop');
+    expect(activePlace('/m')).toBe('moments');
+    expect(activePlace('/m/nihilist-penguin')).toBe('moments');
     expect(activePlace('/a/demo')).toBe('altars');
     expect(activePlace('/a')).toBe('altars');
     expect(activePlace('/about')).toBeNull();
@@ -38,6 +41,7 @@ describe('site navigation', () => {
     expect(sectionOfHash('#how')).toBe('how');
     expect(sectionOfHash('#arena')).toBeNull();
     expect(sectionOfHash('#shop')).toBeNull();
+    expect(sectionOfHash('#moments')).toBeNull();
     expect(sectionOfHash('#nowhere')).toBeNull();
     expect(sectionOfHash('')).toBeNull();
   });

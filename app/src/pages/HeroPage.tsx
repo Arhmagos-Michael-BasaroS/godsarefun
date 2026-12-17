@@ -7,6 +7,7 @@ import { SpacePreview } from '../components/SpacePreview';
 import { SpaceSection } from '../components/SpacesGallery';
 import { sectionOfHash } from '../lib/siteNav';
 import { ownLook } from '../lib/spaceLook';
+import { selectWelcomeNewShrines } from '../lib/welcomeShrines';
 import {
   isValidSolanaAddress,
   SAMPLE_TOKEN_SHRINES,
@@ -162,6 +163,28 @@ export function HeroPage() {
 
       <SpaceSection kind="shrine">
         <StormySkies />
+
+        <div className="welcome-ribbon" aria-label="Welcome New Shrines">
+          <div className="welcome-ribbon__head">
+            <span className="pill pill--live">Welcome New Shrines</span>
+            <span className="quiet-hint">
+              Freeze v1.15 guidance: inspect Mint &amp; Freeze Omens before placing any offering. Quiet List items stay off this shelf.
+            </span>
+          </div>
+          <div className="welcome-ribbon__chips">
+            {selectWelcomeNewShrines(
+              liveShrines.length > 0
+                ? liveShrines
+                : SAMPLE_TOKEN_SHRINES.map((s) => ({ mint: s.mint, symbol: s.symbol, name: s.name })),
+              4
+            ).map(({ shrine, welcomeBadge }) => (
+              <Link key={shrine.mint} to={`/s/${shrine.mint}`} className="welcome-chip" title={welcomeBadge}>
+                <strong>${shrine.symbol}</strong>
+                <span>{welcomeBadge}</span>
+              </Link>
+            ))}
+          </div>
+        </div>
 
         <section className="subsection" aria-labelledby="live-shrines-heading">
           <div className="section-header">
@@ -324,6 +347,19 @@ export function HeroPage() {
         </div>
         <Link to="/shop" className="btn btn--primary">
           Enter the Magic Shop →
+        </Link>
+      </section>
+
+      <section className="hero-moments-callout" aria-label="Moments and Quiet Event Memorials">
+        <div className="hero-shop-callout__copy">
+          <span className="pill pill--live">Wave-1 Statues &amp; Quiet Mode v1.15</span>
+          <h2 className="hero-shop-callout__title">Moments &amp; Quiet Event Memorials</h2>
+          <p className="arena-callout__copy">
+            Visit original sculpted Wave-1 statues (Nihilist Penguin, Tariffed Penguins, Moo Deng, Pesto) or light a still candle in Quiet Memorial Mode — kept strictly apart from Grace coins, rankings, and commerce.
+          </p>
+        </div>
+        <Link to="/m" className="btn btn--secondary">
+          Explore Moments &amp; Memorials →
         </Link>
       </section>
 

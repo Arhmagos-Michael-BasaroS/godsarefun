@@ -4,6 +4,8 @@ import { AltarPage } from './pages/AltarPage';
 import { ArenaPage } from './pages/ArenaPage';
 import { HeroPage } from './pages/HeroPage';
 import { MagicShopPage } from './pages/MagicShopPage';
+import { MomentSpacePage } from './pages/MomentSpacePage';
+import { MomentsPage } from './pages/MomentsPage';
 import { ShrinePage } from './pages/ShrinePage';
 import { WalletContextProvider } from './providers/WalletContextProvider';
 
@@ -37,6 +39,8 @@ export function App() {
             <Route path="/" element={<HeroPage />} />
             <Route path="/arena" element={<ArenaPage />} />
             <Route path="/shop" element={<MagicShopPage />} />
+            <Route path="/m" element={<MomentsPage />} />
+            <Route path="/m/:slug" element={<MomentSpacePage />} />
             <Route path="/s/:mint" element={<ShrinePage />} />
             <Route path="/a" element={<Navigate to="/a/demo" replace />} />
             <Route path="/a/:wallet" element={<AltarPage />} />

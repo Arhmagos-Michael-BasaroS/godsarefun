@@ -4,6 +4,7 @@ import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { PublicKey } from '@solana/web3.js';
 import { DevnetWalletModal } from '../components/DevnetWalletModal';
 import { MechanicsDrawer } from '../components/MechanicsDrawer';
+import { ShareCardModal } from '../components/ShareCardModal';
 import { SpaceLookBar, useBrightness, useQuality, useSpaceLook } from '../components/SpaceLookBar';
 import { SceneHoverLabel, SceneToast, SpaceInspector, useSceneInspector } from '../components/SpaceInspector';
 import { SHOWCASE_ALTARS } from '../lib/spaceLook';
@@ -11,6 +12,7 @@ import { altarCentre } from '../scene/hero';
 import { DEVNET_RELICS_COLLECTION } from '../config/shrine';
 import { isValidSolanaAddress, shortenAddress } from '../config/solana';
 import { computeAltarPowerSummary } from '../lib/arena';
+import { readVigilStreak } from '../lib/streak';
 import { fetchCoreAssetsByOwner, type AltarHoldingEntry } from '../lib/shrineClient';
 import type { AltarRelicItem } from '../scene/types';
 
@@ -56,6 +58,7 @@ export function AltarPage() {
   const { connected, publicKey } = useWallet();
 
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [walletModalOpen, setWalletModalOpen] = useState(false);
   const [holdings, setHoldings] = useState<AltarHoldingEntry[]>([]);
   const [loading, setLoading] = useState(false);
@@ -113,6 +116,7 @@ export function AltarPage() {
     () => computeAltarPowerSummary(relicsToShow, 'wallet'),
     [relicsToShow]
   );
+  const streak = useMemo(() => readVigilStreak(), []);
 
   if (!walletValid) {
     return (
@@ -158,13 +162,22 @@ export function AltarPage() {
               <span className="pill pill--subtle">{showcase ? 'Showcase · made by Our team' : 'My Altar'}</span>
               <h1 className="stage-title">{displayLabel}</h1>
             </div>
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm"
-              onClick={() => setDrawerOpen(true)}
-            >
-              Temple mechanics ?
-            </button>
+            <div className="stage-top-actions">
+              <button
+                type="button"
+                className="btn btn--secondary btn--sm"
+                onClick={() => setShareOpen(true)}
+              >
+                Share Card
+              </button>
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => setDrawerOpen(true)}
+              >
+                Temple mechanics ?
+              </button>
+            </div>
           </div>
 
           <div className="stage-overlay stage-overlay--bottom">
@@ -212,6 +225,12 @@ export function AltarPage() {
               <span className="stat-tile__label">Astral Tier</span>
               <span className="stat-tile__value">
                 {powerSummary.astralTierLabel} · {powerSummary.astralPerHour.toFixed(1)}/hr
+              </span>
+            </div>
+            <div className="stat-tile">
+              <span className="stat-tile__label">Vigil Streak</span>
+              <span className="stat-tile__value">
+                {streak.currentStreak}d · {streak.embers} Embers
               </span>
             </div>
           </div>
@@ -332,6 +351,22 @@ export function AltarPage() {
       </div>
 
       <MechanicsDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+      <ShareCardModal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        defaultBadges={['altar_owner', 'repost_herald']}
+        input={{
+          spaceKind: 'altar',
+          title: displayLabel,
+          subtitle: 'Collected Metaplex Core relics and daily vigil streak',
+          statPrimaryLabel: 'Grace Force',
+          statPrimaryValue: `${powerSummary.ggf.toLocaleString('en-US')} GGF`,
+          statSecondaryLabel: 'Astral Tier',
+          statSecondaryValue: `${powerSummary.astralTierLabel} · ${powerSummary.astralPerHour.toFixed(1)}/hr`,
+          streakText: `${streak.currentStreak}d · ${streak.embers} Embers`,
+          routePath: isDemo ? '/a/demo' : `/a/${wallet}`,
+        }}
+      />
       <DevnetWalletModal open={walletModalOpen} onClose={() => setWalletModalOpen(false)} />
     </div>
   );

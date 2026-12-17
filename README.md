@@ -12,11 +12,11 @@
 
 | You | What happens |
 |---|---|
-| **Browse** | Temples of Our own gods, live Token Shrines from Solana's trending and new pools, **The God Arena** live leaderboard (`/arena`), **Open Magic Shop** (`/shop`), *Stormy skies*, or paste any token address |
+| **Browse** | Temples of Our own gods, live Token Shrines from Solana's trending and new pools (plus **Welcome New Shrines**), **The God Arena** live leaderboard (`/arena`), **Open Magic Shop** (`/shop`), **Moments & Quiet Memorials** (`/m`), *Stormy skies*, or paste any token address |
 | **Read the Omens** | Three plain cards: can more tokens still be minted or holdings of it be frozen, who holds the supply, how old and deep the pools are, and how activity is moving |
 | **Pray** | Once a day per Shrine or Temple: light a lantern for everyone to see, and the space promises You a little Grace (its own coin, from its reserve) and Astral |
 | **Offer** | Choose an offering or a relic: its cost is shown in USD (via Coingecko) and paid in devnet SOL. Each one is a Metaplex Core NFT: keep it on Your Altar, or gift it to the Shrine or Temple |
-| **My Altar** | Every relic You keep, with its picture, in Your own 3D Altar |
+| **My Altar** | Every relic You keep, with its picture, your daily Vigil Streak & Embers, and a one-click `1200×630` PNG **Share Card**, in Your own 3D Altar |
 
 **New to crypto? Start here.** Open **https://godsare.fun**.
 1. Install a Solana wallet (Phantom or Solflare) and set it to **Devnet**: the app's **Devnet Guide & Faucet** button shows where that setting is in each wallet.

@@ -5,6 +5,7 @@
 
 import { cachedFetch } from './cache';
 import { ConfigError, upstreamConfig } from './coingecko';
+import { handleMemorialProposals, handleWelcomeShrines } from './eternal';
 import { corsHeaders, json, respond } from './http';
 import { createW1OutcomeFetcher, handleOmensRequest, type CoingeckoJsonFetcher } from './omens';
 import { buildQuote } from './quote';
@@ -44,6 +45,10 @@ export default {
     const url = new URL(req.url);
     const cors = corsHeaders(req.headers.get('Origin'), env.ALLOWED_ORIGINS);
 
+    if (url.pathname === '/api/omens/welcome' && req.method === 'GET') {
+      return handleWelcomeShrines(cors);
+    }
+
     // Before the shared checks below: the Omens handler has its own preflight, method and rate-limit checks.
     if (url.pathname === OMENS_PATH || url.pathname.startsWith(`${OMENS_PATH}/`)) {
       return handleOmensRequest(req, env, ctx, { cgFetcher: omensCoingecko(env, ctx) });
@@ -65,6 +70,10 @@ export default {
         /* reported as misconfigured */
       }
       return json(200, { ok: upstream !== 'misconfigured', upstream, cache: Boolean(env.CG_CACHE) }, cors);
+    }
+
+    if (url.pathname === '/api/memorials/proposals') {
+      return handleMemorialProposals(cors);
     }
 
     const isQuote = url.pathname === '/api/quote';

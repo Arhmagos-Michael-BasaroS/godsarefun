@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { useConnection } from '@solana/wallet-adapter-react';
 import { devnetExplorerUrl } from '../config/shrine';
 import { shortenAddress } from '../config/solana';
+import { ShareCardModal } from '../components/ShareCardModal';
+import { readVigilStreak } from '../lib/streak';
 import {
   fetchArenaSpaces,
   formatInternalPower,
@@ -26,6 +28,8 @@ export function ArenaPage() {
   const [liveRpc, setLiveRpc] = useState(true);
   const [loading, setLoading] = useState(true);
   const [reloadNonce, setReloadNonce] = useState(0);
+  const [shareOpen, setShareOpen] = useState(false);
+  const streak = useMemo(() => readVigilStreak(), []);
 
   const loadArena = useCallback(async () => {
     setLoading(true);
@@ -105,6 +109,13 @@ export function ArenaPage() {
               onClick={() => setReloadNonce((n) => n + 1)}
             >
               {loading ? 'Refreshing...' : 'Refresh On-Chain'}
+            </button>
+            <button
+              type="button"
+              className="btn btn--secondary btn--sm"
+              onClick={() => setShareOpen(true)}
+            >
+              Share Card
             </button>
           </div>
         </div>
@@ -203,6 +214,23 @@ export function ArenaPage() {
           ))}
         </div>
       </section>
+
+      <ShareCardModal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        defaultBadges={['temple_keeper', 'shrine_keeper']}
+        input={{
+          spaceKind: 'arena',
+          title: 'The God Arena',
+          subtitle: `${openedCount} opened Temples & Token Shrines ranked on Solana devnet`,
+          statPrimaryLabel: 'Leader',
+          statPrimaryValue: ranked[0] ? `${ranked[0].name}` : 'Devnet Arena',
+          statSecondaryLabel: 'Top Power',
+          statSecondaryValue: ranked[0] ? formatInternalPower(ranked[0].internalPower, ranked[0].kind) : '0 TP',
+          streakText: `${streak.currentStreak}d · ${streak.embers} Embers`,
+          routePath: '/arena',
+        }}
+      />
     </div>
   );
 }
