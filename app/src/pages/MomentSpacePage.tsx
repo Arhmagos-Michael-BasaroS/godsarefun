@@ -46,7 +46,7 @@ export function MomentSpacePage() {
         <section className="hero-panel">
           <h1>Sanctuary Not Found</h1>
           <p className="hero-panel__subtitle">
-            This Cultural Moment or Memorial slug is not in the Wave-1 directory.
+            There is no Moment or Memorial at this address.
           </p>
           <Link to="/m" className="btn btn--primary">
             Back to Moments &amp; Memorials
@@ -131,7 +131,7 @@ export function MomentSpacePage() {
           <div className="stage-overlay stage-overlay--top">
             <div>
               <span className={`pill ${isQuietMemorial ? 'pill--live' : 'pill--gold'}`}>
-                {isQuietMemorial ? 'Quiet Memorial Mode · v1.15' : moment.subtitle}
+                {moment.subtitle}
               </span>
               <h1 className="stage-title">{moment.title}</h1>
             </div>
@@ -159,7 +159,7 @@ export function MomentSpacePage() {
             <span className="quiet-hint">
               {isQuietMemorial
                 ? 'No coin · no ranking'
-                : 'Wave-1 Community Statue · Sculpted in Blender 5.1'}
+                : 'An original statue, made for this page'}
             </span>
             <span className="pill">Candles You lit: {candlesAdded}</span>
           </div>
@@ -289,7 +289,7 @@ export function MomentSpacePage() {
             statPrimaryLabel: 'My Candles',
             statPrimaryValue: candlesAdded.toLocaleString('en-US'),
             statSecondaryLabel: 'Sanctuary Mode',
-            statSecondaryValue: 'Wave-1 Cultural Moment',
+            statSecondaryValue: 'Internet moment',
             streakText: `${streak.currentStreak}d · ${streak.embers} Embers`,
             routePath: `/m/${moment.slug}`,
           }}

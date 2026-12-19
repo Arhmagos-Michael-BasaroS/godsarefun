@@ -50,7 +50,7 @@ export const MOMENTS_CATALOG: readonly MomentEntry[] = [
     slug: 'nihilist-penguin',
     mode: 'moment',
     title: 'Nihilist Penguin',
-    subtitle: 'Wave-1 Cultural Moment',
+    subtitle: 'An internet moment',
     tagline: 'One quiet wanderer choosing the long silence over the hurried colony.',
     lore: 'An internet-era meditation on deliberate solitude, stillness under obsidian skies, and stepping back from noise before deciding where to go next.',
     statueUri: '/models/heroes/hero_moment_nihilist_penguin.glb',
@@ -65,7 +65,7 @@ export const MOMENTS_CATALOG: readonly MomentEntry[] = [
     slug: 'tariff-penguins',
     mode: 'moment',
     title: 'Tariffed Penguins',
-    subtitle: 'Wave-1 Cultural Moment',
+    subtitle: 'An internet moment',
     tagline: 'When remote Southern Ocean islands ended up on a trade docket.',
     lore: 'A lighthearted tribute to the viral diplomatic headline where sub-Antarctic penguin archipelagos received official customs schedules and sparked global humor.',
     statueUri: '/models/heroes/hero_moment_tariff_penguins.glb',
@@ -80,7 +80,7 @@ export const MOMENTS_CATALOG: readonly MomentEntry[] = [
     slug: 'moo-deng',
     mode: 'moment',
     title: 'Moo Deng Sanctuary',
-    subtitle: 'Wave-1 Cultural Moment',
+    subtitle: 'An internet moment',
     tagline: 'Tiny round joy from Khao Kheow splashing through busy timelines.',
     lore: 'Celebrating the pygmy hippo calf whose joyful unbothered energy reminded millions across the world to smile and hydrate.',
     statueUri: '/models/heroes/hero_moment_moo_deng.glb',
@@ -95,7 +95,7 @@ export const MOMENTS_CATALOG: readonly MomentEntry[] = [
     slug: 'pesto',
     mode: 'moment',
     title: 'Pesto the King Chick',
-    subtitle: 'Wave-1 Cultural Moment',
+    subtitle: 'An internet moment',
     tagline: 'Giant fluffy Melbourne chick standing taller than his elders.',
     lore: 'A monument to healthy appetite, oversized cozy fluff, and standing serenely tall inside an open sanctuary.',
     statueUri: '/models/heroes/hero_moment_pesto.glb',
@@ -202,7 +202,7 @@ export function verifyMemorialProposal(input: MomentProposalInput): MomentPropos
       isExcludedFromHeroDiscovery({ name: cleanTitle, symbol: cleanTitle }) ||
       isExcludedFromHeroDiscovery({ name: cleanSummary })
     ) {
-      errors.push('Cultural Moments follow Sacred Exclusion and Quiet List rules (use Quiet Memorial Mode for memorial subjects).');
+      errors.push('This subject belongs in a quiet memorial, or it is one We keep out of Moments.');
     }
   }
 

@@ -93,13 +93,13 @@ export function MomentsPage() {
       <section className="hero-panel shop-hero" aria-labelledby="moments-heading">
         <div className="shop-hero__head">
           <div>
-            <span className="eyebrow">Freeze v1.15 · Cultural Archive &amp; Quiet Event Policy</span>
+            <span className="eyebrow">What the internet laughed at, and what it mourned</span>
             <h1 id="moments-heading" className="hero-panel__title">
-              Moments &amp; Quiet Event Memorials
+              Moments &amp; quiet memorials
             </h1>
             <p className="hero-panel__subtitle">
-              Lighthearted Wave-1 internet &amp; wildlife statues live alongside{' '}
-              <strong>Quiet Event Memorials</strong> — keeping sensitive remembrance apart from token rows, Arena rankings, and coins.
+              Light-hearted statues for the internet's animals, and beside them <strong>quiet memorials</strong>: a place to light
+              a candle, with no coin and no ranking.
             </p>
           </div>
           <div className="shop-hero__actions">
@@ -115,7 +115,7 @@ export function MomentsPage() {
         </div>
 
         <div className="shop-stats-strip">
-          <span className="pill pill--gold">4 Wave-1 Cultural Moments</span>
+          <span className="pill pill--gold">4 Moments</span>
           <span className="pill pill--live">Memorials need two sources</span>
         </div>
       </section>
@@ -125,7 +125,7 @@ export function MomentsPage() {
           <div className="shop-drawer__header">
             <div>
               <span className="eyebrow">Two sources, then a person checks</span>
-              <h2 id="moment-proposal-title">Propose a Wave-2 Cultural Moment or Quiet Memorial</h2>
+              <h2 id="moment-proposal-title">Propose a Moment or a quiet memorial</h2>
             </div>
             <button type="button" className="btn btn--ghost btn--sm" onClick={() => setDrawerOpen(false)}>
               Close
@@ -159,7 +159,7 @@ export function MomentsPage() {
                   value={propMode}
                   onChange={(e) => setPropMode(e.target.value as MomentMode)}
                 >
-                  <option value="moment">Cultural Moment (Lighthearted / Community)</option>
+                  <option value="moment">Moment (light-hearted)</option>
                   <option value="memorial">Quiet memorial (two sources)</option>
                 </select>
               </div>
@@ -240,7 +240,7 @@ export function MomentsPage() {
               <ul>
                 {proposals.map((p, idx) => (
                   <li key={`${p.title}-${idx}`}>
-                    <strong>{p.title}</strong> ({p.mode === 'memorial' ? 'Quiet Memorial' : 'Cultural Moment'}) · {p.createdAt}
+                    <strong>{p.title}</strong> ({p.mode === 'memorial' ? 'Quiet memorial' : 'Moment'}) · {p.createdAt}
                   </li>
                 ))}
               </ul>
@@ -261,7 +261,7 @@ export function MomentsPage() {
             {(
               [
                 ['all', `All (${MOMENTS_CATALOG.length})`],
-                ['moment', 'Cultural Moments (4)'],
+                ['moment', 'Moments (4)'],
                 ['memorial', 'Quiet Memorials (1)'],
               ] as const
             ).map(([key, label]) => (

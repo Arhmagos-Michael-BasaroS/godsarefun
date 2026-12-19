@@ -7,6 +7,19 @@
 
 ---
 
+## Changes to this plan (Thoth, Sat 19 Dec 2026)
+
+Where this section and the text below disagree, this section is right.
+
+1. **Memorials take paid candles and incense** besides one free candle a day. Still no coin, no curve, no ranking, and nothing else is listed there. Each payment can be refunded for 14 days. On-chain, a Memorial is its own account type, not a third `SpaceKind`.
+2. **The Magic Shop is rebuilt:** one turning item in the middle, panels at the sides and the bottom. It replaces the three-wall room.
+3. **Statues Day B and Day C** are done together on 19 Dec: Ray, Pyth, Jito, Render, Helium, the four Moments and the Memorial Flame.
+4. **Program work goes in strict order:** the hardening upgrade, Memorials, the artist-first split, fan spaces, claims. Each change that moves money gets a one-page design first. If time runs short, claims move to week 3.
+5. **The launchpad waits until after the sprint,** unless weeks 2 and 3 finish early.
+6. **No invented numbers.** Counts, notes, sources and sales shown on the site are real, or they aren't shown.
+
+---
+
 ## Dual-Team Architecture Split
 
 | Division | Scope & Ownership | Schedule |

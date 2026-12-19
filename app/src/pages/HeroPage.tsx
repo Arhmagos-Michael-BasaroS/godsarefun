@@ -168,7 +168,7 @@ export function HeroPage() {
           <div className="welcome-ribbon__head">
             <span className="pill pill--live">Welcome New Shrines</span>
             <span className="quiet-hint">
-              Freeze v1.15 guidance: inspect Mint &amp; Freeze Omens before placing any offering. Quiet List items stay off this shelf.
+              New here? Read the Omens first: who can still mint more, or freeze Your coins.
             </span>
           </div>
           <div className="welcome-ribbon__chips">
@@ -352,10 +352,10 @@ export function HeroPage() {
 
       <section className="hero-moments-callout" aria-label="Moments and Quiet Event Memorials">
         <div className="hero-shop-callout__copy">
-          <span className="pill pill--live">Wave-1 Statues &amp; Quiet Mode v1.15</span>
-          <h2 className="hero-shop-callout__title">Moments &amp; Quiet Event Memorials</h2>
+          <span className="pill pill--live">Original statues</span>
+          <h2 className="hero-shop-callout__title">Moments &amp; quiet memorials</h2>
           <p className="arena-callout__copy">
-            Visit original sculpted Wave-1 statues (Nihilist Penguin, Tariffed Penguins, Moo Deng, Pesto) or light a still candle in Quiet Memorial Mode — kept apart from Grace coins and rankings.
+            Visit the Nihilist Penguin, the Tariffed Penguins, Moo Deng and Pesto, or light a candle in a quiet memorial, kept apart from coins and rankings.
           </p>
         </div>
         <Link to="/m" className="btn btn--secondary">
