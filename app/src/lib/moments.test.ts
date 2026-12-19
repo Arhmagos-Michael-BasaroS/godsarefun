@@ -21,6 +21,11 @@ describe('Moments & Event Memorials v1.15', () => {
     expect(punch?.mode).toBe('memorial');
     expect(punch?.quietListLocked).toBe(true);
     expect(punch?.sources.length).toBeGreaterThanOrEqual(2);
+    // A source is an article about the event, never a news site's front page or section.
+    for (const { url } of punch!.sources) {
+      expect(new URL(url).pathname.length).toBeGreaterThan(20);
+    }
+    expect(new Set(punch!.sources.map((s) => new URL(s.url).hostname)).size).toBe(punch!.sources.length);
 
     const publicDir = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
     for (const item of MOMENTS_CATALOG) {
@@ -87,5 +92,24 @@ describe('Moments & Event Memorials v1.15', () => {
     const loaded = readMomentVigilState('nihilist-penguin', store);
     expect(loaded.candlesAdded).toBe(3);
     expect(loaded.notes).toEqual(['Peace']);
+  });
+
+  it('carries no counts and no visitor notes of its own: those come only from visitors', () => {
+    for (const m of MOMENTS_CATALOG) {
+      const own = Object.entries(m).filter(([, v]) => typeof v === 'number').map(([k]) => k);
+      expect(own, m.slug).toEqual([]);
+      expect(Object.keys(m).filter((k) => /vigil|candle|tribute|note/i.test(k)), m.slug).toEqual([]);
+    }
+  });
+
+  it("refuses a news site's front page as a source", () => {
+    const res = verifyMemorialProposal({
+      title: 'A quiet event',
+      summary: 'A memorial proposal with two front pages instead of articles.',
+      mode: 'memorial',
+      sourceUrls: ['https://www.reuters.com/', 'https://apnews.com/'],
+    });
+    expect(res.valid).toBe(false);
+    expect(res.distinctHosts).toEqual([]);
   });
 });

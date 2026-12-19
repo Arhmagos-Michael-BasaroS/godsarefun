@@ -57,7 +57,6 @@ export function MomentSpacePage() {
   }
 
   const isQuietMemorial = moment.mode === 'memorial';
-  const totalCandles = moment.baseVigils + candlesAdded;
 
   const weather: SkyWeather = {
     momentum: isQuietMemorial ? 0 : 0.14,
@@ -88,7 +87,7 @@ export function MomentSpacePage() {
         `Lantern lit! Vigil Streak: ${nextStreak.currentStreak} day(s) · ${nextStreak.embers} Embers.`
       );
     } else {
-      setStatusMsg('Quiet vigil candle lit in stillness. Zero tokens, zero rank, always free.');
+      setStatusMsg('Your candle is lit.');
     }
   };
 
@@ -112,7 +111,7 @@ export function MomentSpacePage() {
               symbol={isQuietMemorial ? 'VIGIL' : 'MOMENT'}
               spaceKind="temple"
               weather={weather}
-              lanternCount={Math.min(30, totalCandles)}
+              lanternCount={Math.min(30, candlesAdded)}
               styleId={look.styleId}
               renderAppearance={look.renderAppearance}
               floorMode={moment.floorMode}
@@ -159,10 +158,10 @@ export function MomentSpacePage() {
           <div className="stage-overlay stage-overlay--bottom">
             <span className="quiet-hint">
               {isQuietMemorial
-                ? 'Zero Grace coin · Zero curve · Zero ranking'
+                ? 'No coin · no ranking'
                 : 'Wave-1 Community Statue · Sculpted in Blender 5.1'}
             </span>
-            <span className="pill">Vigil candles lit: {totalCandles}</span>
+            <span className="pill">Candles You lit: {candlesAdded}</span>
           </div>
 
           <SceneToast message={scene.toast} />
@@ -190,10 +189,9 @@ export function MomentSpacePage() {
         <aside className="shrine-hud" aria-label="Moment vigil panel">
           {isQuietMemorial && (
             <div className="memorial-quiet-banner" role="note">
-              <strong>Freeze v1.15 Quiet Memorial Mode Active</strong>
+              <strong>A quiet memorial</strong>
               <p>
-                In accordance with Quiet List Policy, this sanctuary permanently disables Grace tokens, bonding curves,
-                God Arena rankings, paid offerings, and flex badges. Candles and remembrance notes are free forever.
+                This page has no coin, no ranking and no badges. Lighting a candle and leaving a note are free.
               </p>
             </div>
           )}
@@ -204,8 +202,8 @@ export function MomentSpacePage() {
           {!isQuietMemorial && (
             <div className="onchain-stats-grid" aria-label="Moment Vigil Streak">
               <div className="stat-tile">
-                <span className="stat-tile__label">Candles Lit</span>
-                <span className="stat-tile__value">{totalCandles}</span>
+                <span className="stat-tile__label">Your Candles</span>
+                <span className="stat-tile__value">{candlesAdded}</span>
               </div>
               <div className="stat-tile">
                 <span className="stat-tile__label">Your Streak</span>
@@ -243,8 +241,8 @@ export function MomentSpacePage() {
           )}
 
           {moment.sources.length > 0 && (
-            <section className="crafter-card" aria-label="Verified reference citations">
-              <strong>Verified Event Citations ({moment.sources.length} Distinct Domains)</strong>
+            <section className="crafter-card" aria-label="Sources">
+              <strong>Sources</strong>
               <ul className="memorial-sources">
                 {moment.sources.map((src) => (
                   <li key={src.url}>
@@ -257,10 +255,13 @@ export function MomentSpacePage() {
             </section>
           )}
 
-          <section className="crafter-card" aria-label="Community Vigil Wall">
-            <strong>Community Tributes</strong>
+          <section className="crafter-card" aria-label="Your notes">
+            <strong>Your notes</strong>
+            <p className="quiet-hint">
+              {notes.length > 0 ? 'Kept on this device only.' : 'No notes yet. They stay on this device.'}
+            </p>
             <ul className="memorial-tributes">
-              {[...notes, ...moment.seedTributes].map((msg, idx) => (
+              {notes.map((msg, idx) => (
                 <li key={`${idx}-${msg.slice(0, 12)}`}>{msg}</li>
               ))}
             </ul>
@@ -285,8 +286,8 @@ export function MomentSpacePage() {
             spaceKind: 'moment',
             title: moment.title,
             subtitle: moment.tagline,
-            statPrimaryLabel: 'Vigil Candles',
-            statPrimaryValue: totalCandles.toLocaleString('en-US'),
+            statPrimaryLabel: 'My Candles',
+            statPrimaryValue: candlesAdded.toLocaleString('en-US'),
             statSecondaryLabel: 'Sanctuary Mode',
             statSecondaryValue: 'Wave-1 Cultural Moment',
             streakText: `${streak.currentStreak}d · ${streak.embers} Embers`,

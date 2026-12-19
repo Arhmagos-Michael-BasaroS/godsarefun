@@ -23,8 +23,6 @@ export interface MomentEntry {
   floorMode: FloorMode;
   quietListLocked: boolean;
   sources: readonly MomentSource[];
-  baseVigils: number;
-  seedTributes: readonly string[];
 }
 
 export interface MomentProposalInput {
@@ -61,11 +59,6 @@ export const MOMENTS_CATALOG: readonly MomentEntry[] = [
     floorMode: 'water',
     quietListLocked: false,
     sources: [],
-    baseVigils: 42,
-    seedTributes: [
-      'Walking calmly toward the horizon at my own pace.',
-      'Still water remembers every quiet step.',
-    ],
   },
   {
     id: 'moment-tariff-penguins',
@@ -81,11 +74,6 @@ export const MOMENTS_CATALOG: readonly MomentEntry[] = [
     floorMode: 'water',
     quietListLocked: false,
     sources: [],
-    baseVigils: 37,
-    seedTributes: [
-      'Full coastal representation for pebble diplomacy.',
-      'No duties owed inside this marble pavilion.',
-    ],
   },
   {
     id: 'moment-moo-deng',
@@ -101,11 +89,6 @@ export const MOMENTS_CATALOG: readonly MomentEntry[] = [
     floorMode: 'water',
     quietListLocked: false,
     sources: [],
-    baseVigils: 64,
-    seedTributes: [
-      'Pure calm in the coastal lagoon basin.',
-      'Bouncy energy for builders shipping late at night.',
-    ],
   },
   {
     id: 'moment-pesto',
@@ -121,31 +104,23 @@ export const MOMENTS_CATALOG: readonly MomentEntry[] = [
     floorMode: 'grass',
     quietListLocked: false,
     sources: [],
-    baseVigils: 51,
-    seedTributes: [
-      'Absolute gentle giant standing watch on emerald moss.',
-    ],
   },
   {
     id: 'memorial-punch',
     slug: 'punch-vigil',
     mode: 'memorial',
-    title: 'Punch — Quiet Candle Vigil',
-    subtitle: 'Freeze v1.15 Quiet Memorial Mode',
-    tagline: 'Held in silent remembrance — kept off token feeds, leaderboards, and commerce.',
-    lore: 'In accordance with Freeze v1.15 Quiet List policy, this Memorial holds zero Grace coin, zero bonding curve, zero Arena rank, zero flex badges, and zero paid shop items — offering only a still vigil flame and free candle lighting.',
+    title: 'Punch: a quiet candle',
+    subtitle: 'A quiet memorial',
+    tagline: 'For the young macaque who held on to his plush friend.',
+    lore: 'Punch, a young Japanese macaque at the Ichikawa City Zoo near Tokyo, died on 11 December 2026, 16 months old. His mother could not raise him, and the world came to know him for holding on to a plush orangutan. This page keeps a candle for him.',
     statueUri: '/models/heroes/hero_memorial_flame.glb',
     styleId: 's3_obsidian',
     renderAppearance: 'photoreal',
     floorMode: 'water',
     quietListLocked: true,
     sources: [
-      { label: 'Reuters Reference Record', url: 'https://www.reuters.com/world/' },
-      { label: 'AP News Reference Record', url: 'https://apnews.com/' },
-    ],
-    baseVigils: 18,
-    seedTributes: [
-      'Lighting a quiet lantern with humility and peace.',
+      { label: 'ABC News', url: 'https://abcnews.com/International/punch-monkey-dies-japan-zoo-treated-suspected-parasitic/story?id=138841153' },
+      { label: 'Metropolis Japan', url: 'https://metropolisjapan.com/punch-the-monkey-dies/' },
     ],
   },
 ];
@@ -208,13 +183,15 @@ export function verifyMemorialProposal(input: MomentProposalInput): MomentPropos
     const host = parseHttpsHost(raw);
     if (!host) {
       errors.push('Every citation must be a complete https:// URL with a valid domain.');
+    } else if (new URL(raw.trim()).pathname.replace(/\/+$/, '') === '') {
+      errors.push("Link to the article itself, not to a site's front page.");
     } else if (!hosts.includes(host)) {
       hosts.push(host);
     }
   }
 
   if (input.mode === 'memorial' && hosts.length < 2) {
-    errors.push('Quiet Event Memorials require at least 2 independent https:// source URLs from distinct domains.');
+    errors.push('A memorial needs two articles about the event, from two different sites.');
   }
 
   if (input.mode === 'moment') {

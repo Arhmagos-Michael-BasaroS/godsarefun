@@ -25,11 +25,10 @@ export function MomentsPage() {
   const [propTitle, setPropTitle] = useState('');
   const [propMode, setPropMode] = useState<MomentMode>('moment');
   const [propSummary, setPropSummary] = useState('');
-  const [src1, setSrc1] = useState('https://www.reuters.com/');
-  const [src2, setSrc2] = useState('https://apnews.com/');
+  const [src1, setSrc1] = useState('');
+  const [src2, setSrc2] = useState('');
   const [propNote, setPropNote] = useState<string | null>(null);
   const [proposals, setProposals] = useState<ProposalRecord[]>([]);
-  const [workerPolicyReady, setWorkerPolicyReady] = useState<boolean | null>(null);
 
   useEffect(() => {
     try {
@@ -41,13 +40,6 @@ export function MomentsPage() {
     } catch {
       // Ignore unavailable storage
     }
-
-    // Best-effort policy check against Worker endpoint without blocking offline E2E
-    fetch('/api/memorials/proposals')
-      .then((res) => {
-        if (res.ok) setWorkerPolicyReady(true);
-      })
-      .catch(() => setWorkerPolicyReady(false));
   }, []);
 
   const visibleMoments = useMemo(() => {
@@ -91,8 +83,8 @@ export function MomentsPage() {
     setPropSummary('');
     setPropNote(
       propMode === 'memorial'
-        ? `Recorded Quiet Memorial proposal verified across ${next.hosts.join(' + ')} (Zero Grace · Zero Curve · Zero Rank).`
-        : 'Recorded Cultural Moment proposal for Wave-2 review.'
+        ? 'Saved on this device. A person checks both sources before a memorial opens.'
+        : 'Saved on this device.'
     );
   };
 
@@ -106,7 +98,7 @@ export function MomentsPage() {
               Moments &amp; Quiet Event Memorials
             </h1>
             <p className="hero-panel__subtitle">
-              Lighthearted Wave-1 internet &amp; wildlife statues live alongside strictly non-commercial{' '}
+              Lighthearted Wave-1 internet &amp; wildlife statues live alongside{' '}
               <strong>Quiet Event Memorials</strong> — keeping sensitive remembrance apart from token rows, Arena rankings, and coins.
             </p>
           </div>
@@ -124,8 +116,7 @@ export function MomentsPage() {
 
         <div className="shop-stats-strip">
           <span className="pill pill--gold">4 Wave-1 Cultural Moments</span>
-          <span className="pill pill--live">Quiet Memorial Mode · 2-Source Guard</span>
-          {workerPolicyReady && <span className="pill pill--subtle">Worker Policy Active</span>}
+          <span className="pill pill--live">Memorials need two sources</span>
         </div>
       </section>
 
@@ -133,7 +124,7 @@ export function MomentsPage() {
         <section className="shop-drawer" aria-labelledby="moment-proposal-title">
           <div className="shop-drawer__header">
             <div>
-              <span className="eyebrow">2-Source Verification · Freeze v1.15</span>
+              <span className="eyebrow">Two sources, then a person checks</span>
               <h2 id="moment-proposal-title">Propose a Wave-2 Cultural Moment or Quiet Memorial</h2>
             </div>
             <button type="button" className="btn btn--ghost btn--sm" onClick={() => setDrawerOpen(false)}>
@@ -169,7 +160,7 @@ export function MomentsPage() {
                   onChange={(e) => setPropMode(e.target.value as MomentMode)}
                 >
                   <option value="moment">Cultural Moment (Lighthearted / Community)</option>
-                  <option value="memorial">Quiet Memorial (Zero Grace · Zero Curve · 2 Sources)</option>
+                  <option value="memorial">Quiet memorial (two sources)</option>
                 </select>
               </div>
             </div>
@@ -221,8 +212,7 @@ export function MomentsPage() {
             <div className={`unbranded-check ${validation.valid ? 'is-ok' : 'is-warn'}`} role="status">
               {validation.valid ? (
                 <span>
-                  Policy Check Passed
-                  {propMode === 'memorial' ? ` (${validation.distinctHosts.length} distinct domains verified)` : ''}.
+                  {propMode === 'memorial' ? 'Two different sites given. A person still checks them.' : 'Looks complete.'}
                 </span>
               ) : (
                 <ul>
@@ -292,7 +282,6 @@ export function MomentsPage() {
         <div className="shrine-grid">
           {visibleMoments.map((entry) => {
             const localVigil = readMomentVigilState(entry.slug);
-            const totalCandles = entry.baseVigils + localVigil.candlesAdded;
             return (
               <article
                 key={entry.id}
@@ -301,9 +290,11 @@ export function MomentsPage() {
                 <SpacePreview kind="temple" styleId={entry.styleId} />
                 <div className="shrine-card__top">
                   <span className={`pill ${entry.mode === 'memorial' ? 'pill--live' : 'pill--gold'}`}>
-                    {entry.mode === 'memorial' ? 'Quiet Memorial Mode' : 'Wave-1 Moment'}
+                    {entry.mode === 'memorial' ? 'Quiet memorial' : 'Moment'}
                   </span>
-                  <span className="pill pill--subtle">{totalCandles} candles lit</span>
+                  {localVigil.candlesAdded > 0 && (
+                    <span className="pill pill--subtle">You lit {localVigil.candlesAdded}</span>
+                  )}
                 </div>
 
                 <h3 className="shrine-card__name">{entry.title}</h3>
@@ -311,7 +302,7 @@ export function MomentsPage() {
 
                 {entry.mode === 'memorial' && (
                   <p className="quiet-hint">
-                    Zero Grace · Zero Curve · Zero Arena Rank · Free Candle Only
+                    No coin · no ranking · a free candle
                   </p>
                 )}
 

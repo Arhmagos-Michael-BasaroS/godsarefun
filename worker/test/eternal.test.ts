@@ -33,6 +33,7 @@ describe('Eternal Day 3 Worker endpoints', () => {
     const punch = items.find((i) => i.slug === 'punch-vigil');
     expect(punch?.mode).toBe('memorial');
     expect(punch?.sources.length).toBeGreaterThanOrEqual(2);
+    for (const url of punch!.sources) expect(new URL(url).pathname.length).toBeGreaterThan(20);
   });
 
   it('GET /api/omens/welcome reports Quiet List exclusion and Omen-first guidance', async () => {

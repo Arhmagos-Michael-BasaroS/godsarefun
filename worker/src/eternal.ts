@@ -54,10 +54,13 @@ export const WAVE_1_MEMORIALS_AND_MOMENTS: readonly EternalCatalogRecord[] = [
   {
     slug: 'punch-vigil',
     mode: 'memorial',
-    title: 'Punch — Quiet Candle Vigil',
-    subtitle: 'Freeze v1.15 Quiet Memorial Mode',
+    title: 'Punch: a quiet candle',
+    subtitle: 'A quiet memorial',
     statueUri: '/models/heroes/hero_memorial_flame.glb',
-    sources: ['https://www.reuters.com/world/', 'https://apnews.com/'],
+    sources: [
+      'https://abcnews.com/International/punch-monkey-dies-japan-zoo-treated-suspected-parasitic/story?id=138841153',
+      'https://metropolisjapan.com/punch-the-monkey-dies/',
+    ],
   },
 ];
 

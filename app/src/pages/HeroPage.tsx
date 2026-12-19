@@ -355,7 +355,7 @@ export function HeroPage() {
           <span className="pill pill--live">Wave-1 Statues &amp; Quiet Mode v1.15</span>
           <h2 className="hero-shop-callout__title">Moments &amp; Quiet Event Memorials</h2>
           <p className="arena-callout__copy">
-            Visit original sculpted Wave-1 statues (Nihilist Penguin, Tariffed Penguins, Moo Deng, Pesto) or light a still candle in Quiet Memorial Mode — kept strictly apart from Grace coins, rankings, and commerce.
+            Visit original sculpted Wave-1 statues (Nihilist Penguin, Tariffed Penguins, Moo Deng, Pesto) or light a still candle in Quiet Memorial Mode — kept apart from Grace coins and rankings.
           </p>
         </div>
         <Link to="/m" className="btn btn--secondary">
