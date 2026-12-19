@@ -69,7 +69,7 @@ describe('the cat Shrines', () => {
   });
 });
 
-describe('Batch 1 Coin Shrine statues (Hunyuan3D optimized)', () => {
+describe('every Coin Shrine stands its own statue', () => {
   const bySym = (sym: string) => DEVNET_LIVE_SPACES.find((s) => s.symbol === sym)!.spaceId;
   it.each([
     ['ORCA', '/models/heroes/hero_orca.glb'],
@@ -77,6 +77,11 @@ describe('Batch 1 Coin Shrine statues (Hunyuan3D optimized)', () => {
     ['WIF', '/models/heroes/hero_wif.glb'],
     ['BONK', '/models/heroes/hero_bonk.glb'],
     ['JUP', '/models/heroes/hero_jup.glb'],
+    ['RAY', '/models/heroes/hero_ray.glb'],
+    ['PYTH', '/models/heroes/hero_pyth.glb'],
+    ['JTO', '/models/heroes/hero_jto.glb'],
+    ['RENDER', '/models/heroes/hero_render.glb'],
+    ['HNT', '/models/heroes/hero_hnt.glb'],
   ])('mounts bespoke %s statue at %s under 1 MB', (sym, expectedUri) => {
     const look = ownLook(bySym(sym));
     expect(look).toMatchObject({ hero: 'statue', statue: { uri: expectedUri } });

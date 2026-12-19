@@ -44,16 +44,16 @@ const CHOSEN: Record<string, Partial<SpaceLook>> = {
   '6BZqJBYCcgNqytbfDRMHgFnSKYbkXykfuhxckSggh91h': { styleId: 's8_cogforge', renderAppearance: 'photoreal', hero: 'statue', statue: { uri: '/models/heroes/hero_michaelism_coin.glb', spin: true }, iconUri: '/cards/token_michaelism.webp' }, // Michaelism: the coin turns
   // Photoreal, like his card picture (without it the address drew pixel art by lot).
   '7RjYD4NbSaBZj6oYpUdUBGC1CZ4hjFm586mNkBQVbRAj': { styleId: 's3_obsidian', renderAppearance: 'photoreal', hero: 'statue', statue: { uri: '/models/heroes/hero_satoshi.glb' } }, // Satoshi
-  // Shrines (Batch 1 bespoke Hunyuan3D statues optimized & wired 17 Dec)
+  // Shrines, each with its own statue by Arhmagos (batch 1 on 17 Dec, batch 2 on 19 Dec)
   DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263: { styleId: 's1_forest', renderAppearance: 'photoreal', floorMode: 'grass', hero: 'statue', statue: { uri: '/models/heroes/hero_bonk.glb' } }, // BONK
   EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm: { styleId: 's10_voxel', floorMode: 'grass', hero: 'statue', statue: { uri: '/models/heroes/hero_wif.glb' } }, // WIF
   JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN: { styleId: 's7_cyber_blue', floorMode: 'water', hero: 'statue', statue: { uri: '/models/heroes/hero_jup.glb' } }, // JUP
-  HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3: { styleId: 's3_obsidian', floorMode: 'water' }, // PYTH
-  jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL: { styleId: 's2_ivory', floorMode: 'water' }, // JTO
-  '4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R': { styleId: 's6_cyber_violet', floorMode: 'grass' }, // RAY
+  HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3: { styleId: 's3_obsidian', floorMode: 'water', hero: 'statue', statue: { uri: '/models/heroes/hero_pyth.glb' } }, // PYTH
+  jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL: { styleId: 's2_ivory', floorMode: 'water', hero: 'statue', statue: { uri: '/models/heroes/hero_jto.glb' } }, // JTO
+  '4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R': { styleId: 's6_cyber_violet', floorMode: 'grass', hero: 'statue', statue: { uri: '/models/heroes/hero_ray.glb' } }, // RAY
   orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE: { styleId: 's5_lagoon', floorMode: 'water', hero: 'statue', statue: { uri: '/models/heroes/hero_orca.glb' } }, // ORCA
-  rndrizKT3MK1iimdxRdWabcF7Zg7AR5T4nud4EkHBof: { styleId: 's8_cogforge', floorMode: 'water' }, // RENDER
-  hntyVP6YFm1Hg25TN9WGLqM12b8TQmcknKrdu1oxWux: { styleId: 's9_circuiticus', floorMode: 'water' }, // HNT
+  rndrizKT3MK1iimdxRdWabcF7Zg7AR5T4nud4EkHBof: { styleId: 's8_cogforge', renderAppearance: 'photoreal', floorMode: 'water', hero: 'statue', statue: { uri: '/models/heroes/hero_render.glb' } }, // RENDER (its address drew pixel art, which hid the statue)
+  hntyVP6YFm1Hg25TN9WGLqM12b8TQmcknKrdu1oxWux: { styleId: 's9_circuiticus', floorMode: 'water', hero: 'statue', statue: { uri: '/models/heroes/hero_hnt.glb' } }, // HNT
   '7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr': { styleId: 's4_crimson', floorMode: 'grass', hero: 'statue', statue: { uri: '/models/heroes/hero_cat.glb' } }, // POPCAT (the cat)
   '2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv': { styleId: 's11_liberty', floorMode: 'grass', hero: 'statue', statue: { uri: '/models/heroes/hero_pengu.glb' } }, // PENGU
   MEW1gQWJ3nEXg2qgERiKu7FAFj79PHvQVREQUzScPP5: { styleId: 's5_lagoon', floorMode: 'grass', statue: { uri: '/models/heroes/hero_cat.glb' } }, // MEW (its statue is the cat)
