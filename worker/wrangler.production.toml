@@ -20,7 +20,7 @@ run_worker_first = ["/api/*"]                   # only the API runs the Worker; 
 
 [vars]
 COINGECKO_API_BASE = "https://pro-api.coingecko.com/api/v3"
-# + a judge's fresh clone on localhost may read the live API (GET only, public data, rate-limited): README "Run it".
+# + a judge's fresh clone on localhost may read the live API (public data, rate-limited; it may also light a candle): README "Run it".
 ALLOWED_ORIGINS = "https://godsare.fun,https://www.godsare.fun,http://localhost:5173,http://127.0.0.1:5173"
 SOLANA_CLUSTER = "devnet"
 
@@ -32,3 +32,13 @@ id = "f90be7ffd6eb4474972543eafe8c9ec7" # "godsarefun-cg-cache" (created by the 
 name = "RATE_LIMITER"
 namespace_id = "1001"
 simple = { limit = 120, period = 60 }
+
+# The shared candles of /m (src/candles.ts). The migration creates the store on the first deploy. After that deploy
+# `wrangler rollback` can't go back past it: to undo, deploy older app code with this block kept.
+[[durable_objects.bindings]]
+name = "CANDLE_BOOK"
+class_name = "CandleBook"
+
+[[migrations]]
+tag = "v1-candles"
+new_sqlite_classes = ["CandleBook"]

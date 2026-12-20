@@ -20,3 +20,13 @@ id = "00000000000000000000000000000000"
 name = "RATE_LIMITER"
 namespace_id = "1001"
 simple = { limit = 120, period = 60 }
+
+# The shared candles of /m (src/candles.ts). The migration creates the store on the first deploy. After that deploy
+# `wrangler rollback` can't go back past it: to undo, deploy older app code with this block kept.
+[[durable_objects.bindings]]
+name = "CANDLE_BOOK"
+class_name = "CandleBook"
+
+[[migrations]]
+tag = "v1-candles"
+new_sqlite_classes = ["CandleBook"]

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { SpacePreview } from '../components/SpacePreview';
+import { fetchCandles } from '../lib/candles';
 import {
   MOMENTS_CATALOG,
   momentPictureUri,
-  readMomentVigilState,
   verifyMemorialProposal,
   type MomentMode,
 } from '../lib/moments';
@@ -30,6 +30,16 @@ export function MomentsPage() {
   const [src2, setSrc2] = useState('');
   const [propNote, setPropNote] = useState<string | null>(null);
   const [proposals, setProposals] = useState<ProposalRecord[]>([]);
+
+  /** Everyone's candles, page by page; `null` while they aren't known, and then no number is shown. */
+  const [candles, setCandles] = useState<Record<string, number> | null>(null);
+  useEffect(() => {
+    const stop = new AbortController();
+    void fetchCandles(stop.signal).then((all) => {
+      if (!stop.signal.aborted) setCandles(all);
+    });
+    return () => stop.abort();
+  }, []);
 
   useEffect(() => {
     try {
@@ -282,7 +292,7 @@ export function MomentsPage() {
 
         <div className="shrine-grid">
           {visibleMoments.map((entry) => {
-            const localVigil = readMomentVigilState(entry.slug);
+            const lit = candles?.[entry.slug] ?? 0;
             return (
               <article
                 key={entry.id}
@@ -294,9 +304,11 @@ export function MomentsPage() {
                   label={entry.mode === 'memorial' ? 'Memorial' : 'Moment'}
                   picture={{ uri: momentPictureUri(entry.slug), alt: `The statue of ${entry.title}`, tone: entry.mode }}
                 />
-                {localVigil.candlesAdded > 0 && (
+                {lit > 0 && (
                   <div className="shrine-card__top">
-                    <span className="pill pill--subtle">You lit {localVigil.candlesAdded}</span>
+                    <span className="pill pill--subtle">
+                      {lit.toLocaleString('en-US')} {lit === 1 ? 'candle' : 'candles'} lit
+                    </span>
                   </div>
                 )}
 

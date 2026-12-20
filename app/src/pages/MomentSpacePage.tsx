@@ -4,6 +4,7 @@ import { MechanicsDrawer } from '../components/MechanicsDrawer';
 import { ShareCardModal } from '../components/ShareCardModal';
 import { SpaceLookBar, useBrightness, useQuality, useSpaceLook } from '../components/SpaceLookBar';
 import { SceneHoverLabel, SceneToast, SpaceInspector, useSceneInspector } from '../components/SpaceInspector';
+import { fetchCandles, isLitToday, lightCandle, rememberLit } from '../lib/candles';
 import { findMomentBySlug, readMomentVigilState, saveMomentVigilState } from '../lib/moments';
 import { readVigilStreak, recordVigilDay, type VigilStreakSnapshot } from '../lib/streak';
 import type { SkyWeather } from '../scene/types';
@@ -25,6 +26,10 @@ export function MomentSpacePage() {
   const scene = useSceneInspector(setLook, look.decor);
 
   const [candlesAdded, setCandlesAdded] = useState(0);
+  /** Everyone's candles on this page; `null` while they aren't known. */
+  const [total, setTotal] = useState<number | null>(null);
+  const [lit, setLit] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [notes, setNotes] = useState<string[]>([]);
   const [noteInput, setNoteInput] = useState('');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -38,6 +43,23 @@ export function MomentSpacePage() {
     setCandlesAdded(saved.candlesAdded);
     setNotes(saved.notes);
     setStatusMsg(null);
+    setTotal(null);
+    setLit(isLitToday(moment.slug));
+
+    // Again whenever the visitor comes back to the tab: others may have lit candles meanwhile.
+    const stop = new AbortController();
+    const refresh = () => {
+      if (document.visibilityState !== 'visible') return;
+      void fetchCandles(stop.signal).then((all) => {
+        if (all && !stop.signal.aborted) setTotal(all[moment.slug] ?? 0);
+      });
+    };
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      stop.abort();
+      document.removeEventListener('visibilitychange', refresh);
+    };
   }, [moment]);
 
   if (!moment) {
@@ -66,29 +88,46 @@ export function MomentSpacePage() {
     ridge: [0.42, 0.46, 0.48, 0.50, 0.49],
   };
 
-  const handleLightCandle = (event?: FormEvent<HTMLFormElement>) => {
+  const handleLightCandle = async (event?: FormEvent<HTMLFormElement>) => {
     event?.preventDefault();
+    if (busy) return;
     const cleanNote = noteInput.trim();
-    const nextCandles = candlesAdded + 1;
+    let candlesNow = candlesAdded;
+
+    if (!lit) {
+      setBusy(true);
+      const result = await lightCandle(moment.slug);
+      setBusy(false);
+      if (result.state === 'unavailable') {
+        setStatusMsg("The candle couldn't be lit just now. Please try again in a moment.");
+        return;
+      }
+      setTotal(result.candles);
+      if (result.state === 'enough') {
+        setStatusMsg('Many candles were lit from Your network today. Please come back tomorrow.');
+        return;
+      }
+      rememberLit(moment.slug);
+      setLit(true);
+      candlesNow += 1;
+      if (isQuietMemorial) {
+        setStatusMsg('Your candle is lit. Everyone who comes here sees it.');
+      } else {
+        const nextStreak = recordVigilDay();
+        setStreak(nextStreak);
+        setStatusMsg(
+          `Your lantern is lit, and everyone who comes here sees it. Streak: ${nextStreak.currentStreak} day(s) · ${nextStreak.embers} Embers.`
+        );
+      }
+    } else {
+      setStatusMsg('Your note is saved on this device.');
+    }
+
     const nextNotes = cleanNote ? [cleanNote, ...notes].slice(0, 12) : notes;
-    setCandlesAdded(nextCandles);
+    setCandlesAdded(candlesNow);
     setNotes(nextNotes);
     setNoteInput('');
-    saveMomentVigilState(moment.slug, {
-      candlesAdded: nextCandles,
-      notes: nextNotes,
-      userProposals: [],
-    });
-
-    if (!isQuietMemorial) {
-      const nextStreak = recordVigilDay();
-      setStreak(nextStreak);
-      setStatusMsg(
-        `Lantern lit! Vigil Streak: ${nextStreak.currentStreak} day(s) · ${nextStreak.embers} Embers.`
-      );
-    } else {
-      setStatusMsg('Your candle is lit.');
-    }
+    saveMomentVigilState(moment.slug, { candlesAdded: candlesNow, notes: nextNotes, userProposals: [] });
   };
 
   return (
@@ -111,7 +150,7 @@ export function MomentSpacePage() {
               symbol={isQuietMemorial ? 'VIGIL' : 'MOMENT'}
               spaceKind="temple"
               weather={weather}
-              lanternCount={Math.min(30, candlesAdded)}
+              lanternCount={Math.min(30, total ?? 0)}
               styleId={look.styleId}
               renderAppearance={look.renderAppearance}
               floorMode={moment.floorMode}
@@ -161,7 +200,7 @@ export function MomentSpacePage() {
                 ? 'No coin · no ranking'
                 : 'An original statue, made for this page'}
             </span>
-            <span className="pill">Candles You lit: {candlesAdded}</span>
+            {total !== null && <span className="pill">Candles lit: {total.toLocaleString('en-US')}</span>}
           </div>
 
           <SceneToast message={scene.toast} />
@@ -202,8 +241,8 @@ export function MomentSpacePage() {
           {!isQuietMemorial && (
             <div className="onchain-stats-grid" aria-label="Moment Vigil Streak">
               <div className="stat-tile">
-                <span className="stat-tile__label">Your Candles</span>
-                <span className="stat-tile__value">{candlesAdded}</span>
+                <span className="stat-tile__label">Candles lit</span>
+                <span className="stat-tile__value">{total === null ? '—' : total.toLocaleString('en-US')}</span>
               </div>
               <div className="stat-tile">
                 <span className="stat-tile__label">Your Streak</span>
@@ -216,7 +255,7 @@ export function MomentSpacePage() {
             </div>
           )}
 
-          <form className="list-item-form" onSubmit={handleLightCandle}>
+          <form className="list-item-form" onSubmit={(e) => void handleLightCandle(e)}>
             <label htmlFor="moment-note-input" className="field-label">
               {isQuietMemorial ? 'Leave a quiet note of remembrance (optional)' : 'Leave a vigil note (optional)'}
             </label>
@@ -229,8 +268,12 @@ export function MomentSpacePage() {
               onChange={(e) => setNoteInput(e.target.value)}
               placeholder={isQuietMemorial ? 'Write a peaceful remembrance message...' : 'Light a daily lantern with an intention...'}
             />
-            <button type="submit" className="btn btn--primary btn--full">
-              {isQuietMemorial ? 'Light a Quiet Candle (Free)' : 'Light Vigil Lantern'}
+            <button type="submit" className="btn btn--primary btn--full" disabled={busy || (lit && !noteInput.trim())}>
+              {busy
+                ? 'Lighting…'
+                : !lit
+                  ? isQuietMemorial ? 'Light a candle (free)' : 'Light a lantern (free)'
+                  : noteInput.trim() ? 'Save the note' : 'Lit for today. Come back tomorrow'}
             </button>
           </form>
 
@@ -286,8 +329,8 @@ export function MomentSpacePage() {
             spaceKind: 'moment',
             title: moment.title,
             subtitle: moment.tagline,
-            statPrimaryLabel: 'My Candles',
-            statPrimaryValue: candlesAdded.toLocaleString('en-US'),
+            statPrimaryLabel: total === null ? 'My candles' : 'Candles lit',
+            statPrimaryValue: (total ?? candlesAdded).toLocaleString('en-US'),
             statSecondaryLabel: 'Sanctuary Mode',
             statSecondaryValue: 'Internet moment',
             streakText: `${streak.currentStreak}d · ${streak.embers} Embers`,

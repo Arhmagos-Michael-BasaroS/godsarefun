@@ -336,8 +336,9 @@ describe('cache-through (KV)', () => {
 });
 
 describe('the entry module', () => {
-  it('exports only the default handler (workerd refuses to start on any other named export)', () => {
-    expect(Object.keys(entry)).toEqual(['default']);
+  // A Durable Object class is the one named export workerd accepts here (checked on the real runtime, 20 Dec 2026).
+  it('exports only the default handler and the candle store (workerd refuses to start on any other named export)', () => {
+    expect(Object.keys(entry).sort()).toEqual(['CandleBook', 'default']);
   });
 });
 

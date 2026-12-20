@@ -93,7 +93,7 @@ cd programs && cargo test                    # the Anchor program (LiteSVM again
 | Folder | What |
 |---|---|
 | `app/` | Vite + React + three.js (WebGPU, with a WebGL2 fallback): the hero, Shrines, Omens, Pray, the shop, My Altar |
-| `worker/` | Cloudflare Worker: the Coingecko proxy with a KV cache (`/api/cg/*`), the Omens (`/api/omens`), the signed SOL/USD quote (`/api/quote`). Also serves the app in production |
+| `worker/` | Cloudflare Worker: the Coingecko proxy with a KV cache (`/api/cg/*`), the Omens (`/api/omens`), the signed SOL/USD quote (`/api/quote`), the shared candles of `/m` (`/api/candles`). Also serves the app in production |
 | `programs/shrine/` | the Anchor program: Spaces, Grace on its curve, the shop (Metaplex Core NFTs), daily prayer |
 | `e2e/` | Playwright journeys and the public-copy checks |
 

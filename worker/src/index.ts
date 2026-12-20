@@ -1,9 +1,11 @@
 // godsare.fun Worker: GET /api/cg/* (the Coingecko proxy with a KV cache), /api/omens (the three
 // Omen cards), /api/quote (the signed SOL/USD rate) and /api/health. The contract is in ../README.md.
-// This entry module exports ONLY the handler (and types): workerd treats any other named export
-// as an entrypoint and refuses to start. Helpers live in ./http.ts.
+// and /api/candles (the shared candles of /m, the only thing here a visitor can change).
+// This entry module exports ONLY the handler, the Durable Object class and types: workerd treats any other named
+// export as an entrypoint and refuses to start. Helpers live in ./http.ts.
 
 import { cachedFetch } from './cache';
+import { CANDLES_PATH, CandleBook, handleCandles } from './candles';
 import { ConfigError, upstreamConfig } from './coingecko';
 import { handleMemorialProposals, handleWelcomeShrines } from './eternal';
 import { corsHeaders, json, respond } from './http';
@@ -11,12 +13,15 @@ import { createW1OutcomeFetcher, handleOmensRequest, type CoingeckoJsonFetcher }
 import { buildQuote } from './quote';
 import { BadRequest, resolveRoute } from './routes';
 
+export { CandleBook };
+
 export interface Env {
   CG_CACHE: KVNamespace;
   COINGECKO_API_KEY?: string; // Worker secret (wrangler secret put COINGECKO_API_KEY); never a [var]
   COINGECKO_API_BASE?: string;
   ALLOWED_ORIGINS?: string; // comma-separated exact origins
   RATE_LIMITER?: RateLimit; // optional [[ratelimits]] binding
+  CANDLE_BOOK?: DurableObjectNamespace; // the shared candles; without it /api/candles answers 503
   QUOTE_SIGNER_KEYPAIR?: string; // Worker secret: the devnet quote key (Solana keypair JSON); never a [var]
   HELIUS_API_KEY?: string; // Worker secret: the keyed Solana RPC for /api/omens (public RPCs refuse Workers)
   SOLANA_RPC_URL?: string; // optional overrides of the two RPC endpoints
@@ -54,13 +59,14 @@ export default {
       return handleOmensRequest(req, env, ctx, { cgFetcher: omensCoingecko(env, ctx) });
     }
 
+    const isCandles = url.pathname === CANDLES_PATH || url.pathname.startsWith(`${CANDLES_PATH}/`);
     if (req.method === 'OPTIONS') {
       return new Response(null, {
         status: 204,
-        headers: { ...cors, 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Max-Age': '86400' },
+        headers: { ...cors, 'Access-Control-Allow-Methods': isCandles ? 'GET, POST, OPTIONS' : 'GET, OPTIONS', 'Access-Control-Max-Age': '86400' },
       });
     }
-    if (req.method !== 'GET') return json(405, { error: 'method_not_allowed' }, { ...cors, Allow: 'GET, OPTIONS' });
+    if (req.method !== 'GET' && !isCandles) return json(405, { error: 'method_not_allowed' }, { ...cors, Allow: 'GET, OPTIONS' });
 
     if (url.pathname === '/api/health') {
       let upstream = 'misconfigured';
@@ -77,7 +83,7 @@ export default {
     }
 
     const isQuote = url.pathname === '/api/quote';
-    if (!isQuote && !url.pathname.startsWith(CG_PREFIX)) return json(404, { error: 'not_found' }, cors);
+    if (!isQuote && !isCandles && !url.pathname.startsWith(CG_PREFIX)) return json(404, { error: 'not_found' }, cors);
 
     if (env.RATE_LIMITER) {
       const ip = req.headers.get('CF-Connecting-IP') ?? 'unknown';
@@ -90,6 +96,8 @@ export default {
       }
       if (!allowed) return json(429, { error: 'rate_limited' }, { ...cors, 'Retry-After': '60' });
     }
+
+    if (isCandles) return handleCandles(req, env.CANDLE_BOOK, cors, Date.now());
 
     if (isQuote) {
       let qcfg;

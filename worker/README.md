@@ -65,6 +65,14 @@ Parameters not listed here are **dropped** (never forwarded).
 
 Every path was verified live on 2026-12-04 with the Analyst key (12/12 → 200).
 
+### `/api/candles` (the shared candles of `/m`)
+
+- `GET /api/candles` → `{ candles: { "<page>": n } }`. A page nobody has lit a candle on isn't in the list.
+- `POST /api/candles/<page>` lights one → `{ slug, counted, candles }`. Only from a page of the same address or an allowed origin (else 403); an unknown page is 404; 429 with `counted: false` once one network address has lit 20 on that page that day.
+- The numbers are **candles, not people**: a browser lights one per page and UTC day, and nothing stops someone from using several.
+- They live in one Durable Object (`src/candles.ts`), so candles lit at the same moment are all counted. A visitor's network address is never stored: only a hash with a random salt, and both are deleted when the next day's first candle is lit.
+- **Rollback:** the first deploy with this store runs a migration, and `wrangler rollback` can't go back past it. To undo, deploy older app code with the `CANDLE_BOOK` binding and the migration kept.
+
 ### `GET /api/quote` (I1: the signed SOL/USD quote for `shrine::buy`)
 
 ```json
