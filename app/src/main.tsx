@@ -4,6 +4,7 @@ import App from './App';
 import './styles/global.css';
 // The site's frame (header, menu, footer) after the base styles, so it wins ties.
 import './styles/shell.css';
+import './styles/shop.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

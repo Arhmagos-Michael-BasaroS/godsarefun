@@ -1,745 +1,367 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
-import { useConnection, useWallet } from '@solana/wallet-adapter-react';
-import { PublicKey, Transaction } from '@solana/web3.js';
+import {
+  Suspense,
+  lazy,
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useOptimistic,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useConnection } from '@solana/wallet-adapter-react';
 import { AttributionBadge } from '../components/AttributionBadge';
 import { DevnetWalletModal } from '../components/DevnetWalletModal';
-import { ShopItemModal } from '../components/ShopItemModal';
-import { DEVNET_LIVE_SPACES, devnetExplorerUrl } from '../config/shrine';
+import { ItemPicture } from '../components/ItemPicture';
+import { ListingStudio } from '../components/ListingStudio';
+import { ShopStageActions } from '../components/ShopStageActions';
 import {
+  SHOP_COST_CHOICES,
   buildStaticShopCatalog,
-  categoryToWall,
-  computeArtistSplitPreview,
   fetchAllLiveListings,
-  filterShopItems,
-  validateUnbrandedListing,
-  wallToCategory,
-  type ShopCategory,
-  type ShopCostTier,
+  findShopItem,
+  matchesShopFilter,
+  shopCostLabel,
   type ShopItem,
-  type ShopSortMode,
-  type ShopWallId,
-  type SpaceOwnerStageId,
 } from '../lib/magicShop';
-import {
-  buildListItemIx,
-  fetchSpaceState,
-  formatShrineError,
-  sendAndConfirm,
-  type ShrineItemKind,
-} from '../lib/shrineClient';
+import { neighbourTile, type ArrowKey } from '../lib/shopGrid';
+import { fetchGlbBufferCached } from '../scene/glbCache';
 import { fetchSolUsdQuote, formatUsdToSol } from '../lib/workerApi';
 import type { SolUsdQuote } from '../types/api';
 
-const LazyMagicShopScene = lazy(() =>
-  import('../scene/MagicShopScene').then((mod) => ({ default: mod.MagicShopScene }))
-);
+const LazyShopStage = lazy(() => import('../components/ShopStage'));
 
-interface DrawerPreset {
-  label: string;
-  kind: ShrineItemKind;
+type ShelfId = 'chain' | 'offering' | 'relic' | 'decor';
+const SHELVES: ReadonlyArray<{ id: ShelfId; label: string }> = [
+  { id: 'chain', label: 'On-chain now' },
+  { id: 'offering', label: 'Offerings' },
+  { id: 'relic', label: 'Relics' },
+  { id: 'decor', label: 'Sanctuary Decor' },
+];
+const shelfOf = (item: ShopItem): ShelfId => (item.isLiveOnChain ? 'chain' : item.category);
+
+/** How long the stage waits for the devnet listings before it shows a studio work instead. */
+const PATIENCE_MS = 4000;
+
+interface Hint {
   title: string;
-  usd: string;
-  uri: string;
-  intention: string;
+  cost: string;
+  x: number;
+  y: number;
 }
-
-const STUDIO_PRESETS: readonly DrawerPreset[] = [
-  {
-    label: 'Filigree Candle',
-    kind: 'Offering',
-    title: 'Gilded Filigree Beacon',
-    usd: '3.00',
-    uri: 'https://godsare.fun/thumbs/thumb_offer_bol_filigree_gold.jpg',
-    intention: 'Forged to mark a quiet moment of focus, hope, and gratitude at any Shrine or Altar.',
-  },
-  {
-    label: 'Lotus Incense',
-    kind: 'Offering',
-    title: 'Jade Lotus Bowl',
-    usd: '5.00',
-    uri: 'https://godsare.fun/thumbs/thumb_offer_lotus_blossom_bowl.jpg',
-    intention: 'Hand-finished celadon lotus vessel honoring calm presence and shared hospitality.',
-  },
-  {
-    label: 'Crimson Talisman',
-    kind: 'Relic',
-    title: 'Crimson Vow Talisman',
-    usd: '12.00',
-    uri: 'https://godsare.fun/thumbs/thumb_artifact_talisman_crimson.jpg',
-    intention: 'Cast medallion celebrating creative discipline and enduring fellowship on-chain.',
-  },
-];
-
-const SALES_TIER_CHOICES: ReadonlyArray<{ label: string; usd: number }> = [
-  { label: 'Initiate (55%)', usd: 0 },
-  { label: 'Adept (70%)', usd: 25_000 },
-  { label: 'Master (80%)', usd: 250_000 },
-  { label: 'Archon (90%)', usd: 1_500_000 },
-];
-
-const OWNER_STAGE_CHOICES: ReadonlyArray<{ id: SpaceOwnerStageId; label: string }> = [
-  { id: 'unclaimed', label: 'Unclaimed (0%)' },
-  { id: 'claimed', label: 'Claimed (50%)' },
-  { id: 'partner', label: 'Partner (75%)' },
-  { id: 'sovereign', label: 'Sovereign (90%)' },
-];
 
 export function MagicShopPage() {
   const { connection } = useConnection();
-  const { connected, publicKey, sendTransaction } = useWallet();
+  const [params, setParams] = useSearchParams();
+  // The address is the truth, but the router writes it at low priority: the frame and the stage answer the click at once.
+  const [asked, askNow] = useOptimistic(params.get('item'));
 
-  const staticCatalog = useMemo(() => buildStaticShopCatalog(), []);
-  const [liveItems, setLiveItems] = useState<ShopItem[]>([]);
-  const [loadingLive, setLoadingLive] = useState(true);
+  const studio = useMemo(() => buildStaticShopCatalog(), []);
+  const [live, setLive] = useState<ShopItem[]>([]);
+  const [liveState, setLiveState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [waited, setWaited] = useState(false);
   const [refreshNonce, setRefreshNonce] = useState(0);
   const [solUsd, setSolUsd] = useState<SolUsdQuote | null>(null);
 
-  const [show3d, setShow3d] = useState(true);
-  const [category, setCategory] = useState<ShopCategory>('all');
-  const [costTier, setCostTier] = useState<ShopCostTier>('all');
   const [query, setQuery] = useState('');
-  const [sort, setSort] = useState<ShopSortMode>('featured');
-  const [selectedItem, setSelectedItem] = useState<ShopItem | null>(null);
-
-  const [walletModalOpen, setWalletModalOpen] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-
-  // Unbranded Listing Drawer state
-  const [listSpaceId, setListSpaceId] = useState<string>(DEVNET_LIVE_SPACES[0].spaceId);
-  const [listKind, setListKind] = useState<ShrineItemKind>('Offering');
-  const [listTitle, setListTitle] = useState(STUDIO_PRESETS[0].title);
-  const [listUri, setListUri] = useState(STUDIO_PRESETS[0].uri);
-  const [listUsd, setListUsd] = useState(STUDIO_PRESETS[0].usd);
-  const [listIntention, setListIntention] = useState(STUDIO_PRESETS[0].intention);
-  const [simSalesUsd, setSimSalesUsd] = useState<number>(0);
-  const [simOwnerStage, setSimOwnerStage] = useState<SpaceOwnerStageId>('claimed');
-  const [listBusy, setListBusy] = useState(false);
-  const [listStatus, setListStatus] = useState<string | null>(null);
-  const [listTx, setListTx] = useState<{ signature: string; label: string } | null>(null);
+  const [maxCents, setMaxCents] = useState<number | null>(null);
+  const [pickedShelf, setPickedShelf] = useState<ShelfId | null>(null);
+  const [hint, setHint] = useState<Hint | null>(null);
+  const [walletOpen, setWalletOpen] = useState(false);
+  const [listingOpen, setListingOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-    void fetchSolUsdQuote()
-      .then((q) => {
-        if (!cancelled) setSolUsd(q);
-      })
-      .catch(() => undefined);
+    let gone = false;
+    fetchSolUsdQuote().then(
+      (q) => !gone && setSolUsd(q),
+      () => undefined, // without a rate the cost still shows in USD
+    );
+    const timer = window.setTimeout(() => setWaited(true), PATIENCE_MS);
     return () => {
-      cancelled = true;
+      gone = true;
+      window.clearTimeout(timer);
     };
   }, []);
 
+  const refresh = useCallback(() => setRefreshNonce((n) => n + 1), []);
   useEffect(() => {
-    let cancelled = false;
-    setLoadingLive(true);
-    void fetchAllLiveListings(connection)
-      .then((rows) => {
-        if (!cancelled) setLiveItems(rows);
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingLive(false);
-      });
+    let gone = false;
+    fetchAllLiveListings(connection, (rows) => {
+      if (gone) return;
+      setLive(rows);
+      setLiveState('ready');
+    }).catch((err: unknown) => {
+      if (gone) return;
+      console.warn('The devnet listings did not load:', err);
+      setLiveState('failed');
+    });
     return () => {
-      cancelled = true;
+      gone = true;
     };
   }, [connection, refreshNonce]);
 
-  const allItems = useMemo(() => [...liveItems, ...staticCatalog], [liveItems, staticCatalog]);
+  const all = useMemo(() => [...live, ...studio], [live, studio]);
+  const found = findShopItem(all, asked);
+  const stillLooking = liveState === 'loading' && !waited;
+  // The first thing on the stage is something that can really be bought.
+  const selected = found ?? (stillLooking ? null : (live[0] ?? studio[0]));
+  const missing = asked !== null && !found && liveState === 'ready';
+  const openShelf = pickedShelf ?? (selected ? shelfOf(selected) : 'chain');
 
-  const counts = useMemo(
-    () => ({
-      all: allItems.length,
-      offering: allItems.filter((i) => i.category === 'offering').length,
-      relic: allItems.filter((i) => i.category === 'relic').length,
-      decor: allItems.filter((i) => i.category === 'decor').length,
-      live: liveItems.length,
-    }),
-    [allItems, liveItems]
+  const matching = useMemo(
+    () => new Set(all.filter((i) => matchesShopFilter(i, { query, maxCents })).map((i) => i.id)),
+    [all, query, maxCents],
   );
+  const filtering = query.trim() !== '' || maxCents !== null;
 
-  const visibleItems = useMemo(
-    () => filterShopItems(allItems, { category, costTier, query, sort }),
-    [allItems, category, costTier, query, sort]
-  );
-
-  const activeWall: ShopWallId = useMemo(() => categoryToWall(category), [category]);
-
-  const handleSelectWall = useCallback((wall: ShopWallId) => {
-    setCategory(wallToCategory(wall));
-  }, []);
-
-  const handleSelectSceneItem = useCallback(
-    (itemId: string) => {
-      const match = allItems.find((i) => i.id === itemId);
-      if (match) setSelectedItem(match);
-    },
-    [allItems]
-  );
-
-  const handlePrefillDrawerFromItem = useCallback((item: ShopItem, targetSpaceId: string) => {
-    setListSpaceId(targetSpaceId);
-    setListKind(item.category === 'offering' ? 'Offering' : 'Relic');
-    setListTitle(item.title.slice(0, 32));
-    setListUri(
-      item.thumbUri
-        ? `https://godsare.fun${item.thumbUri}`
-        : 'https://godsare.fun/thumbs/thumb_offer_bol_filigree_gold.jpg'
-    );
-    setListUsd(Math.max(1, item.usdCents / 100).toFixed(2));
-    setListIntention(item.crafter.intention);
-    setListStatus(null);
-    setListTx(null);
-    setDrawerOpen(true);
-  }, []);
-
-  const validation = useMemo(
-    () => validateUnbrandedListing(listTitle, listIntention, listUri),
-    [listTitle, listIntention, listUri]
-  );
-
-  const parsedDrawerCents = useMemo(() => {
-    const val = Number(listUsd);
-    return Number.isFinite(val) && val > 0 ? Math.round(val * 100) : 300;
-  }, [listUsd]);
-
-  const splitPreview = useMemo(
-    () => computeArtistSplitPreview(parsedDrawerCents, simSalesUsd, simOwnerStage, false),
-    [parsedDrawerCents, simSalesUsd, simOwnerStage]
-  );
-
-  const handleSubmitListing = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!validation.valid) {
-      setListStatus(validation.errors[0] ?? 'Fix the highlighted unbranded rules first.');
-      return;
-    }
-    const val = Number(listUsd);
-    if (!Number.isFinite(val) || val < 0.01 || val > 1_000_000) {
-      setListStatus('Enter a USD cost between $0.01 and $1,000,000.');
-      return;
-    }
-    if (!connected || !publicKey) {
-      setWalletModalOpen(true);
-      return;
-    }
-
-    setListBusy(true);
-    setListStatus(null);
-    setListTx(null);
-    try {
-      const targetPk = new PublicKey(listSpaceId);
-      const state = await fetchSpaceState(connection, targetPk);
-      if (!state || !state.opened) {
-        setListStatus('Selected devnet space is not opened yet.');
-        return;
-      }
-
-      const ix = buildListItemIx({
-        creator: publicKey,
-        spaceId: targetPk,
-        nextItemId: state.nextItemId,
-        kind: listKind,
-        usdCents: BigInt(Math.round(val * 100)),
-        name: listTitle.trim(),
-        uri: listUri.trim(),
-      });
-      const tx = new Transaction().add(ix);
-      tx.feePayer = publicKey;
-      const signature = await sendAndConfirm(sendTransaction, connection, tx);
-      setListTx({
-        signature,
-        label: `Listed "${listTitle.trim()}" on Solana devnet`,
-      });
-      setRefreshNonce((n) => n + 1);
-    } catch (err) {
-      setListStatus(formatShrineError(err));
-    } finally {
-      setListBusy(false);
-    }
+  const pick = (item: ShopItem) => {
+    startTransition(() => {
+      askNow(item.id);
+      setParams({ item: item.id }, { replace: true, preventScrollReset: true });
+    });
+    setPickedShelf(shelfOf(item));
+    // On a phone the stage is above the icons: bring it back into view.
+    const top = stageRef.current?.getBoundingClientRect().top ?? 0;
+    if (top < 0) stageRef.current?.scrollIntoView({ block: 'start' });
   };
 
-  return (
-    <div className="page-container">
-      <section className="hero-panel shop-hero" aria-labelledby="shop-title">
-        <div className="shop-hero__head">
-          <div>
-            <span className="eyebrow">Open Marketplace · Unbranded Catalog · Solana Devnet</span>
-            <h1 id="shop-title" className="hero-panel__title">
-              The Open Magic Shop
-            </h1>
-            <p className="hero-panel__subtitle">
-              Unbranded Offerings, Relics, and Sanctuary Decorations crafted to fit any Altar, Temple, or Token Shrine.{' '}
-              Creators receive <strong>55%–90% first</strong>; verified owners share only from the platform cut.
-            </p>
-          </div>
-          <div className="shop-hero__actions">
-            <button
-              type="button"
-              className="btn btn--primary"
-              onClick={() => setDrawerOpen((v) => !v)}
-              aria-expanded={drawerOpen}
-            >
-              {drawerOpen ? 'Hide Listing Studio' : 'List an Unbranded Offering'}
-            </button>
-            <button
-              type="button"
-              className="btn btn--secondary"
-              onClick={() => setShow3d((v) => !v)}
-              aria-pressed={show3d}
-            >
-              {show3d ? 'Compact 2D View' : 'Open 3D Showroom'}
-            </button>
-          </div>
-        </div>
+  // An item opened by a link may stand out of sight on the on-chain shelf.
+  const selectedId = selected?.isLiveOnChain ? selected.id : null;
+  useEffect(() => {
+    const tile = selectedId ? rootRef.current?.querySelector<HTMLElement>(`[data-tile="${CSS.escape(selectedId)}"]`) : null;
+    const row = tile?.parentElement;
+    if (!tile || !row) return;
+    const [a, b] = [tile.getBoundingClientRect(), row.getBoundingClientRect()];
+    if (a.left < b.left || a.right > b.right) row.scrollLeft += a.left - b.left - (b.width - a.width) / 2;
+  }, [selectedId]);
 
-        <div className="shop-stats-strip">
-          <span className="pill pill--gold">{staticCatalog.length} Sculpted Studio Works</span>
-          <span className="pill pill--live">
-            {loadingLive ? 'Scanning Devnet Spaces...' : `${liveItems.length} Live On-Chain Items`}
-          </span>
-          <span className="pill pill--subtle">
-            Artist-First Split: 55–90%
-          </span>
-          <AttributionBadge meta={solUsd?.meta} pendingDetail="SOL/USD" />
+  const showHint = (item: ShopItem, tile: HTMLElement) => {
+    const box = tile.getBoundingClientRect();
+    setHint({
+      title: item.title,
+      cost: shopCostLabel(item),
+      x: Math.min(Math.max(box.left + box.width / 2, 110), window.innerWidth - 110),
+      y: box.top - 8,
+    });
+  };
+  const hideHint = () => setHint(null);
+
+  const onArrow = (e: KeyboardEvent<HTMLElement>) => {
+    if (!/^Arrow(Left|Right|Up|Down)$/.test(e.key) || !(e.target as HTMLElement).matches('[data-tile]')) return;
+    const tiles = [...rootRef.current!.querySelectorAll<HTMLElement>('[data-tile]')].filter((t) => t.offsetParent !== null);
+    const next = neighbourTile(
+      tiles.map((t) => t.getBoundingClientRect()),
+      tiles.indexOf(e.target as HTMLElement),
+      e.key as ArrowKey,
+    );
+    e.preventDefault();
+    tiles[next]?.focus();
+  };
+
+  const shelf = (id: ShelfId, items: ShopItem[], extra?: ReactNode) => {
+    const { label } = SHELVES.find((s) => s.id === id)!;
+    const wide = id === 'chain';
+    const hits = items.filter((i) => matching.has(i.id)).length;
+    // One Tab stop per shelf; the arrow keys do the rest.
+    const stop = items.find((i) => i.id === selected?.id)?.id ?? items[0]?.id;
+    return (
+      <section className={`shelf shelf--${id}${openShelf === id ? ' is-open' : ''}`} aria-labelledby={`shelf-${id}`}>
+        <h2 id={`shelf-${id}`} className="shelf__title">
+          {label}
+          <span className="shelf__count">{filtering ? `${hits} of ${items.length}` : items.length || ''}</span>
+        </h2>
+        <div className="shelf__tiles" onScroll={hideHint}>
+          {items.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              data-tile={item.id}
+              className={`tile${wide ? ' tile--wide' : ''}${item.id === selected?.id ? ' is-selected' : ''}${matching.has(item.id) ? '' : ' is-dimmed'}`}
+              aria-label={`${item.title}, ${shopCostLabel(item)}`}
+              aria-pressed={item.id === selected?.id}
+              tabIndex={item.id === stop ? 0 : -1}
+              onClick={() => pick(item)}
+              onPointerEnter={(e) => {
+                if (e.pointerType !== 'mouse') return;
+                showHint(item, e.currentTarget);
+                if (item.glbUri) void fetchGlbBufferCached(item.glbUri).catch(() => undefined); // ready before the click
+              }}
+              onPointerLeave={hideHint}
+              onFocus={(e) => e.currentTarget.matches(':focus-visible') && showHint(item, e.currentTarget)}
+              onBlur={hideHint}
+            >
+              <span className="tile__picture">
+                <ItemPicture item={item} />
+              </span>
+              {wide && (
+                <span className="tile__text">
+                  <span className="tile__name">{item.title}</span>
+                  <span className="tile__cost">{shopCostLabel(item).replace(' USD', '')}</span>
+                </span>
+              )}
+            </button>
+          ))}
+          {extra}
         </div>
       </section>
+    );
+  };
 
-      {show3d && (
-        <section className="shop-showroom-section" aria-label="Interactive 3D Trapezoid Magic Shop">
-          <Suspense
-            fallback={
-              <div className="shop-stage shop-stage--loading" role="status">
-                <span>Loading 3D Trapezoid Magic Shop Chamber...</span>
+  const sol = selected?.usdCents ? formatUsdToSol(selected.usdCents / 100, solUsd?.usdPerSol ?? null) : null;
+
+  return (
+    <div className="shop" ref={rootRef} onKeyDown={onArrow}>
+      <header className="shop__top">
+        <h1>The Open Magic Shop</h1>
+        <input
+          type="search"
+          className="text-input shop__search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search by name, maker or space"
+          aria-label="Search the Magic Shop"
+        />
+        <select
+          className="text-input shop__cost-filter"
+          aria-label="Filter by cost"
+          value={maxCents ?? ''}
+          onChange={(e) => setMaxCents(e.target.value === '' ? null : Number(e.target.value))}
+        >
+          {SHOP_COST_CHOICES.map((c) => (
+            <option key={c.label} value={c.maxCents ?? ''}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+        <span className="sr-only" role="status">
+          {filtering ? `${matching.size} of ${all.length} items match` : ''}
+        </span>
+      </header>
+
+      <section className="shop__stage" ref={stageRef} aria-label="On the stage">
+        <Suspense fallback={<div className="shop-view" aria-busy="true" />}>
+          <LazyShopStage item={selected} />
+        </Suspense>
+
+        <div className="shop__info">
+          {selected ? (
+            <>
+              <div className="shop__about" aria-live="polite">
+                <h2>{selected.title}</h2>
+                <p className="shop__crafter">
+                  {selected.isLiveOnChain ? 'Listed by' : 'Made by'} {selected.crafter.name}
+                </p>
+                <p className="shop__line">{selected.summary}</p>
+                {missing && <p className="quiet-hint">The item in this link is no longer listed.</p>}
               </div>
-            }
-          >
-            <LazyMagicShopScene
-              activeWall={activeWall}
-              onSelectWall={handleSelectWall}
-              onSelectItemId={handleSelectSceneItem}
-            />
-          </Suspense>
-        </section>
-      )}
-
-      {drawerOpen && (
-        <section className="shop-drawer" aria-labelledby="listing-drawer-title">
-          <div className="shop-drawer__header">
-            <div>
-              <span className="eyebrow">Freeze v1.14 Unbranded Craft · Freeze v1.13 Split</span>
-              <h2 id="listing-drawer-title">List an Unbranded Offering or Relic</h2>
-            </div>
-            <button type="button" className="btn btn--ghost btn--sm" onClick={() => setDrawerOpen(false)}>
-              Close
-            </button>
-          </div>
-
-          <div className="shop-drawer__presets" role="group" aria-label="Quick studio presets">
-            <span className="quiet-hint">Studio presets:</span>
-            {STUDIO_PRESETS.map((preset) => (
-              <button
-                key={preset.label}
-                type="button"
-                className="btn btn--ghost btn--sm"
-                onClick={() => {
-                  setListKind(preset.kind);
-                  setListTitle(preset.title);
-                  setListUsd(preset.usd);
-                  setListUri(preset.uri);
-                  setListIntention(preset.intention);
-                }}
-              >
-                {preset.label}
-              </button>
-            ))}
-          </div>
-
-          <form className="shop-drawer__grid" onSubmit={(e) => void handleSubmitListing(e)}>
-            <div className="shop-drawer__fields">
-              <div className="shop-form-row">
-                <div className="shop-field">
-                  <label htmlFor="list-space-select" className="field-label">
-                    Target Open Devnet Space
-                  </label>
-                  <select
-                    id="list-space-select"
-                    className="text-input"
-                    value={listSpaceId}
-                    onChange={(e) => setListSpaceId(e.target.value)}
-                  >
-                    {DEVNET_LIVE_SPACES.map((space) => (
-                      <option key={space.spaceId} value={space.spaceId}>
-                        {space.name} ({space.symbol})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="shop-field">
-                  <label htmlFor="list-kind-select" className="field-label">
-                    Work Kind
-                  </label>
-                  <select
-                    id="list-kind-select"
-                    className="text-input"
-                    value={listKind}
-                    onChange={(e) => setListKind(e.target.value as ShrineItemKind)}
-                  >
-                    <option value="Offering">Offering (Candle / Incense / Food)</option>
-                    <option value="Relic">Relic (Permanent Core NFT)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="shop-form-row">
-                <div className="shop-field">
-                  <label htmlFor="list-title-input" className="field-label">
-                    Unbranded Title (max 32 chars)
-                  </label>
-                  <input
-                    id="list-title-input"
-                    type="text"
-                    maxLength={32}
-                    className="text-input"
-                    value={listTitle}
-                    onChange={(e) => setListTitle(e.target.value)}
-                    placeholder="e.g. Amber Lotus Lantern"
+              <div className="shop__deal">
+                <p className={`shop__cost${selected.usdCents === null ? ' shop__cost--preview' : ''}`}>
+                  <strong>{shopCostLabel(selected)}</strong>
+                  {sol && <span>{sol} devnet</span>}
+                  {sol && <AttributionBadge meta={solUsd?.meta} pendingDetail="SOL/USD" />}
+                </p>
+                {selected.isLiveOnChain ? (
+                  <ShopStageActions
+                    item={selected}
+                    onOpenWalletModal={() => setWalletOpen(true)}
+                    onPurchaseSuccess={refresh}
                   />
-                </div>
-
-                <div className="shop-field shop-field--narrow">
-                  <label htmlFor="list-usd-input" className="field-label">
-                    USD Cost
-                  </label>
-                  <input
-                    id="list-usd-input"
-                    type="number"
-                    min="0.50"
-                    max="10000"
-                    step="0.50"
-                    className="text-input"
-                    value={listUsd}
-                    onChange={(e) => setListUsd(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div className="shop-field">
-                <label htmlFor="list-uri-input" className="field-label">
-                  Metadata / Image URI (https://, ar://, or ipfs://)
-                </label>
-                <input
-                  id="list-uri-input"
-                  type="url"
-                  maxLength={200}
-                  className="text-input"
-                  value={listUri}
-                  onChange={(e) => setListUri(e.target.value)}
-                />
-              </div>
-
-              <div className="shop-field">
-                <label htmlFor="list-intention-input" className="field-label">
-                  Crafter Intention Note (belief &amp; craft only)
-                </label>
-                <textarea
-                  id="list-intention-input"
-                  rows={2}
-                  maxLength={240}
-                  className="text-input"
-                  value={listIntention}
-                  onChange={(e) => setListIntention(e.target.value)}
-                />
-              </div>
-
-              <div className={`unbranded-check ${validation.valid ? 'is-ok' : 'is-warn'}`} role="status">
-                {validation.valid ? (
-                  <span>Unbranded Rule Check: Passed — clear of brand claims, protected figures, and hype phrasing.</span>
                 ) : (
-                  <ul>
-                    {validation.errors.map((err) => (
-                      <li key={err}>{err}</li>
-                    ))}
-                  </ul>
+                  selected.category !== 'offering' && (
+                    <Link to="/a/demo" className="btn btn--secondary btn--sm">
+                      Try it on the demo Altar
+                    </Link>
+                  )
                 )}
               </div>
-
-              {listStatus && (
-                <p className="helper-box helper-box--inline" role="status">
-                  {listStatus}
-                </p>
-              )}
-
-              {listTx && (
-                <div className="tx-banner" role="status">
-                  <strong>{listTx.label}</strong>
-                  <a href={devnetExplorerUrl('tx', listTx.signature)} target="_blank" rel="noreferrer">
-                    View Transaction on Devnet Explorer
-                  </a>
-                </div>
-              )}
-
-              <button
-                type="submit"
-                className="btn btn--primary btn--full"
-                disabled={listBusy || !validation.valid}
-              >
-                {listBusy
-                  ? 'Confirming on Devnet...'
-                  : connected
-                    ? `Publish to Devnet ($${(parsedDrawerCents / 100).toFixed(2)} USD)`
-                    : 'Connect Devnet Wallet to Publish'}
-              </button>
-            </div>
-
-            <aside className="split-preview" aria-label="Freeze v1.13 Artist-First Split Simulator">
-              <h3>Freeze v1.13 Artist-First Split</h3>
-              <p className="quiet-hint">
-                Every sale burns 5% Grace and tithes 5% first. From the remaining 90%, your Creator Share is paid FIRST — verified owners split only from the remaining platform slice.
-              </p>
-
-              <span className="field-label">Your Artist Band</span>
-              <div className="split-pills" role="group" aria-label="Artist lifetime band">
-                {SALES_TIER_CHOICES.map((tier) => (
-                  <button
-                    key={tier.label}
-                    type="button"
-                    className={`tab-btn tab-btn--sm${simSalesUsd === tier.usd ? ' tab-btn--active' : ''}`}
-                    onClick={() => setSimSalesUsd(tier.usd)}
-                  >
-                    {tier.label}
-                  </button>
-                ))}
-              </div>
-
-              <span className="field-label">Destination Space Verification</span>
-              <div className="split-pills" role="group" aria-label="Owner stage">
-                {OWNER_STAGE_CHOICES.map((st) => (
-                  <button
-                    key={st.id}
-                    type="button"
-                    className={`tab-btn tab-btn--sm${simOwnerStage === st.id ? ' tab-btn--active' : ''}`}
-                    onClick={() => setSimOwnerStage(st.id)}
-                  >
-                    {st.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="split-bar" aria-label="Percent split bar">
-                <span
-                  className="split-bar__seg split-bar__seg--artist"
-                  style={{ width: `${splitPreview.artistPct}%` }}
-                  title={`Crafter ${splitPreview.artistPct}%`}
-                />
-                <span
-                  className="split-bar__seg split-bar__seg--owner"
-                  style={{ width: `${splitPreview.ownerPct}%` }}
-                  title={`Space Owner ${splitPreview.ownerPct}%`}
-                />
-                <span
-                  className="split-bar__seg split-bar__seg--platform"
-                  style={{ width: `${splitPreview.platformPct}%` }}
-                  title={`Platform ${splitPreview.platformPct}%`}
-                />
-                <span
-                  className="split-bar__seg split-bar__seg--burn"
-                  style={{ width: `${splitPreview.burnPct + splitPreview.tithePct}%` }}
-                  title="Burn + Tithe 10%"
-                />
-              </div>
-
-              <ul className="split-legend">
-                <li>
-                  <span><i className="split-swatch split-swatch--artist" />Crafter ({splitPreview.artistTierLabel})</span>
-                  <strong>{splitPreview.artistPct}% (${(splitPreview.artistCents / 100).toFixed(2)})</strong>
-                </li>
-                <li>
-                  <span><i className="split-swatch split-swatch--owner" />Verified Owner</span>
-                  <strong>{splitPreview.ownerPct}% (${(splitPreview.ownerCents / 100).toFixed(2)})</strong>
-                </li>
-                <li>
-                  <span><i className="split-swatch split-swatch--platform" />Open Shop Platform</span>
-                  <strong>{splitPreview.platformPct}% (${(splitPreview.platformCents / 100).toFixed(2)})</strong>
-                </li>
-                <li>
-                  <span><i className="split-swatch split-swatch--burn" />5% Burn + 5% Tithe</span>
-                  <strong>10% (${((splitPreview.burnCents + splitPreview.titheCents) / 100).toFixed(2)})</strong>
-                </li>
-              </ul>
-            </aside>
-          </form>
-        </section>
-      )}
-
-      <section className="section-block" aria-labelledby="shop-catalog-heading">
-        <div className="shop-toolbar">
-          <div className="tab-bar shop-category-tabs" role="tablist" aria-label="Magic Shop Categories">
-            {(
-              [
-                ['all', `All Works (${counts.all})`],
-                ['offering', `Offerings (${counts.offering})`],
-                ['relic', `Relics (${counts.relic})`],
-                ['decor', `Decorations (${counts.decor})`],
-                ['live', `Live Devnet (${counts.live})`],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={category === key}
-                className={`tab-btn${category === key ? ' tab-btn--active' : ''}`}
-                onClick={() => setCategory(key)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <div className="shop-controls">
-            <div className="arena-filters" role="group" aria-label="Cost tier filter">
-              {(
-                [
-                  ['all', 'All'],
-                  ['free', 'Free'],
-                  ['paid', 'Paid'],
-                ] as const
-              ).map(([tierKey, label]) => (
-                <button
-                  key={tierKey}
-                  type="button"
-                  className={`tab-btn tab-btn--sm${costTier === tierKey ? ' tab-btn--active' : ''}`}
-                  onClick={() => setCostTier(tierKey)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            <input
-              type="search"
-              className="text-input shop-search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search offerings, talismans, crafters..."
-              aria-label="Search Magic Shop"
-            />
-
-            <select
-              className="text-input shop-sort"
-              aria-label="Sort Magic Shop works"
-              value={sort}
-              onChange={(e) => setSort(e.target.value as ShopSortMode)}
-            >
-              <option value="featured">Sort: Featured</option>
-              <option value="cost-asc">USD Cost: Low to High</option>
-              <option value="cost-desc">USD Cost: High to Low</option>
-              <option value="power-desc">Power Weight: High to Low</option>
-            </select>
-          </div>
-        </div>
-
-        <h2 id="shop-catalog-heading" className="sr-only">
-          Marketplace Items
-        </h2>
-
-        {visibleItems.length === 0 ? (
-          <div className="helper-box">
-            <span>
-              {category === 'live' && liveItems.length === 0
-                ? 'No on-chain listings loaded yet in offline preview mode — browse curated studio works or publish a listing above on Solana devnet.'
-                : 'No works matched your current filter.'}
-            </span>
-            <button
-              type="button"
-              className="btn btn--secondary btn--sm"
-              onClick={() => {
-                setCategory('all');
-                setCostTier('all');
-                setQuery('');
-              }}
-            >
-              Reset Filters
-            </button>
-          </div>
-        ) : (
-          <div className="shop-grid">
-            {visibleItems.map((item) => {
-              const usdValue = item.usdCents / 100;
-              const solEstimate = item.isFree ? null : formatUsdToSol(usdValue, solUsd?.usdPerSol ?? null);
-              return (
-                <article
-                  key={item.id}
-                  className={`shop-card${item.isLiveOnChain ? ' shop-card--live' : ''}`}
-                >
-                  <button
-                    type="button"
-                    className="shop-card__media"
-                    onClick={() => setSelectedItem(item)}
-                    aria-label={`Inspect ${item.title}`}
-                  >
-                    {item.thumbUri ? (
-                      <img src={item.thumbUri} alt={item.title} loading="lazy" />
-                    ) : (
-                      <span className="shop-card__fallback">3D</span>
-                    )}
-                    <span className={`shop-card__badge pill ${item.isLiveOnChain ? 'pill--live' : 'pill--subtle'}`}>
-                      {item.badge}
-                    </span>
-                  </button>
-
-                  <div className="shop-card__body">
-                    <h3 className="shop-card__title">{item.title}</h3>
-                    <p className="shop-card__crafter">By {item.crafter.name}</p>
-                    <p className="shop-card__desc">{item.summary}</p>
-
-                    <div className="shop-card__meta">
-                      <span>{item.category === 'decor' ? 'Decor Slot' : `+${item.powerWeight} TP/SP`}</span>
-                      <span>{item.lifetimeLabel}</span>
-                    </div>
-
-                    <div className="shop-card__footer">
-                      <div className="shop-card__cost">
-                        <strong>{item.isFree ? 'Free' : `$${usdValue.toFixed(2)} USD`}</strong>
-                        {solEstimate && <span>{solEstimate} devnet</span>}
-                      </div>
-                      <button
-                        type="button"
-                        className="btn btn--secondary btn--sm"
-                        onClick={() => setSelectedItem(item)}
-                      >
-                        Inspect
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-
-        <div className="shop-bottom-note">
-          <span className="quiet-hint">
-            Want to build across individual shrines? Every open space in the directory has its own 3D sanctuary shop too.
-          </span>
-          <Link to="/#temples" className="btn btn--ghost btn--sm">
-            Explore Live Spaces
-          </Link>
+            </>
+          ) : (
+            <p className="quiet-hint" role="status">
+              Reading the devnet listings...
+            </p>
+          )}
         </div>
       </section>
 
-      <ShopItemModal
-        item={selectedItem}
-        solUsd={solUsd}
-        onClose={() => setSelectedItem(null)}
-        onOpenWalletModal={() => setWalletModalOpen(true)}
-        onListCopy={handlePrefillDrawerFromItem}
-        onPurchaseSuccess={() => setRefreshNonce((n) => n + 1)}
-      />
+      <div className="shop__tabs" role="group" aria-label="Shelves">
+        {SHELVES.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            className={`tab-btn${openShelf === s.id ? ' tab-btn--active' : ''}`}
+            aria-pressed={openShelf === s.id}
+            onClick={() => setPickedShelf(s.id)}
+          >
+            {{ chain: 'On-chain', offering: 'Offerings', relic: 'Relics', decor: 'Decor' }[s.id]}
+          </button>
+        ))}
+      </div>
 
-      <DevnetWalletModal open={walletModalOpen} onClose={() => setWalletModalOpen(false)} />
+      <div className="shop__side shop__side--left">
+        {shelf('offering', studio.filter((i) => i.category === 'offering'))}
+      </div>
+      <div className="shop__side shop__side--right">
+        {shelf('relic', studio.filter((i) => i.category === 'relic'))}
+        {shelf('decor', studio.filter((i) => i.category === 'decor'))}
+      </div>
+      <div className="shop__side shop__side--bottom">
+        {shelf(
+          'chain',
+          live,
+          <>
+            {live.length === 0 && (
+              <p className="shelf__note" role="status">
+                {liveState === 'loading' && 'Reading the devnet listings...'}
+                {liveState === 'ready' && 'Nothing is listed on devnet right now.'}
+                {liveState === 'failed' && (
+                  <>
+                    The devnet listings didn&apos;t load.{' '}
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--sm"
+                      onClick={() => {
+                        setLiveState('loading');
+                        refresh();
+                      }}
+                    >
+                      Try again
+                    </button>
+                  </>
+                )}
+              </p>
+            )}
+            <button type="button" data-tile="list-your-own" className="tile tile--wide tile--add" onClick={() => setListingOpen(true)}>
+              <span className="tile__picture" aria-hidden="true">
+                +
+              </span>
+              <span className="tile__text">
+                <span className="tile__name">List Your own</span>
+                <span className="tile__cost">on devnet</span>
+              </span>
+            </button>
+          </>,
+        )}
+      </div>
+
+      {hint && (
+        <div className="shop-hint" style={{ left: hint.x, top: hint.y }} aria-hidden="true">
+          <strong>{hint.title}</strong>
+          <span>{hint.cost}</span>
+        </div>
+      )}
+
+      <ListingStudio
+        open={listingOpen}
+        onClose={() => setListingOpen(false)}
+        onOpenWalletModal={() => setWalletOpen(true)}
+        onListed={refresh}
+      />
+      <DevnetWalletModal open={walletOpen} onClose={() => setWalletOpen(false)} />
     </div>
   );
 }

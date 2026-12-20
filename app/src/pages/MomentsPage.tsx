@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { SpacePreview } from '../components/SpacePreview';
 import {
   MOMENTS_CATALOG,
+  momentPictureUri,
   readMomentVigilState,
   verifyMemorialProposal,
   type MomentMode,
@@ -287,15 +288,17 @@ export function MomentsPage() {
                 key={entry.id}
                 className={`shrine-card shrine-card--pictured${entry.mode === 'memorial' ? ' moment-card--memorial' : ''}`}
               >
-                <SpacePreview kind="temple" styleId={entry.styleId} />
-                <div className="shrine-card__top">
-                  <span className={`pill ${entry.mode === 'memorial' ? 'pill--live' : 'pill--gold'}`}>
-                    {entry.mode === 'memorial' ? 'Quiet memorial' : 'Moment'}
-                  </span>
-                  {localVigil.candlesAdded > 0 && (
+                <SpacePreview
+                  kind="temple"
+                  styleId={entry.styleId}
+                  label={entry.mode === 'memorial' ? 'Memorial' : 'Moment'}
+                  picture={{ uri: momentPictureUri(entry.slug), alt: `The statue of ${entry.title}`, tone: entry.mode }}
+                />
+                {localVigil.candlesAdded > 0 && (
+                  <div className="shrine-card__top">
                     <span className="pill pill--subtle">You lit {localVigil.candlesAdded}</span>
-                  )}
-                </div>
+                  </div>
+                )}
 
                 <h3 className="shrine-card__name">{entry.title}</h3>
                 <p className="shrine-card__tagline">{entry.tagline}</p>

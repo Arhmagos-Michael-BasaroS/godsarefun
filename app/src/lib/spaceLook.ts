@@ -49,7 +49,7 @@ const CHOSEN: Record<string, Partial<SpaceLook>> = {
   EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm: { styleId: 's10_voxel', floorMode: 'grass', hero: 'statue', statue: { uri: '/models/heroes/hero_wif.glb' } }, // WIF
   JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN: { styleId: 's7_cyber_blue', floorMode: 'water', hero: 'statue', statue: { uri: '/models/heroes/hero_jup.glb' } }, // JUP
   HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3: { styleId: 's3_obsidian', floorMode: 'water', hero: 'statue', statue: { uri: '/models/heroes/hero_pyth.glb' } }, // PYTH
-  jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL: { styleId: 's2_ivory', floorMode: 'water', hero: 'statue', statue: { uri: '/models/heroes/hero_jto.glb' } }, // JTO
+  jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL: { styleId: 's3_obsidian', floorMode: 'water', hero: 'statue', statue: { uri: '/models/heroes/hero_jto.glb' } }, // JTO (its ivory obelisk vanished against the ivory wall)
   '4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R': { styleId: 's6_cyber_violet', floorMode: 'grass', hero: 'statue', statue: { uri: '/models/heroes/hero_ray.glb' } }, // RAY
   orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE: { styleId: 's5_lagoon', floorMode: 'water', hero: 'statue', statue: { uri: '/models/heroes/hero_orca.glb' } }, // ORCA
   rndrizKT3MK1iimdxRdWabcF7Zg7AR5T4nud4EkHBof: { styleId: 's8_cogforge', renderAppearance: 'photoreal', floorMode: 'water', hero: 'statue', statue: { uri: '/models/heroes/hero_render.glb' } }, // RENDER (its address drew pixel art, which hid the statue)

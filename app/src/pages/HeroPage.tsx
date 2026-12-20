@@ -334,15 +334,15 @@ export function HeroPage() {
 
       <section className="hero-shop-callout" aria-label="The Open Magic Shop">
         <div className="hero-shop-callout__copy">
-          <span className="pill pill--gold">Three-Wall 3D Showroom</span>
+          <span className="pill pill--gold">One item on the stage</span>
           <h2 className="hero-shop-callout__title">The Open Magic Shop</h2>
           <p className="arena-callout__copy">
-            Walk inside the 3-wall trapezoid chamber to browse unbranded Offerings, sculpted Talismans, and Sanctuary Decorations crafted for any Altar, Temple, or Shrine — with a 55%–90% artist-first Creator Share.
+            Turn any item on the stage and look closely. The items listed on devnet can be bought with test SOL; the rest are previews.
           </p>
           <div className="hero-shop-callout__tags">
-            <span className="pill pill--subtle">Left Wall: Offerings</span>
-            <span className="pill pill--subtle">Center Vault: Relics</span>
-            <span className="pill pill--subtle">Right Gallery: Decor</span>
+            <span className="pill pill--subtle">Offerings</span>
+            <span className="pill pill--subtle">Relics</span>
+            <span className="pill pill--subtle">Decor</span>
           </div>
         </div>
         <Link to="/shop" className="btn btn--primary">

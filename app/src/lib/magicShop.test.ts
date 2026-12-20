@@ -1,72 +1,138 @@
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DEVNET_LIVE_SPACES, DEVNET_QUOTE_SIGNER } from '../config/shrine';
 import {
   buildLiveShopItems,
   buildStaticShopCatalog,
   computeArtistSplitPreview,
-  filterShopItems,
-  guessThumbFromUri,
+  findShopItem,
+  listingPicture,
+  matchesShopFilter,
   resolveArtistTier,
+  shopCostLabel,
   validateUnbrandedListing,
+  type LiveRecord,
   type SpaceOwnerStageId,
 } from './magicShop';
-import type { DecodedConfig, DecodedItem, DecodedSpaceState } from './shrineClient';
+import type { DecodedConfig, DecodedSpaceState } from './shrineClient';
+
+/** What programs/scripts/open-devnet-shrines.mjs listed on devnet, as the shop shows it. */
+const LISTED = [
+  { file: 'vigil-candle', name: 'Vigil Wax Candle', kind: 'Offering', cents: 100n },
+  { file: 'bonk-talisman', name: 'BONK Fan Talisman', kind: 'Relic', cents: 300n },
+  { file: 'wif-talisman', name: 'WIF Fan Talisman', kind: 'Relic', cents: 300n },
+  { file: 'lotus-incense', name: 'Cedar & Lotus Incense', kind: 'Offering', cents: 300n },
+  { file: 'singularity-seal', name: 'Seal of the Singularity', kind: 'Relic', cents: 500n },
+  { file: 'light-seal', name: 'Seal of Light', kind: 'Relic', cents: 500n },
+  { file: 'victory-seal', name: 'Seal of Victory', kind: 'Relic', cents: 500n },
+  { file: 'michaelism-seal', name: 'Seal of Michaelism', kind: 'Relic', cents: 500n },
+] as const;
+
+const creator = DEVNET_QUOTE_SIGNER;
+const CONFIG = { admin: creator, treasury: creator, quoteSigner: creator, collection: creator } as DecodedConfig;
+
+function record(space: number, itemId: number, name: string, usdCents: bigint, sold: bigint, uri = 'https://godsare.fun/meta/x.json', kind: 'Offering' | 'Relic' = 'Offering'): LiveRecord {
+  const spaceMeta = DEVNET_LIVE_SPACES[space];
+  return {
+    spaceMeta,
+    space: { opened: true, symbol: spaceMeta.symbol, kind: spaceMeta.kind, spaceId: creator } as unknown as DecodedSpaceState,
+    item: { address: creator, bump: 255, space: creator, itemId: BigInt(itemId), kind, usdCents, creator, name, uri, sold, active: true },
+  };
+}
+
+const uriOf = (file: string) => `https://godsare.fun/relics/${file}.json`;
+const readMetadata = (file: string): Record<string, unknown> => JSON.parse(readFileSync(`public/relics/${file}.json`, 'utf8'));
+
+function chainItems(metadata = new Map(LISTED.map((l) => [uriOf(l.file), readMetadata(l.file)]))) {
+  return buildLiveShopItems(CONFIG, LISTED.map((l, i) => record(0, i, l.name, l.cents, 0n, uriOf(l.file), l.kind)), metadata);
+}
 
 describe('Open Magic Shop catalog and filters', () => {
-  it('builds the complete unbranded showcase catalog with verified /models and /thumbs paths', () => {
+  it('has 36 studio works, each with its own model and picture on disk', () => {
     const items = buildStaticShopCatalog();
-    const offerings = items.filter((i) => i.category === 'offering');
-    const relics = items.filter((i) => i.category === 'relic');
-    const decor = items.filter((i) => i.category === 'decor');
-
-    expect(offerings.length).toBe(15);
-    expect(relics.length).toBe(3);
-    expect(decor.length).toBe(18);
-    expect(items.length).toBe(36);
-
-    const ids = new Set(items.map((i) => i.id));
-    expect(ids.size).toBe(items.length);
-
+    expect(items.filter((i) => i.category === 'offering').length).toBe(15);
+    expect(items.filter((i) => i.category === 'relic').length).toBe(3);
+    expect(items.filter((i) => i.category === 'decor').length).toBe(18);
+    expect(new Set(items.map((i) => i.id)).size).toBe(36);
+    expect(new Set(items.map((i) => i.pictureUri)).size).toBe(36);
     for (const item of items) {
-      expect(item.glbUri?.startsWith('/models/')).toBe(true);
-      expect(item.thumbUri?.startsWith('/thumbs/')).toBe(true);
-      expect(item.isLiveOnChain).toBe(false);
+      expect(existsSync(`public${item.glbUri}`), item.glbUri).toBe(true);
+      expect(existsSync(`public${item.pictureUri}`), item.pictureUri).toBe(true);
     }
   });
 
-  it('filters by category, free/paid tier, search query, and sorts cleanly', () => {
-    const catalog = buildStaticShopCatalog();
-    const first = catalog[0];
-    const mockLive = {
-      ...first,
-      id: 'live-bonk-0',
-      title: 'Live Wax Candle',
-      isLiveOnChain: true,
-    };
-    const combined = [mockLive, ...catalog];
-
-    expect(
-      filterShopItems(combined, { category: 'live', costTier: 'all', query: '', sort: 'featured' }).map((i) => i.id)
-    ).toEqual(['live-bonk-0']);
-
-    const freeDecor = filterShopItems(combined, {
-      category: 'decor',
-      costTier: 'free',
-      query: 'shiba',
-      sort: 'featured',
-    });
-    expect(freeDecor.length).toBe(1);
-    expect(freeDecor[0].title).toContain('Shiba');
-
-    const sortedDesc = filterShopItems(catalog, {
-      category: 'all',
-      costTier: 'paid',
-      query: '',
-      sort: 'cost-desc',
-    });
-    for (let i = 1; i < sortedDesc.length; i += 1) {
-      expect(sortedDesc[i - 1].usdCents).toBeGreaterThanOrEqual(sortedDesc[i].usdCents);
+  it('shows no cost for a work that is not listed on-chain', () => {
+    for (const item of buildStaticShopCatalog()) {
+      expect(item.usdCents).toBeNull();
+      expect(shopCostLabel(item)).toBe('Preview · not listed yet');
     }
+    expect(shopCostLabel({ usdCents: 300 })).toBe('$3.00 USD');
+    expect(shopCostLabel({ usdCents: 0 })).toBe('Free');
+  });
+
+  it('credits a studio work to Us or to aTalisman-M, never to an invented maker', () => {
+    for (const item of buildStaticShopCatalog()) {
+      expect(item.crafter.name, item.title).toBe(item.category === 'relic' ? 'aTalisman-M' : 'godsare.fun');
+    }
+    expect(chainItems()[0].crafter.name).toMatch(/^\w{4}\.\.\.\w{4}$/); // on-chain: the real creator's address
+  });
+
+  it('filters by words and by cost; a work without a cost matches no cost filter', () => {
+    const studio = buildStaticShopCatalog();
+    const names = (query: string, maxCents: number | null = null) =>
+      [...chainItems(), ...studio].filter((i) => matchesShopFilter(i, { query, maxCents })).map((i) => i.title);
+    expect(names('shiba')).toEqual(['Moss Stone Shiba Guardians']);
+    expect(names('  Seal   LIGHT ')).toEqual(['Seal of Light']);
+    expect(names('', 100)).toEqual(['Vigil Wax Candle']);
+    expect(names('', 300)).toEqual(['Vigil Wax Candle', 'BONK Fan Talisman', 'WIF Fan Talisman', 'Cedar & Lotus Incense']);
+    expect(names('nothing like this')).toEqual([]);
+  });
+});
+
+describe('the on-chain items and their pictures', () => {
+  it('shows every item with the picture its own metadata names, and no two items share one', () => {
+    const items = chainItems();
+    expect(items.map((i) => i.title)).toEqual(LISTED.map((l) => l.name));
+    const seen = new Map<string, string>();
+    for (const [i, item] of items.entries()) {
+      const meta = readMetadata(LISTED[i].file);
+      expect(meta.name).toBe(item.title);
+      expect(item.pictureUri).toBe(new URL(String(meta.image)).pathname);
+      expect(item.card?.imageUri).toBe(item.pictureUri);
+      const bytes = createHash('sha256').update(readFileSync(`public${item.pictureUri}`)).digest('hex');
+      expect(seen.get(bytes), `${item.title} has the same picture as ${seen.get(bytes)}`).toBeUndefined();
+      seen.set(bytes, item.title);
+    }
+  });
+
+  it('never borrows a picture: no metadata, no picture', () => {
+    const unread = new Map(LISTED.map((l) => [uriOf(l.file), null as unknown as Record<string, unknown>]));
+    for (const item of chainItems(unread)) {
+      expect(item.pictureUri).toBeUndefined();
+      expect(item.card?.imageUri).toBeUndefined();
+      expect(item.picturePending).toBe(false);
+    }
+    expect(listingPicture('https://example.com/dedication.json', null)).toBeUndefined();
+    expect(listingPicture('https://example.com/team.json', { image: 42 })).toBeUndefined();
+  });
+
+  it('says "no picture" only once the metadata file has been read, not while it is on its way', () => {
+    expect(chainItems(new Map()).every((i) => i.picturePending && !i.pictureUri)).toBe(true);
+    expect(chainItems().some((i) => i.picturePending)).toBe(false);
+  });
+
+  it('takes a listed picture address as the picture, from Our own site when it is Ours', () => {
+    expect(listingPicture('https://godsare.fun/thumbs/thumb_offer_bol_filigree_gold.jpg', null)).toBe('/thumbs/thumb_offer_bol_filigree_gold.jpg');
+    expect(listingPicture('https://example.com/thumbs/mine.jpg?v=2', null)).toBe('https://example.com/thumbs/mine.jpg?v=2');
+  });
+
+  it('quotes the description only from metadata We host', () => {
+    const [candle] = chainItems();
+    expect(candle.summary).toBe('A small vigil candle. Listed in BONK_SHRINE · 0 placed so far.'.replace('BONK_SHRINE', DEVNET_LIVE_SPACES[0].name));
+    const uri = 'https://example.com/mine.json';
+    const [other] = buildLiveShopItems(CONFIG, [record(0, 0, 'Thing', 100n, 0n, uri)], new Map([[uri, { description: 'Anything at all.' }]]));
+    expect(other.summary).not.toContain('Anything');
   });
 });
 
@@ -134,7 +200,7 @@ describe('validateUnbrandedListing', () => {
   });
 });
 
-describe('computeArtistSplitPreview (Freeze v1.13 artist-first split)', () => {
+describe('computeArtistSplitPreview (the artist-first split)', () => {
   it('pays Initiate artists 55% of remainder first and takes Sovereign 90% owner share only from platform cut', () => {
     const split = computeArtistSplitPreview(1000, 0, 'sovereign', false);
     // 100% - 5% burn - 5% tithe = 90% remainder
@@ -179,73 +245,28 @@ describe('computeArtistSplitPreview (Freeze v1.13 artist-first split)', () => {
   });
 });
 
-describe('guessThumbFromUri and buildLiveShopItems deduplication', () => {
-  it('maps offering/relic names and JSON URIs to matching studio thumbnails', () => {
-    expect(guessThumbFromUri('https://arweave.net/demo-meta.json', 'Offering', 'Vigil Wax Candle')).toBe(
-      '/thumbs/thumb_offer_hc_moon_sakura.jpg'
-    );
-    expect(guessThumbFromUri('https://arweave.net/incense.json', 'Offering', 'Cedar & Lotus Incense')).toBe(
-      '/thumbs/thumb_offer_incense_senko_censer.jpg'
-    );
-    expect(guessThumbFromUri('https://godsare.fun/thumbs/thumb_offer_bol_filigree_gold.jpg', 'Offering', 'Candle')).toBe(
-      '/thumbs/thumb_offer_bol_filigree_gold.jpg'
-    );
+describe('one listing in many spaces', () => {
+  const inThree = (sold: [bigint, bigint, bigint]) =>
+    buildLiveShopItems(CONFIG, sold.map((n, i) => record(i, i, 'Vigil Wax Candle', 100n, n)));
+
+  it('appears once, with every space to choose from and the sales added up', () => {
+    const items = inThree([2n, 5n, 1n]);
+    expect(items.length).toBe(1);
+    expect(items[0].liveVariants?.length).toBe(3);
+    expect(items[0].liveListing?.spaceMeta.symbol).toBe(DEVNET_LIVE_SPACES[1].symbol); // the busiest first
+    expect(items[0].summary).toContain('Listed in 3 devnet spaces · 8 placed so far.');
+    const query = DEVNET_LIVE_SPACES[2].symbol.toLowerCase();
+    expect(matchesShopFilter(items[0], { query, maxCents: null })).toBe(true);
   });
 
-  it('deduplicates identical live on-chain listings across spaces and sums totals cleanly', () => {
-    const creator = DEVNET_QUOTE_SIGNER;
-    const cfg = { admin: creator, treasury: creator, quoteSigner: creator, collection: creator } as DecodedConfig;
-    const makeSpace = (idx: number) =>
-      ({
-        opened: true,
-        symbol: DEVNET_LIVE_SPACES[idx].symbol,
-        kind: DEVNET_LIVE_SPACES[idx].kind,
-        spaceId: creator,
-      }) as unknown as DecodedSpaceState;
-    const makeItem = (idx: number, name: string, usdCents: bigint, sold: bigint): DecodedItem => ({
-      address: creator,
-      bump: 255,
-      space: creator,
-      itemId: BigInt(idx),
-      kind: 'Offering',
-      usdCents,
-      creator,
-      name,
-      uri: 'https://godsare.fun/meta/offering.json',
-      sold,
-      active: true,
-    });
-
-    const items = buildLiveShopItems(cfg, [
-      { spaceMeta: DEVNET_LIVE_SPACES[0], space: makeSpace(0), item: makeItem(0, 'Vigil Wax Candle', 100n, 2n) },
-      { spaceMeta: DEVNET_LIVE_SPACES[1], space: makeSpace(1), item: makeItem(1, 'Vigil Wax Candle', 100n, 5n) },
-      { spaceMeta: DEVNET_LIVE_SPACES[2], space: makeSpace(2), item: makeItem(2, 'Vigil Wax Candle', 100n, 1n) },
-      { spaceMeta: DEVNET_LIVE_SPACES[13], space: makeSpace(13), item: makeItem(13, 'Cedar & Lotus Incense', 300n, 4n) },
-    ]);
-
-    expect(items.length).toBe(2);
-
-    const candle = items.find((i) => i.title === 'Vigil Wax Candle');
-    expect(candle).toBeDefined();
-    expect(candle?.badge).toBe('Live · 3 Spaces');
-    expect(candle?.thumbUri).toBe('/thumbs/thumb_offer_hc_moon_sakura.jpg');
-    expect(candle?.liveVariants?.length).toBe(3);
-    expect(candle?.liveListing?.spaceMeta.symbol).toBe(DEVNET_LIVE_SPACES[1].symbol); // highest sold (5) first
-    expect(candle?.summary).toContain('3 devnet Spaces (8 placed total)');
-
-    const incense = items.find((i) => i.title === 'Cedar & Lotus Incense');
-    expect(incense?.badge).toBe(`Live · ${DEVNET_LIVE_SPACES[13].symbol}`);
-    expect(incense?.thumbUri).toBe('/thumbs/thumb_offer_incense_senko_censer.jpg');
-    expect(incense?.liveVariants?.length).toBe(1);
-
-    // Search filter still matches any space in a grouped card
-    expect(
-      filterShopItems(items, {
-        category: 'live',
-        costTier: 'all',
-        query: DEVNET_LIVE_SPACES[2].symbol.toLowerCase(),
-        sort: 'featured',
-      }).map((i) => i.title)
-    ).toEqual(['Vigil Wax Candle']);
+  it('keeps its address when another space sells more, and answers to its id in any space', () => {
+    const before = inThree([2n, 5n, 1n]);
+    const after = inThree([2n, 5n, 9n]);
+    expect(after[0].id).toBe(before[0].id);
+    for (const [i, space] of DEVNET_LIVE_SPACES.slice(0, 3).entries()) {
+      expect(findShopItem(after, `live-${space.symbol.toLowerCase()}-${i}`)).toBe(after[0]);
+    }
+    expect(findShopItem(after, 'live-nowhere-0')).toBeUndefined();
+    expect(findShopItem(after, null)).toBeUndefined();
   });
 });

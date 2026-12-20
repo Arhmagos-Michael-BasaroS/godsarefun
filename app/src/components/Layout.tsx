@@ -118,7 +118,7 @@ export function Layout({ children }: LayoutProps) {
         {children}
       </main>
 
-      <footer className="site-footer">
+      <footer className={`site-footer${here === 'shop' ? ' site-footer--slim' : ''}`}>
         <div className="site-footer__grid">
           <div className="site-footer__about">
             <Link to="/" className="site-brand">

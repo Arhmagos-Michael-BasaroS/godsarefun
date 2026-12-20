@@ -1,9 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   MOMENTS_CATALOG,
+  momentPictureUri,
   findMomentBySlug,
   readMomentVigilState,
   saveMomentVigilState,
@@ -111,5 +113,12 @@ describe('Moments & Event Memorials v1.15', () => {
     });
     expect(res.valid).toBe(false);
     expect(res.distinctHosts).toEqual([]);
+  });
+});
+
+describe('the cards on /m', () => {
+  it('every Moment has its own picture on disk, and no two share one', () => {
+    const pictures = MOMENTS_CATALOG.map((m) => readFileSync(`public${momentPictureUri(m.slug)}`).toString('base64'));
+    expect(new Set(pictures).size).toBe(MOMENTS_CATALOG.length);
   });
 });

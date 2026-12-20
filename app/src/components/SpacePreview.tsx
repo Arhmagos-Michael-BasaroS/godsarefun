@@ -15,16 +15,28 @@ const loopsAllowed = () =>
 /**
  * The picture at the top of a card: the space in its own style, with its kind and style on it.
  * While a mouse rests on the card, a short loop of the same space plays over the still (computers only).
+ * A space with a statue of its own (a Moment) brings its own `picture`; the shared loop shows another statue, so none plays.
  */
-export function SpacePreview({ kind, styleId, label }: { kind: SpaceKindName; styleId: StyleId; label?: string }) {
+export function SpacePreview({
+  kind,
+  styleId,
+  label,
+  picture,
+}: {
+  kind: SpaceKindName;
+  styleId: StyleId;
+  label?: string;
+  picture?: { uri: string; alt: string; tone: 'moment' | 'memorial' };
+}) {
   const style = STYLES[styleId];
+  const ownPicture = Boolean(picture);
   const box = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState(false);
   const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     const card = box.current?.closest('article') ?? box.current;
-    if (!card || !loopsAllowed()) return undefined;
+    if (!card || ownPicture || !loopsAllowed()) return undefined;
     const on = () => setHovered(true);
     const off = () => {
       setHovered(false);
@@ -36,13 +48,13 @@ export function SpacePreview({ kind, styleId, label }: { kind: SpaceKindName; st
       card.removeEventListener('mouseenter', on);
       card.removeEventListener('mouseleave', off);
     };
-  }, []);
+  }, [ownPicture]);
 
   return (
     <div className="space-preview" ref={box}>
       <img
-        src={previewUri(kind, styleId)}
-        alt={`${KIND_LABEL[kind]} in the ${style.name} style`}
+        src={picture?.uri ?? previewUri(kind, styleId)}
+        alt={picture?.alt ?? `${KIND_LABEL[kind]} in the ${style.name} style`}
         width={640}
         height={360}
         loading="lazy"
@@ -61,7 +73,7 @@ export function SpacePreview({ kind, styleId, label }: { kind: SpaceKindName; st
           onPlaying={() => setPlaying(true)}
         />
       )}
-      <span className={`space-preview__kind space-preview__kind--${kind}`}>{label ?? KIND_LABEL[kind]}</span>
+      <span className={`space-preview__kind space-preview__kind--${picture?.tone ?? kind}`}>{label ?? KIND_LABEL[kind]}</span>
       <span className="space-preview__style">
         {style.code} · {style.name}
       </span>

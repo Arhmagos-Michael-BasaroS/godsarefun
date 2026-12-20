@@ -624,6 +624,10 @@
   color: #f3e8ff;
   background: linear-gradient(135deg, #7c3aed, #c026d3);
 }
+.space-preview__kind--memorial {
+  color: #e6f4ff;
+  background: #24455f;
+}
 .space-preview__kind--altar {
   color: #ecfeff;
   background: linear-gradient(135deg, #0e7490, #0d9488);

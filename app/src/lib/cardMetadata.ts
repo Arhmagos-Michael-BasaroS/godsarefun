@@ -92,12 +92,12 @@ function isSafeRelativePath(trimmed: string): boolean {
  * URIs for wallets and explorers.
  */
 const OWN_RELIC_HOSTS = new Set(['gods.michaelism.org', 'godsare.fun', 'www.godsare.fun']);
-const OWN_RELIC_PATH = '/relics/';
+const OWN_PICTURE_PATHS = ['/relics/', '/thumbs/'];
 
 function ownRelicPath(uri: string): string | undefined {
   try {
     const url = new URL(uri);
-    if (url.protocol === 'https:' && OWN_RELIC_HOSTS.has(url.hostname) && url.pathname.startsWith(OWN_RELIC_PATH)) {
+    if (url.protocol === 'https:' && OWN_RELIC_HOSTS.has(url.hostname) && OWN_PICTURE_PATHS.some((p) => url.pathname.startsWith(p))) {
       return url.pathname;
     }
   } catch {
@@ -202,6 +202,11 @@ export function cardFromMetadata(
 
 const IMAGE_EXT_RE = /\.(png|jpe?g|webp|gif|svg)$/i;
 
+/** An address that is a picture itself, not a metadata file. */
+export function isDirectImageUri(uri: string): boolean {
+  return IMAGE_EXT_RE.test(uri.trim().split(/[?#]/)[0]);
+}
+
 /**
  * Best-effort off-chain JSON metadata fetch for a Core asset URI.
  * Resolves to `null` for direct image URLs, rejected schemes, timeouts, or network errors.
@@ -215,8 +220,7 @@ export async function fetchCoreJsonMetadata(
   if (!/^https?:\/\//i.test(normalized) && !normalized.startsWith('/')) {
     return null;
   }
-  const cleanPath = normalized.split(/[?#]/)[0];
-  if (IMAGE_EXT_RE.test(cleanPath)) {
+  if (isDirectImageUri(normalized)) {
     return null;
   }
 

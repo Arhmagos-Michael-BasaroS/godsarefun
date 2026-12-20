@@ -2,6 +2,8 @@ import { Connection, PublicKey } from '@solana/web3.js';
 import { DEVNET_LIVE_SPACES, SHRINE_PROGRAM_ID, type DevnetLiveSpace } from '../config/shrine';
 import { COSMETIC_CATALOG, type CosmeticItem, type PropSlotId } from '../scene/cosmetics';
 import { OFFERING_CATALOG, type OfferingCatalogItem } from '../scene/offerings';
+import type { NftCardData } from '../scene/types';
+import { cardFromMetadata, fetchCoreJsonMetadata, isDirectImageUri, normalizeAssetUri } from './cardMetadata';
 import { isExcludedFromHeroDiscovery, isQuietListedToken } from './sacredFilter';
 import {
   decodeConfigAccount,
@@ -16,11 +18,6 @@ import {
   type DecodedItem,
   type DecodedSpaceState,
 } from './shrineClient';
-
-export type ShopCategory = 'all' | 'offering' | 'relic' | 'decor' | 'live';
-export type ShopWallId = 'all' | 'offerings' | 'relics' | 'decor';
-export type ShopCostTier = 'all' | 'free' | 'paid';
-export type ShopSortMode = 'featured' | 'cost-asc' | 'cost-desc' | 'power-desc';
 
 export type ArtistTierId = 'initiate' | 'adept' | 'master' | 'archon';
 export type SpaceOwnerStageId = 'unclaimed' | 'claimed' | 'partner' | 'sovereign';
@@ -38,33 +35,53 @@ export interface LiveOnChainListingRef {
   item: DecodedItem;
 }
 
+export type ShopCategory = 'offering' | 'relic' | 'decor';
+
 export interface ShopItem {
   id: string;
   title: string;
-  shortTitle: string;
-  category: 'offering' | 'relic' | 'decor';
-  wall: Exclude<ShopWallId, 'all'>;
+  category: ShopCategory;
   summary: string;
-  badge: string;
-  thumbUri?: string;
+  /** The item's own picture. Missing = show the neutral "no picture" tile, never another item's picture. */
+  pictureUri?: string;
+  /** The metadata file that names the picture is still on its way: neither a picture nor "no picture" yet. */
+  picturePending?: boolean;
   glbUri?: string;
-  usdCents: number;
-  isFree: boolean;
+  /** What it costs on-chain. `null` = not listed, so there is no cost to show and nothing to buy. */
+  usdCents: number | null;
+  /** Our own idea of a fair cost for a studio work, for the day it is listed. Never shown to visitors. */
+  suggestedUsdCents?: number;
   powerWeight: number;
   lifetimeLabel: string;
   tint: string;
   decorSlot?: PropSlotId;
   crafter: CrafterProfile;
   isLiveOnChain: boolean;
+  /** On-chain items have no 3D model: the stage shows them as the card they become on an Altar. */
+  card?: NftCardData;
   liveListing?: LiveOnChainListingRef;
   liveVariants?: LiveOnChainListingRef[];
 }
 
-export interface ShopFilterOptions {
-  category: ShopCategory;
-  costTier: ShopCostTier;
+export interface ShopFilter {
   query: string;
-  sort: ShopSortMode;
+  /** Only items that cost this much or less. `null` = any cost, and works that are not listed yet. */
+  maxCents: number | null;
+}
+
+export const SHOP_COST_CHOICES: ReadonlyArray<{ label: string; maxCents: number | null }> = [
+  { label: 'Any cost', maxCents: null },
+  { label: 'Up to $1', maxCents: 100 },
+  { label: 'Up to $3', maxCents: 300 },
+  { label: 'Up to $5', maxCents: 500 },
+];
+
+export const NOT_LISTED_LABEL = 'Preview · not listed yet';
+
+/** The one place that says what an item costs. */
+export function shopCostLabel(item: Pick<ShopItem, 'usdCents'>): string {
+  if (item.usdCents === null) return NOT_LISTED_LABEL;
+  return item.usdCents === 0 ? 'Free' : `$${(item.usdCents / 100).toFixed(2)} USD`;
 }
 
 export interface ArtistSplitPreview {
@@ -98,24 +115,27 @@ const OFFERING_COST_BY_WEIGHT = (weight: number): number => {
   return 100;
 };
 
+/** Our own works are credited to Us. A made-up studio here would read as a real artist who sells in the shop. */
+const HOUSE = 'godsare.fun';
+
 const OFFERING_INTENTIONS: Record<OfferingCatalogItem['kind'], CrafterProfile> = {
   candle: {
-    name: 'Beacon Guild Forge',
+    name: HOUSE,
     discipline: 'Sacred Lightsmiths',
     intention: 'Forged to mark a quiet moment of focus, hope, and gratitude at any Shrine or Altar.',
   },
   incense: {
-    name: 'Resin & Cedar Atelier',
+    name: HOUSE,
     discipline: 'Aromatic Craft',
     intention: 'Blended with cedar and botanical resin to set a calm, contemplative atmosphere.',
   },
   food: {
-    name: 'Hearth & Tea Studio',
+    name: HOUSE,
     discipline: 'Hospitality Craft',
     intention: 'Prepared as a symbolic gesture of hospitality and warmth for shared community spaces.',
   },
   relic: {
-    name: 'Vault Reliquary Circle',
+    name: HOUSE,
     discipline: 'Cast Bronze & Crystal',
     intention: 'Crafted as an enduring keepsake of resolve, memory, and stewardship.',
   },
@@ -141,22 +161,22 @@ const RELIC_COSTS: Record<string, { usdCents: number; powerWeight: number; inten
 
 const DECOR_CRAFTER: Record<PropSlotId, CrafterProfile> = {
   lanterns: {
-    name: 'Stone & Flame Mason',
+    name: HOUSE,
     discipline: 'Courtyard Lighting',
     intention: 'Shapes welcoming entryway warmth so every visitor arrives in steady light.',
   },
   sideProps: {
-    name: 'Sanctuary Masons',
+    name: HOUSE,
     discipline: 'Architectural Sculptures',
     intention: 'Carves stone, crystal, and reef forms to anchor the stillness of an open courtyard.',
   },
   heroFrame: {
-    name: 'Celestial Ring Foundry',
+    name: HOUSE,
     discipline: 'Brass & Light Frames',
     intention: 'Balances proportion and quiet orbital geometry around a space emblem.',
   },
   trimFinish: {
-    name: 'Marble & Lacquer Guild',
+    name: HOUSE,
     discipline: 'Surface Finishes',
     intention: 'Harmonizes stone and brass trim across community spaces.',
   },
@@ -165,28 +185,15 @@ const DECOR_CRAFTER: Record<PropSlotId, CrafterProfile> = {
 };
 
 function mapOfferingItem(o: OfferingCatalogItem): ShopItem {
-  const usdCents = OFFERING_COST_BY_WEIGHT(o.powerWeight);
-  const tierBadge =
-    usdCents >= 1500
-      ? 'Ceremonial Offering'
-      : usdCents >= 800
-        ? 'Craft Offering'
-        : usdCents >= 300
-          ? 'Incense & Light'
-          : 'Devotion Light';
-
   return {
     id: `offer-${o.id}`,
     title: o.name,
-    shortTitle: o.shortName,
     category: 'offering',
-    wall: 'offerings',
     summary: o.summary,
-    badge: tierBadge,
-    thumbUri: o.thumbUri,
+    pictureUri: o.thumbUri,
     glbUri: o.glbUri,
-    usdCents,
-    isFree: false,
+    usdCents: null,
+    suggestedUsdCents: OFFERING_COST_BY_WEIGHT(o.powerWeight),
     powerWeight: o.powerWeight,
     lifetimeLabel: `${o.decayDays} ${o.decayDays === 1 ? 'day' : 'days'}`,
     tint: o.tint,
@@ -204,21 +211,18 @@ function mapRelicItem(c: CosmeticItem): ShopItem {
   return {
     id: `relic-${c.id}`,
     title: c.name,
-    shortTitle: c.name,
     category: 'relic',
-    wall: 'relics',
     summary: c.summary,
-    badge: 'Sculpted Relic',
-    thumbUri: c.thumbUri,
+    pictureUri: c.thumbUri,
     glbUri: c.glbUri,
-    usdCents: meta.usdCents,
-    isFree: false,
+    usdCents: null,
+    suggestedUsdCents: meta.usdCents,
     powerWeight: meta.powerWeight,
     lifetimeLabel: 'Permanent',
     tint: c.swatch,
     decorSlot: c.slot,
     crafter: {
-      name: 'aTalisman-M Sculptory',
+      name: 'aTalisman-M',
       discipline: 'Digital Talismans',
       intention: meta.intention,
     },
@@ -228,7 +232,7 @@ function mapRelicItem(c: CosmeticItem): ShopItem {
 
 function mapDecorItem(c: CosmeticItem): ShopItem {
   const isFree = c.tier === 'free';
-  const usdCents = isFree
+  const suggestedUsdCents = isFree
     ? 0
     : c.slot === 'heroFrame'
       ? 1400
@@ -238,15 +242,12 @@ function mapDecorItem(c: CosmeticItem): ShopItem {
   return {
     id: `decor-${c.id}`,
     title: c.name,
-    shortTitle: c.name,
     category: 'decor',
-    wall: 'decor',
     summary: c.summary,
-    badge: isFree ? 'Starter · Free' : 'Sanctuary Decor',
-    thumbUri: c.thumbUri,
+    pictureUri: c.thumbUri,
     glbUri: c.glbUri,
-    usdCents,
-    isFree,
+    usdCents: null,
+    suggestedUsdCents,
     powerWeight: isFree ? 4 : c.slot === 'heroFrame' ? 16 : 12,
     lifetimeLabel: 'Permanent',
     tint: c.swatch,
@@ -273,58 +274,22 @@ export function buildStaticShopCatalog(): ShopItem[] {
   return [...offerings, ...relics, ...decor];
 }
 
-export function categoryToWall(category: ShopCategory): ShopWallId {
-  if (category === 'offering') return 'offerings';
-  if (category === 'relic') return 'relics';
-  if (category === 'decor') return 'decor';
-  return 'all';
+/** Does this item match the search box and the cost filter? The panels dim what doesn't. */
+export function matchesShopFilter(item: ShopItem, { query, maxCents }: ShopFilter): boolean {
+  if (maxCents !== null && (item.usdCents === null || item.usdCents > maxCents)) return false;
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return true;
+  const spaces = item.liveVariants?.map((v) => `${v.spaceMeta.symbol} ${v.spaceMeta.name}`).join(' ') ?? '';
+  const hay = `${item.title} ${item.summary} ${item.category} ${item.crafter.name} ${spaces}`.toLowerCase();
+  return words.every((w) => hay.includes(w));
 }
 
-export function wallToCategory(wall: ShopWallId): ShopCategory {
-  if (wall === 'offerings') return 'offering';
-  if (wall === 'relics') return 'relic';
-  if (wall === 'decor') return 'decor';
-  return 'all';
-}
+const listingId = (v: LiveOnChainListingRef): string => `live-${v.spaceMeta.symbol.toLowerCase()}-${v.item.itemId.toString()}`;
 
-export function filterShopItems(items: readonly ShopItem[], opts: ShopFilterOptions): ShopItem[] {
-  const query = opts.query.trim().toLowerCase();
-
-  const filtered = items.filter((item) => {
-    if (opts.category === 'live') {
-      if (!item.isLiveOnChain) return false;
-    } else if (opts.category !== 'all' && item.category !== opts.category) {
-      return false;
-    }
-
-    if (opts.costTier === 'free' && !item.isFree) return false;
-    if (opts.costTier === 'paid' && item.isFree) return false;
-
-    if (query) {
-      const variantSymbols = item.liveVariants?.map((v) => `${v.spaceMeta.symbol} ${v.spaceMeta.name}`).join(' ') ?? '';
-      const hay = `${item.title} ${item.summary} ${item.badge} ${item.crafter.name} ${item.liveListing?.spaceMeta.symbol ?? ''} ${variantSymbols}`.toLowerCase();
-      if (!hay.includes(query)) return false;
-    }
-
-    return true;
-  });
-
-  if (opts.sort === 'cost-asc') {
-    return [...filtered].sort((a, b) => a.usdCents - b.usdCents || b.powerWeight - a.powerWeight);
-  }
-  if (opts.sort === 'cost-desc') {
-    return [...filtered].sort((a, b) => b.usdCents - a.usdCents || b.powerWeight - a.powerWeight);
-  }
-  if (opts.sort === 'power-desc') {
-    return [...filtered].sort((a, b) => b.powerWeight - a.powerWeight || a.usdCents - b.usdCents);
-  }
-
-  // Featured: live devnet listings appear alongside showcase pieces cleanly; offerings -> relics -> decor
-  const order: Record<ShopItem['category'], number> = { offering: 0, relic: 1, decor: 2 };
-  return [...filtered].sort((a, b) => {
-    if (a.isLiveOnChain !== b.isLiveOnChain) return a.isLiveOnChain ? -1 : 1;
-    return order[a.category] - order[b.category] || a.usdCents - b.usdCents;
-  });
+/** The item a `/shop?item=` address names. One listing sold in many spaces answers to the id it has in any of them. */
+export function findShopItem(items: readonly ShopItem[], id: string | null): ShopItem | undefined {
+  if (!id) return undefined;
+  return items.find((i) => i.id === id) ?? items.find((i) => i.liveVariants?.some((v) => listingId(v) === id));
 }
 
 const BRAND_CLAIM_RE = /\b(?:official|trademark(?:ed)?|verified\s+by|endorsed\s+by|affiliated\s+with)\b|[™®©]/i;
@@ -353,7 +318,7 @@ const UNSAFE_CLAIM_RE = new RegExp(
 );
 
 /**
- * Validates Freeze v1.14 Unbranded Open Magic Shop rules:
+ * The Open Magic Shop's rules for a new listing:
  * - No real-person, deity, religious figure, or political names (`sacredFilter`)
  * - No official brand/trademark claims
  * - Valid https://, ar://, or ipfs:// metadata/image URI
@@ -429,7 +394,7 @@ function round2(n: number): number {
 }
 
 /**
- * Freeze v1.13 Artist-First Split Calculation:
+ * The artist-first split:
  * Step 1: 5% burn, Step 2: 5% blessing tithe/burn, Step 4: optional 4.5% keeper fee.
  * Artist marginal band (55/70/80/90%) is paid FIRST from the remaining pool.
  * Verified space owner takes 0/50/75/90% strictly from the remaining platform cut,
@@ -487,37 +452,23 @@ export function computeArtistSplitPreview(
   };
 }
 
-const OFFERING_FALLBACK_THUMB = '/thumbs/thumb_offer_hc_moon_sakura.jpg';
-const RELIC_FALLBACK_THUMB = '/thumbs/thumb_artifact_talisman_templar.jpg';
+type ListingMetadata = Record<string, unknown> | null | undefined;
 
-const THUMB_HINT_RULES: ReadonlyArray<readonly [RegExp, string]> = [
-  [/incense|cedar|sandalwood|censer|smoke/i, '/thumbs/thumb_offer_incense_senko_censer.jpg'],
-  [/lotus/i, '/thumbs/thumb_offer_lotus_blossom_bowl.jpg'],
-  [/matcha|tea/i, '/thumbs/thumb_offer_tea_matcha_set.jpg'],
-  [/sushi|platter|food/i, '/thumbs/thumb_offer_food_sushi_platter.jpg'],
-  [/bell|scroll/i, '/thumbs/thumb_offer_rin_bell_scroll.jpg'],
-  [/cat/i, '/thumbs/thumb_offer_golden_cat_cushion.jpg'],
-  [/candle|wax|vigil|flame|taper/i, '/thumbs/thumb_offer_hc_moon_sakura.jpg'],
-  [/beacon|lantern|filigree/i, '/thumbs/thumb_offer_bol_filigree_gold.jpg'],
-  [/wolf/i, '/thumbs/thumb_artifact_talisman_wolf.jpg'],
-  [/crimson|vow/i, '/thumbs/thumb_artifact_talisman_crimson.jpg'],
-];
+/** A listing's own picture: the one its metadata file names, or the listed address itself when that is a picture. */
+export function listingPicture(uri: string, meta: ListingMetadata): string | undefined {
+  return normalizeAssetUri(meta?.image) ?? (isDirectImageUri(uri) ? normalizeAssetUri(uri) : undefined);
+}
 
-export function guessThumbFromUri(uri: string, kind: DecodedItem['kind'], name = ''): string {
-  const clean = uri.trim();
-  if (/^https?:\/\/[^/]+\/thumbs\/[a-z0-9_.-]+\.(?:jpg|jpeg|png|webp)$/i.test(clean)) {
-    return clean.replace(/^https?:\/\/[^/]+/i, '');
-  }
-  if (/^\/thumbs\/[a-z0-9_.-]+/i.test(clean)) return clean;
-  if (/^https?:\/\/.+\.(?:png|jpe?g|webp|gif)(?:\?.*)?$/i.test(clean)) return clean;
+/** The first sentence of the description, for listings whose metadata We host. Other people's text stays off the page. */
+function houseLine(uri: string, meta: ListingMetadata): string | undefined {
+  if (!normalizeAssetUri(uri)?.startsWith('/relics/') || typeof meta?.description !== 'string') return undefined;
+  return /^.+?[.!?](?=\s|$)/.exec(meta.description.trim())?.[0];
+}
 
-  const hintText = `${name} ${clean}`;
-  for (const [pattern, thumbPath] of THUMB_HINT_RULES) {
-    if (pattern.test(hintText)) {
-      return thumbPath;
-    }
-  }
-  return kind === 'Offering' ? OFFERING_FALLBACK_THUMB : RELIC_FALLBACK_THUMB;
+export interface LiveRecord {
+  spaceMeta: DevnetLiveSpace;
+  space: DecodedSpaceState;
+  item: DecodedItem;
 }
 
 /**
@@ -526,7 +477,8 @@ export function guessThumbFromUri(uri: string, kind: DecodedItem['kind'], name =
  */
 export function buildLiveShopItems(
   config: DecodedConfig,
-  records: ReadonlyArray<{ spaceMeta: DevnetLiveSpace; space: DecodedSpaceState; item: DecodedItem }>
+  records: ReadonlyArray<LiveRecord>,
+  metadata: ReadonlyMap<string, ListingMetadata> = new Map()
 ): ShopItem[] {
   const allowedSet = new Set(visibleShopItems(records.map((r) => r.item)));
   const grouped = new Map<string, LiveOnChainListingRef[]>();
@@ -547,12 +499,11 @@ export function buildLiveShopItems(
   const spaceOrder = new Map<string, number>(DEVNET_LIVE_SPACES.map((s, idx) => [s.spaceId, idx]));
   const items: ShopItem[] = [];
 
+  const orderOf = (v: LiveOnChainListingRef) => spaceOrder.get(v.spaceMeta.spaceId) ?? Number.MAX_SAFE_INTEGER;
   for (const variants of grouped.values()) {
     const sortedVariants = [...variants].sort((a, b) => {
       if (a.item.sold !== b.item.sold) return a.item.sold > b.item.sold ? -1 : 1;
-      const orderA = spaceOrder.get(a.spaceMeta.spaceId) ?? Number.MAX_SAFE_INTEGER;
-      const orderB = spaceOrder.get(b.spaceMeta.spaceId) ?? Number.MAX_SAFE_INTEGER;
-      return orderA - orderB || a.spaceMeta.symbol.localeCompare(b.spaceMeta.symbol);
+      return orderOf(a) - orderOf(b) || a.spaceMeta.symbol.localeCompare(b.spaceMeta.symbol);
     });
 
     const primary = sortedVariants[0];
@@ -560,20 +511,24 @@ export function buildLiveShopItems(
     const usdCents = Number(primary.item.usdCents);
     const category = primary.item.kind === 'Offering' ? 'offering' : 'relic';
     const isMultiSpace = sortedVariants.length > 1;
+    // The id must not move when another space sells more: it comes from the first space in Our list, not the busiest one.
+    const id = listingId([...variants].sort((a, b) => orderOf(a) - orderOf(b))[0]);
+    const { uri } = primary.item;
+    const meta = metadata.get(uri);
+    const pictureUri = listingPicture(uri, meta);
+    const picturePending = !pictureUri && !metadata.has(uri);
+    const where = isMultiSpace ? `Listed in ${sortedVariants.length} devnet spaces` : `Listed in ${primary.spaceMeta.name}`;
+    const placed = `${where} · ${totalSold.toString()} placed so far.`;
+    const line = houseLine(uri, meta);
 
     items.push({
-      id: `live-${primary.spaceMeta.symbol.toLowerCase()}-${primary.item.itemId.toString()}`,
+      id,
       title: primary.item.name,
-      shortTitle: primary.item.name,
       category,
-      wall: category === 'offering' ? 'offerings' : 'relics',
-      summary: isMultiSpace
-        ? `Live on-chain ${primary.item.kind} available across ${sortedVariants.length} devnet Spaces (${totalSold.toString()} placed total).`
-        : `Live on-chain ${primary.item.kind} listed in ${primary.spaceMeta.name} (${primary.item.sold.toString()} placed on devnet).`,
-      badge: isMultiSpace ? `Live · ${sortedVariants.length} Spaces` : `Live · ${primary.spaceMeta.symbol}`,
-      thumbUri: guessThumbFromUri(primary.item.uri, primary.item.kind, primary.item.name),
+      summary: line ? `${line} ${placed}` : placed,
+      pictureUri,
+      picturePending,
       usdCents,
-      isFree: usdCents === 0,
       powerWeight: Math.max(1, Math.round(usdCents / 100)),
       lifetimeLabel: category === 'offering' ? 'Seasonal Devotion' : 'Permanent Core NFT',
       tint: category === 'offering' ? '#fbbf24' : '#7dd3fc',
@@ -587,6 +542,7 @@ export function buildLiveShopItems(
           : `On-chain ${primary.item.kind} ready to keep on My Altar or offer into ${primary.spaceMeta.name}.`,
       },
       isLiveOnChain: true,
+      card: cardFromMetadata(id, meta, primary.item.name, pictureUri),
       liveListing: primary,
       liveVariants: sortedVariants,
     });
@@ -595,64 +551,76 @@ export function buildLiveShopItems(
   return items;
 }
 
+/** Metadata files already read. A purchase refreshes the listings, and their pictures must not blink. */
+const readFiles = new Map<string, ListingMetadata>();
+
 /**
- * Fetches live on-chain listings across all opened showcase Temples & Shrines on Solana Devnet.
- * Resolves to [] cleanly when offline (e.g. Playwright mock E2E).
+ * The live listings of every opened Temple and Shrine on Solana devnet. `onListings` gets them as soon as the chain has
+ * answered, and again each time a metadata file arrives with a picture: one slow host never holds up the shop.
+ * Throws when devnet can't be read, so the page can tell "nothing is listed" from "the listings didn't load".
  */
 export async function fetchAllLiveListings(
   connection: Connection,
+  onListings: (items: ShopItem[]) => void,
   programId: PublicKey = SHRINE_PROGRAM_ID
-): Promise<ShopItem[]> {
-  try {
-    const configPda = deriveConfigPda(programId);
-    const spacePdas = DEVNET_LIVE_SPACES.map((s) => deriveSpacePda(new PublicKey(s.spaceId), programId));
-    const headerInfos = await connection.getMultipleAccountsInfo([configPda, ...spacePdas], 'confirmed');
+): Promise<void> {
+  const configPda = deriveConfigPda(programId);
+  const spacePdas = DEVNET_LIVE_SPACES.map((s) => deriveSpacePda(new PublicKey(s.spaceId), programId));
+  const headerInfos = await connection.getMultipleAccountsInfo([configPda, ...spacePdas], 'confirmed');
 
-    const configInfo = headerInfos[0];
-    if (!configInfo || !configInfo.owner.equals(programId)) return [];
-    const config = decodeConfigAccount(configInfo.data);
+  const configInfo = headerInfos[0];
+  if (!configInfo || !configInfo.owner.equals(programId)) return onListings([]);
+  const config = decodeConfigAccount(configInfo.data);
 
-    const pendingItems: Array<{ spaceMeta: DevnetLiveSpace; space: DecodedSpaceState; itemPda: PublicKey }> = [];
-    for (let i = 0; i < DEVNET_LIVE_SPACES.length; i += 1) {
-      const info = headerInfos[i + 1];
-      if (!info || !info.owner.equals(programId)) continue;
-      const space = decodeSpaceStateAccount(spacePdas[i], info.data);
-      if (!space.opened || space.nextItemId <= 0n) continue;
-      const ids = itemIdsToScan(space.nextItemId);
-      for (const id of ids) {
-        pendingItems.push({
-          spaceMeta: DEVNET_LIVE_SPACES[i],
-          space,
-          itemPda: deriveItemPda(spacePdas[i], id, programId),
-        });
-      }
+  const pendingItems: Array<{ spaceMeta: DevnetLiveSpace; space: DecodedSpaceState; itemPda: PublicKey }> = [];
+  for (let i = 0; i < DEVNET_LIVE_SPACES.length; i += 1) {
+    const info = headerInfos[i + 1];
+    if (!info || !info.owner.equals(programId)) continue;
+    const space = decodeSpaceStateAccount(spacePdas[i], info.data);
+    if (!space.opened || space.nextItemId <= 0n) continue;
+    const ids = itemIdsToScan(space.nextItemId);
+    for (const id of ids) {
+      pendingItems.push({
+        spaceMeta: DEVNET_LIVE_SPACES[i],
+        space,
+        itemPda: deriveItemPda(spacePdas[i], id, programId),
+      });
     }
-
-    if (pendingItems.length === 0) return [];
-
-    // Solana RPC getMultipleAccountsInfo caps at 100 pubkeys per request
-    const decodedRecords: Array<{ spaceMeta: DevnetLiveSpace; space: DecodedSpaceState; item: DecodedItem }> = [];
-    for (let start = 0; start < pendingItems.length; start += 100) {
-      const chunk = pendingItems.slice(start, start + 100);
-      const infos = await connection.getMultipleAccountsInfo(
-        chunk.map((c) => c.itemPda),
-        'confirmed'
-      );
-      for (let j = 0; j < infos.length; j += 1) {
-        const acct = infos[j];
-        if (!acct || !acct.owner.equals(programId)) continue;
-        const decoded = decodeItemAccount(chunk[j].itemPda, acct.data);
-        if (!decoded.active) continue;
-        decodedRecords.push({
-          spaceMeta: chunk[j].spaceMeta,
-          space: chunk[j].space,
-          item: decoded,
-        });
-      }
-    }
-
-    return buildLiveShopItems(config, decodedRecords);
-  } catch {
-    return [];
   }
+
+  if (pendingItems.length === 0) return onListings([]);
+
+  // Solana RPC getMultipleAccountsInfo caps at 100 pubkeys per request
+  const decodedRecords: LiveRecord[] = [];
+  for (let start = 0; start < pendingItems.length; start += 100) {
+    const chunk = pendingItems.slice(start, start + 100);
+    const infos = await connection.getMultipleAccountsInfo(
+      chunk.map((c) => c.itemPda),
+      'confirmed'
+    );
+    for (let j = 0; j < infos.length; j += 1) {
+      const acct = infos[j];
+      if (!acct || !acct.owner.equals(programId)) continue;
+      const decoded = decodeItemAccount(chunk[j].itemPda, acct.data);
+      if (!decoded.active) continue;
+      decodedRecords.push({
+        spaceMeta: chunk[j].spaceMeta,
+        space: chunk[j].space,
+        item: decoded,
+      });
+    }
+  }
+
+  const files = new Map(readFiles);
+  const show = () => onListings(buildLiveShopItems(config, decodedRecords, files));
+  show();
+  const missing = [...new Set(decodedRecords.map((r) => r.item.uri))].filter((uri) => !files.has(uri) && !isDirectImageUri(uri));
+  await Promise.all(
+    missing.map(async (uri) => {
+      const file = await fetchCoreJsonMetadata(uri, 20_000);
+      files.set(uri, file);
+      if (file) readFiles.set(uri, file); // a failed read is tried again at the next refresh
+      show();
+    })
+  );
 }

@@ -59,8 +59,8 @@ export function ArenaPage() {
         <div className="hero-panel__badge">Solana Devnet Live Rankings · Internal Power Units</div>
         <h1 className="hero-panel__title">The God Arena</h1>
         <p className="hero-panel__subtitle">
-          Every open Temple and Token Shrine competes here on devnet by internal Power Points
-          (TP / SP) and daily vigil lanterns lit — never by dollars or external market caps.
+          Every open Temple and Token Shrine stands here on devnet by its Power Points (TP / SP), which come from
+          purchases and prayers, never from market caps.
         </p>
 
         <div className="arena-toolbar">

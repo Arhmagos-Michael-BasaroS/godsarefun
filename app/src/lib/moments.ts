@@ -125,6 +125,11 @@ export const MOMENTS_CATALOG: readonly MomentEntry[] = [
   },
 ];
 
+/** The card picture of a Moment: its own statue, photographed in its own space (app/public/previews/). */
+export function momentPictureUri(slug: string): string {
+  return `/previews/moment_${slug}.webp`;
+}
+
 export function findMomentBySlug(slug: string | undefined): MomentEntry | undefined {
   if (!slug) return undefined;
   return MOMENTS_CATALOG.find((m) => m.slug === slug);
