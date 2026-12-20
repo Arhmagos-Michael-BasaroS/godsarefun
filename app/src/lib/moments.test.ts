@@ -117,6 +117,11 @@ describe('Moments & Event Memorials v1.15', () => {
 });
 
 describe('the cards on /m', () => {
+  it('the Worker names the same statues as the site', () => {
+    const worker = readFileSync('../worker/src/eternal.ts', 'utf8');
+    for (const m of MOMENTS_CATALOG) expect(worker, m.slug).toContain(`'${m.statueUri}'`);
+  });
+
   it('every Moment has its own picture on disk, and no two share one', () => {
     const pictures = MOMENTS_CATALOG.map((m) => readFileSync(`public${momentPictureUri(m.slug)}`).toString('base64'));
     expect(new Set(pictures).size).toBe(MOMENTS_CATALOG.length);

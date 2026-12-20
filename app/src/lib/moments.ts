@@ -113,7 +113,7 @@ export const MOMENTS_CATALOG: readonly MomentEntry[] = [
     subtitle: 'A quiet memorial',
     tagline: 'For the young macaque who held on to his plush friend.',
     lore: 'Punch, a young Japanese macaque at the Ichikawa City Zoo near Tokyo, died on 11 December 2026, 16 months old. His mother could not raise him, and the world came to know him for holding on to a plush orangutan. This page keeps a candle for him.',
-    statueUri: '/models/heroes/hero_memorial_flame.glb',
+    statueUri: '/models/heroes/hero_memorial_punch.glb',
     styleId: 's3_obsidian',
     renderAppearance: 'photoreal',
     floorMode: 'water',
