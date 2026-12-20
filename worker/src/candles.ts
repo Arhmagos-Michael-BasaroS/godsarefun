@@ -3,8 +3,10 @@
 //
 // Who may light: a browser lights one candle per page and day (the app remembers that itself). Here only a ceiling
 // stands against scripts, per network address: many phones share one address, so it can't be one.
-// The address is never stored. It is hashed with a random salt that lives for one UTC day and is then deleted.
+// The address is never stored. It is hashed with a random salt made for the UTC day; the first candle of the next
+// day deletes that salt, with every hash made from it. An IPv6 address counts by its /64 (see clientKey.ts).
 
+import { clientKey } from './clientKey';
 import { WAVE_1_MEMORIALS_AND_MOMENTS } from './eternal';
 import { json } from './http';
 
@@ -104,7 +106,7 @@ export async function handleCandles(
       const candles = (await (await stub.fetch('https://candles/')).json()) as Record<string, number>;
       return json(200, { candles }, cors);
     }
-    const body = JSON.stringify({ slug, ip: req.headers.get('CF-Connecting-IP') ?? 'unknown', day: new Date(now).toISOString().slice(0, 10) });
+    const body = JSON.stringify({ slug, ip: clientKey(req.headers.get('CF-Connecting-IP')), day: new Date(now).toISOString().slice(0, 10) });
     const res = (await (await stub.fetch('https://candles/', { method: 'POST', body })).json()) as { counted: boolean; candles: number };
     return json(res.counted ? 200 : 429, { slug, ...res, ...(res.counted ? {} : { error: 'enough_for_today' }) }, cors);
   } catch (e) {

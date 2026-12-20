@@ -6,6 +6,7 @@
 
 import { cachedFetch } from './cache';
 import { CANDLES_PATH, CandleBook, handleCandles } from './candles';
+import { clientKey } from './clientKey';
 import { ConfigError, upstreamConfig } from './coingecko';
 import { handleMemorialProposals, handleWelcomeShrines } from './eternal';
 import { corsHeaders, json, respond } from './http';
@@ -86,7 +87,7 @@ export default {
     if (!isQuote && !isCandles && !url.pathname.startsWith(CG_PREFIX)) return json(404, { error: 'not_found' }, cors);
 
     if (env.RATE_LIMITER) {
-      const ip = req.headers.get('CF-Connecting-IP') ?? 'unknown';
+      const ip = clientKey(req.headers.get('CF-Connecting-IP'));
       let allowed = true;
       try {
         allowed = (await env.RATE_LIMITER.limit({ key: ip })).success;

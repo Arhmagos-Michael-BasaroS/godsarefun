@@ -57,6 +57,15 @@ describe('/api/candles', () => {
     expect((await call('POST', '/api/candles/pesto', { ip: '203.0.113.2' })).body).toMatchObject({ candles: MAX_PER_ADDRESS_AND_DAY + 1 });
   });
 
+  it('counts an IPv6 network as one address, so rotating inside a /64 passes no ceiling', async () => {
+    const { call } = setup();
+    for (let i = 0; i < MAX_PER_ADDRESS_AND_DAY; i += 1) {
+      expect((await call('POST', '/api/candles/pesto', { ip: `2001:db8:1:2::${(i + 1).toString(16)}` })).status).toBe(200);
+    }
+    expect((await call('POST', '/api/candles/pesto', { ip: '2001:db8:1:2:abcd:ef01:2345:6789' })).status).toBe(429);
+    expect((await call('POST', '/api/candles/pesto', { ip: '2001:db8:1:3::1' })).body).toMatchObject({ candles: MAX_PER_ADDRESS_AND_DAY + 1 });
+  });
+
   it('never stores an address, and forgets its hash with the day', async () => {
     const { db, book } = setup();
     const light = (ip: string, day: string) => book.fetch(new Request('https://candles/', { method: 'POST', body: JSON.stringify({ slug: 'pesto', ip, day }) }));

@@ -1,6 +1,7 @@
 // The production smoke: node scripts/prod-smoke.mjs <base_url> [env_file]
 // The app pages (static + SPA fallback), the API (health, Coingecko, Omens, a SIGNED quote that matches the on-chain
-// quote key and verifies), the 404 boundary, and no secret in any body or header. Exits 1 on any failure.
+// quote key and verifies), the shared candles (read only: it never lights one), the 404 boundary, and no secret in
+// any body or header. Exits 1 on any failure.
 import { readFileSync } from 'node:fs';
 
 const base = (process.argv[2] ?? '').replace(/\/+$/, '');
@@ -19,8 +20,8 @@ const hex = (h) => Uint8Array.from(h.match(/../g).map((x) => parseInt(x, 16)));
 
 let total = 0, failed = 0;
 const check = (name, ok, detail = '') => { total++; if (!ok) failed++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`); };
-async function get(path) {
-  const res = await fetch(base + path, { redirect: 'manual', signal: AbortSignal.timeout(20000) });
+async function get(path, init = {}) {
+  const res = await fetch(base + path, { redirect: 'manual', signal: AbortSignal.timeout(20000), ...init });
   const text = await res.text();
   const all = text + JSON.stringify([...res.headers]);
   for (const [name, value] of SECRETS) if (all.includes(value)) { console.log(`FAIL  SECRET LEAKED: ${name} in ${path}`); process.exit(1); }
@@ -61,5 +62,11 @@ if (d?.signature_hex) {
   check('the quote expires within the program window (≤ 300 s)', ttl > 30 && ttl <= 300, `${ttl} s`);
 }
 check('an unknown API path is a 404 (no open proxy)', (await get('/api/cg/nope')).res.status === 404);
+
+// The shared candles. Read only: the smoke never lights a candle, so it never changes a count anyone sees.
+const candles = await get('/api/candles');
+check('/api/candles: the shared counts answer', candles.res.status === 200 && !!candles.json?.candles && typeof candles.json.candles === 'object', candles.text.slice(0, 80));
+const foreign = await get('/api/candles/punch-vigil', { method: 'POST', headers: { Origin: 'https://not-godsare.example' } });
+check('a candle sent from another site is refused (403), so nothing is counted', foreign.res.status === 403, String(foreign.res.status));
 console.log(`\n${failed ? 'FAILED' : 'ALL PASS'}: ${total - failed}/${total}${SECRETS.length ? ` · key-leak check ON (${SECRETS.length} secrets)` : ' · key-leak check OFF (no env file)'}`);
 process.exit(failed ? 1 : 0);

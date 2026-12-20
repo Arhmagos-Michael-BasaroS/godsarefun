@@ -5,6 +5,7 @@
  * CoinGecko Onchain token/holder/pool data, cached in Workers KV with stale-if-error fallback.
  */
 
+import { clientKey } from '../clientKey';
 import { isValidSolanaMint } from './base58';
 import {
   CoingeckoConfigError,
@@ -167,7 +168,7 @@ export async function handleOmensRequest(
   }
 
   if (env.RATE_LIMITER) {
-    const clientIp = request.headers.get('CF-Connecting-IP') || 'unknown';
+    const clientIp = clientKey(request.headers.get('CF-Connecting-IP'));
     try {
       const { success } = await env.RATE_LIMITER.limit({ key: `omens:${clientIp}` });
       if (!success) {
