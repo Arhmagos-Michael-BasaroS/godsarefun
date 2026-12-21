@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
-import { PublicKey, Transaction } from '@solana/web3.js';
+import { PublicKey } from '@solana/web3.js';
 import { AttributionBadge } from '../components/AttributionBadge';
 import { DevnetWalletModal } from '../components/DevnetWalletModal';
 import { MechanicsDrawer } from '../components/MechanicsDrawer';
@@ -20,13 +20,15 @@ import {
 } from '../config/solana';
 import {
   buildBuyTx,
-  buildListItemIx,
+  buildRentTopUpIx,
   currentUtcDay,
+  deriveWorshipperPda,
   fetchExistingRecipientAtas,
   fetchOnChainSpaceBundle,
   fetchSpaceState,
   recipientAtaKeys,
   formatShrineError,
+  prepareListItemTx,
   preparePrayTx,
   sendAndConfirm,
   type DecodedItem,
@@ -409,7 +411,9 @@ export function ShrinePage() {
       const destination =
         disposition === 'keep' ? 'Keep' : item.kind === 'Offering' ? 'Offer' : 'Gift';
 
-      const buyArgs = { buyer: publicKey, config: onChain.config, space: onChain.space, item, destination } as const;
+      const record = deriveWorshipperPda(onChain.space.address, publicKey);
+      const rentTopUp = await buildRentTopUpIx(connection, publicKey, record);
+      const buyArgs = { buyer: publicKey, config: onChain.config, space: onChain.space, item, destination, rentTopUp } as const;
       let { prepTransaction, transaction, assetKeypair } = buildBuyTx({ ...buyArgs, quote, existingAtas });
 
       if (prepTransaction) {
@@ -458,7 +462,7 @@ export function ShrinePage() {
     setStatusNote(null);
     setTxLink(null);
     try {
-      const ix = buildListItemIx({
+      const tx = await prepareListItemTx(connection, {
         creator: publicKey,
         spaceId: new PublicKey(mint),
         // The live counter, not the cached one: a refresh can trail the chain, and the item PDA is seeded by it.
@@ -468,8 +472,6 @@ export function ShrinePage() {
         name: listName.trim(),
         uri: listUri.trim(),
       });
-      const tx = new Transaction().add(ix);
-      tx.feePayer = publicKey;
       const signature = await sendAndConfirm(sendTransaction, connection, tx);
       setListName('');
       setTxLink({ signature, label: `Listed "${listName.trim()}" on devnet` });

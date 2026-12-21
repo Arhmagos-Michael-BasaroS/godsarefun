@@ -723,6 +723,8 @@ type RentReader = Pick<Connection, 'getAccountInfo' | 'getMinimumBalanceForRentE
  * The program re-checks it on every use of an `init_if_needed` account, so once rent goes up, an account made while it
  * was lower is refused (Anchor 2005, ConstraintRentExempt) and its owner is locked out. A plain transfer in front, in
  * the same transaction, is enough. It must be the whole gap: one lamport less and the program still refuses.
+ *
+ * When the rent can't be read it answers null: the action goes out without a top-up instead of being stopped here.
  */
 export async function buildRentTopUpIx(
   connection: RentReader,
@@ -730,11 +732,15 @@ export async function buildRentTopUpIx(
   account: PublicKey,
   programId: PublicKey = SHRINE_PROGRAM_ID
 ): Promise<TransactionInstruction | null> {
-  const info = await connection.getAccountInfo(account, 'confirmed');
-  // Not created yet: the program creates it at the current rent.
-  if (!info || !info.owner.equals(programId)) return null;
-  const gap = (await connection.getMinimumBalanceForRentExemption(info.data.length, 'confirmed')) - info.lamports;
-  return gap > 0 ? SystemProgram.transfer({ fromPubkey: payer, toPubkey: account, lamports: gap }) : null;
+  try {
+    const info = await connection.getAccountInfo(account, 'confirmed');
+    // Not created yet: the program creates it at the current rent.
+    if (!info || !info.owner.equals(programId)) return null;
+    const gap = (await connection.getMinimumBalanceForRentExemption(info.data.length, 'confirmed')) - info.lamports;
+    return gap > 0 ? SystemProgram.transfer({ fromPubkey: payer, toPubkey: account, lamports: gap }) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** The prayer as the page sends it: with the visitor's own record brought up to today's rent when it is short. */
@@ -787,6 +793,21 @@ export function buildListItemIx(params: {
     ],
     data: toIxData(data),
   });
+}
+
+/** The listing as the pages send it: with the creator's own record brought up to today's rent when it is short. */
+export async function prepareListItemTx(
+  connection: RentReader,
+  params: Parameters<typeof buildListItemIx>[0]
+): Promise<Transaction> {
+  const programId = params.programId ?? SHRINE_PROGRAM_ID;
+  const listIx = buildListItemIx(params);
+  const rentTopUp = await buildRentTopUpIx(connection, params.creator, deriveCreatorPda(params.creator, programId), programId);
+  const tx = new Transaction();
+  if (rentTopUp) tx.add(rentTopUp);
+  tx.add(listIx);
+  tx.feePayer = params.creator;
+  return tx;
 }
 
 function destinationByte(kind: ShrineItemKind, destination: ShrineDestination): number {
@@ -854,6 +875,8 @@ export function buildBuyTx(params: {
   item: DecodedItem;
   destination: ShrineDestination;
   quote: SignedSolUsdQuote;
+  /** From `buildRentTopUpIx` for the buyer's record at this space. Required, so that no page can forget it. */
+  rentTopUp: TransactionInstruction | null;
   existingAtas?: ReadonlySet<string>;
   assetKeypair?: Keypair;
   slippageBps?: number;
@@ -954,8 +977,11 @@ export function buildBuyTx(params: {
     data: toIxData(buyData),
   });
 
+  // In front of the quote (which must directly precede `buy`), and always in the purchase itself, never in the
+  // preparation step: a visitor who stops halfway has paid nothing extra.
+  const topUpIxs = params.rentTopUp ? [params.rentTopUp] : [];
   const combinedTx = new Transaction();
-  combinedTx.add(computeIx, ...missingAtaIxs, ed25519Ix, buyIx);
+  combinedTx.add(computeIx, ...topUpIxs, ...missingAtaIxs, ed25519Ix, buyIx);
   combinedTx.feePayer = params.buyer;
 
   if (missingAtaIxs.length === 0 || fitsLegacyTxMtu(combinedTx)) {
@@ -967,7 +993,7 @@ export function buildBuyTx(params: {
   prepTransaction.feePayer = params.buyer;
 
   const buyOnlyTx = new Transaction();
-  buyOnlyTx.add(computeIx, ed25519Ix, buyIx);
+  buyOnlyTx.add(computeIx, ...topUpIxs, ed25519Ix, buyIx);
   buyOnlyTx.feePayer = params.buyer;
 
   return { prepTransaction, transaction: buyOnlyTx, assetKeypair, maxLamports };
@@ -1207,6 +1233,8 @@ export async function sendAndConfirm(
 }
 
 const SHRINE_ERROR_MESSAGES: Record<number, string> = {
+  // Anchor ConstraintRentExempt: the top-up was missing (the rent could not be read). A second try reads it again.
+  2005: "Solana's storage deposit has changed and your record here needs a small top-up. Please try again.",
   6000: 'Only the G1 whitelisted curve config is allowed.',
   6003: 'Symbol must be 1–10 characters.',
   6004: 'Name must be 1–32 characters.',

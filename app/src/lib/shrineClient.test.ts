@@ -213,6 +213,7 @@ describe('Instruction & transaction builders', () => {
       item,
       destination: 'Keep',
       quote: quotePayload,
+      rentTopUp: null,
       existingAtas: new Set([keeperAta.toBase58()]),
     });
 
@@ -246,6 +247,7 @@ describe('Instruction & transaction builders', () => {
       item,
       destination: 'Keep',
       quote: quotePayload,
+      rentTopUp: null,
     });
 
     expect(split.prepTransaction).not.toBeNull();

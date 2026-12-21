@@ -5,6 +5,8 @@ import { DEVNET_LIVE_SPACES, devnetExplorerUrl } from '../config/shrine';
 import type { ShopItem } from '../lib/magicShop';
 import {
   buildBuyTx,
+  buildRentTopUpIx,
+  deriveWorshipperPda,
   fetchExistingRecipientAtas,
   formatShrineError,
   recipientAtaKeys,
@@ -87,7 +89,9 @@ export function ShopStageActions({
       const destination: ShrineDestination =
         destinationMode === 'altar' ? 'Keep' : live.item.kind === 'Offering' ? 'Offer' : 'Gift';
 
+      const record = deriveWorshipperPda(live.space.address, publicKey);
       const buyArgs = {
+        rentTopUp: await buildRentTopUpIx(connection, publicKey, record),
         buyer: publicKey,
         config: live.config,
         space: live.space,

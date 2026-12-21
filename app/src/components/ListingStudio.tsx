@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
-import { PublicKey, Transaction } from '@solana/web3.js';
+import { PublicKey } from '@solana/web3.js';
 import { DEVNET_LIVE_SPACES, devnetExplorerUrl } from '../config/shrine';
 import { computeArtistSplitPreview, validateUnbrandedListing, type SpaceOwnerStageId } from '../lib/magicShop';
 import {
-  buildListItemIx,
+  prepareListItemTx,
   fetchSpaceState,
   formatShrineError,
   sendAndConfirm,
@@ -140,7 +140,7 @@ export function ListingStudio({ open, onClose, onOpenWalletModal, onListed }: Li
         return;
       }
 
-      const ix = buildListItemIx({
+      const tx = await prepareListItemTx(connection, {
         creator: publicKey,
         spaceId: targetPk,
         nextItemId: state.nextItemId,
@@ -149,8 +149,6 @@ export function ListingStudio({ open, onClose, onOpenWalletModal, onListed }: Li
         name: listTitle.trim(),
         uri: listUri.trim(),
       });
-      const tx = new Transaction().add(ix);
-      tx.feePayer = publicKey;
       const signature = await sendAndConfirm(sendTransaction, connection, tx);
       setListTx({
         signature,
