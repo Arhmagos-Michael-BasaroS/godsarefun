@@ -21,13 +21,13 @@ import {
 import {
   buildBuyTx,
   buildListItemIx,
-  buildOpenAndPrayTx,
   currentUtcDay,
   fetchExistingRecipientAtas,
   fetchOnChainSpaceBundle,
   fetchSpaceState,
   recipientAtaKeys,
   formatShrineError,
+  preparePrayTx,
   sendAndConfirm,
   type DecodedItem,
   type OnChainSpaceBundle,
@@ -345,7 +345,7 @@ export function ShrinePage() {
     setStatusNote(null);
     setTxLink(null);
     try {
-      const tx = buildOpenAndPrayTx({
+      const tx = await preparePrayTx(connection, {
         wallet: publicKey,
         spaceId: new PublicKey(mint),
         spaceAlreadyOpen: Boolean(onChain?.space?.opened),

@@ -699,6 +699,7 @@ export function buildOpenAndPrayTx(params: {
   wallet: PublicKey;
   spaceId: PublicKey;
   spaceAlreadyOpen: boolean;
+  rentTopUp?: TransactionInstruction | null;
   programId?: PublicKey;
 }): Transaction {
   const programId = params.programId ?? SHRINE_PROGRAM_ID;
@@ -707,9 +708,44 @@ export function buildOpenAndPrayTx(params: {
   if (!params.spaceAlreadyOpen) {
     tx.add(buildOpenShrineIx(params.wallet, params.spaceId, programId));
   }
+  if (params.rentTopUp) tx.add(params.rentTopUp);
   tx.add(buildPrayIx(params.wallet, params.spaceId, programId));
   tx.feePayer = params.wallet;
   return tx;
+}
+
+type RentReader = Pick<Connection, 'getAccountInfo' | 'getMinimumBalanceForRentExemption'>;
+
+/**
+ * The transfer that brings a program account up to today's rent, or null when it needs none.
+ *
+ * Solana's rent moves (6,960 -> 2,575 lamports per byte in Dec 2026, and SIMD-0438 is the network's prepared way back).
+ * The program re-checks it on every use of an `init_if_needed` account, so once rent goes up, an account made while it
+ * was lower is refused (Anchor 2005, ConstraintRentExempt) and its owner is locked out. A plain transfer in front, in
+ * the same transaction, is enough. It must be the whole gap: one lamport less and the program still refuses.
+ */
+export async function buildRentTopUpIx(
+  connection: RentReader,
+  payer: PublicKey,
+  account: PublicKey,
+  programId: PublicKey = SHRINE_PROGRAM_ID
+): Promise<TransactionInstruction | null> {
+  const info = await connection.getAccountInfo(account, 'confirmed');
+  // Not created yet: the program creates it at the current rent.
+  if (!info || !info.owner.equals(programId)) return null;
+  const gap = (await connection.getMinimumBalanceForRentExemption(info.data.length, 'confirmed')) - info.lamports;
+  return gap > 0 ? SystemProgram.transfer({ fromPubkey: payer, toPubkey: account, lamports: gap }) : null;
+}
+
+/** The prayer as the page sends it: with the visitor's own record brought up to today's rent when it is short. */
+export async function preparePrayTx(
+  connection: RentReader,
+  params: { wallet: PublicKey; spaceId: PublicKey; spaceAlreadyOpen: boolean; programId?: PublicKey }
+): Promise<Transaction> {
+  const programId = params.programId ?? SHRINE_PROGRAM_ID;
+  const worshipper = deriveWorshipperPda(deriveSpacePda(params.spaceId, programId), params.wallet, programId);
+  const rentTopUp = await buildRentTopUpIx(connection, params.wallet, worshipper, programId);
+  return buildOpenAndPrayTx({ ...params, rentTopUp });
 }
 
 export function buildListItemIx(params: {
