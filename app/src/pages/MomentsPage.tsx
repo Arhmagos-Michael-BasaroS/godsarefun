@@ -104,7 +104,7 @@ export function MomentsPage() {
       <section className="hero-panel shop-hero" aria-labelledby="moments-heading">
         <div className="shop-hero__head">
           <div>
-            <span className="eyebrow">What the internet laughed at, and what it mourned</span>
+            <div className="hero-panel__badge">What the internet laughed at, and what it mourned</div>
             <h1 id="moments-heading" className="hero-panel__title">
               Moments &amp; quiet memorials
             </h1>
@@ -135,7 +135,7 @@ export function MomentsPage() {
         <section className="shop-drawer" aria-labelledby="moment-proposal-title">
           <div className="shop-drawer__header">
             <div>
-              <span className="eyebrow">Two sources, then a person checks</span>
+              <div className="hero-panel__badge">Two sources, then a person checks</div>
               <h2 id="moment-proposal-title">Propose a Moment or a quiet memorial</h2>
             </div>
             <button type="button" className="btn btn--ghost btn--sm" onClick={() => setDrawerOpen(false)}>
@@ -290,7 +290,7 @@ export function MomentsPage() {
           </div>
         </div>
 
-        <div className="shrine-grid">
+        <div className={`shrine-grid${visibleMoments.length === 5 ? ' cards-in-one-row' : ''}`}>
           {visibleMoments.map((entry) => {
             const lit = candles?.[entry.slug] ?? 0;
             return (

@@ -246,7 +246,7 @@ export function HeroPage() {
             <div className="shrine-grid">
               {liveShrines.map((shrine) => (
                 <article key={shrine.mint} className="shrine-card shrine-card--pictured">
-                  <SpacePreview kind="shrine" styleId={ownLook(shrine.mint).styleId} />
+                  <SpacePreview kind="shrine" styleId={ownLook(shrine.mint).styleId} spaceId={shrine.mint} />
                   <div className="shrine-card__top">
                     {shrine.imageUrl ? (
                       <img
@@ -306,7 +306,7 @@ export function HeroPage() {
               <div className="shrine-grid">
                 {SAMPLE_TOKEN_SHRINES.map((shrine) => (
                   <article key={shrine.mint} className="shrine-card shrine-card--pictured">
-                    <SpacePreview kind="shrine" styleId={ownLook(shrine.mint).styleId} />
+                    <SpacePreview kind="shrine" styleId={ownLook(shrine.mint).styleId} spaceId={shrine.mint} />
                     <div className="shrine-card__top">
                       <span className={`mood-dot mood-dot--${shrine.mood}`} aria-hidden="true" />
                       <span className="shrine-card__symbol">${shrine.symbol}</span>

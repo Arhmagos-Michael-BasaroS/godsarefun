@@ -7,7 +7,7 @@ import { BRIGHTNESS_MAX, BRIGHTNESS_MIN, clampBrightness, readBrightness, saveBr
 import { QUALITY_CHOICES, readQuality, saveQuality, type QualityChoice } from '../lib/quality';
 
 /** A space's look: its own (fixed by its address), unless this visitor picked another on this screen. */
-export function useSpaceLook(spaceId: string, styleId?: SpaceLook['styleId']): [SpaceLook, (change: Partial<SpaceLook> | null) => void, boolean] {
+export function useSpaceLook(spaceId: string, own?: Partial<SpaceLook>): [SpaceLook, (change: Partial<SpaceLook> | null) => void, boolean] {
   const [chosen, setChosen] = useState<Partial<SpaceLook>>(() => readChosenLook(spaceId));
   useEffect(() => setChosen(readChosenLook(spaceId)), [spaceId]);
   const change = useCallback(
@@ -20,7 +20,7 @@ export function useSpaceLook(spaceId: string, styleId?: SpaceLook['styleId']): [
     },
     [spaceId],
   );
-  return [{ ...ownLook(spaceId), ...(styleId ? { styleId } : {}), ...chosen }, change, Object.keys(chosen).length > 0];
+  return [{ ...ownLook(spaceId), ...own, ...chosen }, change, Object.keys(chosen).length > 0];
 }
 
 const STYLE_LABEL = (id: StyleId) => `${STYLES[id].code} · ${STYLES[id].name}`;
@@ -57,6 +57,7 @@ export function SpaceLookBar({
   onBrightness,
   quality,
   onQuality,
+  fixedCentre = false,
 }: {
   kind: SpaceKindName;
   look: SpaceLook;
@@ -66,6 +67,8 @@ export function SpaceLookBar({
   onBrightness?: (v: number) => void;
   quality?: QualityChoice;
   onQuality?: (q: QualityChoice) => void;
+  /** The statue is the reason for this page (a Moment, a memorial): there is no other centre to choose. */
+  fixedCentre?: boolean;
 }) {
   return (
     <div className="space-look" role="group" aria-label="The look of this space">
@@ -90,7 +93,7 @@ export function SpaceLookBar({
           ))}
         </select>
       </label>
-      {kind !== 'altar' && (
+      {kind !== 'altar' && !fixedCentre && (
         <label className="space-look__field">
           <span className="sr-only">Centre</span>
           <select value={look.hero} onChange={(e) => onChange({ hero: e.target.value as HeroKind })}>

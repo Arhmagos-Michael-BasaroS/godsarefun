@@ -1,6 +1,7 @@
 import type { RenderAppearance, StyleId } from '../scene/types';
 import type { FloorMode, HeroKind, StatuePick } from '../scene/hero';
 import { PROP_SLOT_ORDER, isKnownCosmeticId, type PropSlotId } from '../scene/cosmetics';
+import { DEVNET_LIVE_SPACES } from '../config/shrine';
 
 /** The three kinds of space; each draws its own 3D scene. */
 export type SpaceKindName = 'temple' | 'shrine' | 'altar';
@@ -136,6 +137,21 @@ export function previewUri(kind: SpaceKindName, styleId: StyleId): string {
 }
 
 /** A short loop of the same space, played only while a pointer rests on its card. */
+/**
+ * The photograph of one space open on devnet, with its own statue. Any other token's Shrine has none and shows its style.
+ */
+export function ownPictureUri(spaceId: string | undefined): string | undefined {
+  const space = DEVNET_LIVE_SPACES.find((s) => s.spaceId === spaceId);
+  // Without a statue in its centre a space looks like every other one of its style, and the style's picture is right.
+  if (!space || ownLook(space.spaceId).hero !== 'statue') return undefined;
+  return `/previews/space_${space.symbol.toLowerCase()}.webp`;
+}
+
+/** The short loop that belongs to a space's or a Moment's own picture. */
+export function ownLoopUri(pictureUri: string): string {
+  return pictureUri.replace('/previews/', '/previews/loops/').replace(/\.webp$/, '.mp4');
+}
+
 export function loopUri(kind: SpaceKindName, styleId: StyleId): string {
   return `/previews/loops/${kind}_${styleId}.mp4`;
 }

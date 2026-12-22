@@ -196,12 +196,13 @@
   font-size: 0.85rem;
 }
 
-@media (max-width: 1140px) {
+/* Below this width the whole row no longer fits; the guide is also in the menu and the footer. */
+@media (max-width: 1290px) {
   .site-header__guide {
     display: none;
   }
 }
-@media (max-width: 960px) {
+@media (max-width: 1050px) {
   .site-header__inner {
     height: 58px;
     gap: 0.6rem;
@@ -217,7 +218,7 @@
     flex: none;
   }
 }
-@media (min-width: 961px) {
+@media (min-width: 1051px) {
   .site-menu {
     display: none;
   }
@@ -426,6 +427,12 @@
     justify-content: flex-start;
     text-align: left;
   }
+  .page-container--space .shrine-hud:not(:has(> .tab-strip)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .page-container--space .shrine-hud:not(:has(> .tab-strip)) > * {
+    grid-column: 1;
+  }
   .page-container--space .omen-list {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -548,6 +555,39 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 1rem;
+}
+/* On a phone the cards stand two in a row, small: one below the other they were twenty screens long. */
+@media (max-width: 600px) {
+  .spaces__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+  .spaces__grid .space-preview__style,
+  .spaces__grid .space-card__note > a {
+    display: none;
+  }
+  .spaces__grid .space-card__body {
+    padding: 0.6rem 0.65rem 0.7rem;
+    gap: 0.4rem;
+  }
+  .spaces__grid .space-card__name {
+    font-size: 0.92rem;
+  }
+  .spaces__grid .space-card__note {
+    margin: 0;
+    font-size: 0.8rem;
+  }
+  .spaces__grid .space-card__body .btn {
+    padding: 0.55rem 0.4rem;
+    font-size: 0.84rem;
+    line-height: 1.25;
+  }
+}
+/* Five Temples, five Moments: one row, no lonely card on a second one. */
+@media (min-width: 1180px) {
+  .cards-in-one-row {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
 }
 .space-card {
   display: flex;

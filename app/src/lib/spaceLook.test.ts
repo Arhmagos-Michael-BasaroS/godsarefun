@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { DEVNET_LIVE_SPACES } from '../config/shrine';
 import { fileURLToPath } from 'node:url';
-import { SHOWCASE_ALTARS, STYLE_IDS, canPlayLoops, hashOf, loopUri, ownLook, previewUri, readChosenLook, saveChosenLook } from './spaceLook';
+import { SHOWCASE_ALTARS, STYLE_IDS, canPlayLoops, hashOf, loopUri, ownLook, ownLoopUri, ownPictureUri, previewUri, readChosenLook, saveChosenLook } from './spaceLook';
 
 const memory = () => {
   const m = new Map<string, string>();
@@ -142,5 +142,19 @@ describe('hover loops', () => {
   });
   it('sit beside the stills', () => {
     expect(loopUri('temple', 's9_circuiticus')).toBe('/previews/loops/temple_s9_circuiticus.mp4');
+  });
+});
+
+describe('the picture of one space', () => {
+  it('every open space with a statue has its own photograph, and no two share one', () => {
+    const withStatue = DEVNET_LIVE_SPACES.filter((s) => ownLook(s.spaceId).hero === 'statue');
+    const uris = withStatue.map((s) => ownPictureUri(s.spaceId)!);
+    expect(new Set(uris).size).toBe(withStatue.length);
+    for (const uri of [...uris, ...uris.map(ownLoopUri)]) expect(existsSync(fileURLToPath(new URL(`../../public${uri}`, import.meta.url))), uri).toBe(true);
+  });
+
+  it('a space without a statue, any other token and an Altar show the picture of their style', () => {
+    const without = DEVNET_LIVE_SPACES.filter((s) => ownLook(s.spaceId).hero !== 'statue').map((s) => s.spaceId);
+    for (const id of [...without, 'So11111111111111111111111111111111111111112', 'my-altar', undefined]) expect(ownPictureUri(id)).toBeUndefined();
   });
 });

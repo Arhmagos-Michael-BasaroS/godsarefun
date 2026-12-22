@@ -91,7 +91,7 @@ export function StormySkies() {
               const count = lanterns[shrine.mint];
               return (
                 <article key={shrine.mint} className="shrine-card shrine-card--pictured">
-                  <SpacePreview kind="shrine" styleId={ownLook(shrine.mint).styleId} />
+                  <SpacePreview kind="shrine" styleId={ownLook(shrine.mint).styleId} spaceId={shrine.mint} />
                   <div className="shrine-card__top">
                     {shrine.imageUrl ? (
                       <img src={shrine.imageUrl} alt="" className="token-avatar" loading="lazy" />

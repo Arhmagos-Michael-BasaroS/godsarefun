@@ -834,6 +834,7 @@ code {
   border: 1px solid transparent;
   font-weight: 600;
   font-size: 0.92rem;
+  text-align: center;
   cursor: pointer;
   transition: opacity 0.15s ease, transform 0.12s ease;
 }
@@ -1173,7 +1174,7 @@ code {
 
 .arena-row {
   display: grid;
-  grid-template-columns: 52px 176px minmax(0, 1.3fr) minmax(240px, 1fr) 168px;
+  grid-template-columns: 52px 176px minmax(0, 1fr) 336px 168px;
   gap: 1rem;
   align-items: center;
   padding: 0.9rem 1rem;
@@ -1203,6 +1204,12 @@ code {
   border: 1px solid var(--border-soft);
 }
 
+/* Too small for labels, and the row itself says what kind of space it is. */
+.arena-row__thumb .space-preview__kind,
+.arena-row__thumb .space-preview__style {
+  display: none;
+}
+
 .arena-row__main {
   min-width: 0;
   display: flex;
@@ -1230,8 +1237,12 @@ code {
 
 .arena-row__metrics {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: 1.15fr 0.85fr 1.2fr;
   gap: 0.45rem;
+}
+.arena-row__metrics .stat-tile__label,
+.arena-row__metrics .stat-tile__value {
+  white-space: nowrap;
 }
 
 .arena-row__cta {
@@ -1250,14 +1261,25 @@ code {
 }
 
 @media (max-width: 600px) {
+  /* The picture beside the name, not above it: seventeen rows are a long way for a thumb. */
   .arena-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: 124px minmax(0, 1fr);
+    gap: 0.6rem 0.8rem;
+    padding: 0.8rem;
   }
   .arena-row__rank {
+    grid-column: 1 / -1;
     text-align: left;
+    line-height: 1;
   }
-  .arena-row__metrics {
-    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  .arena-row__metrics .stat-tile {
+    padding: 0.45rem 0.5rem;
+  }
+  .arena-row__metrics .stat-tile__label {
+    font-size: 0.69rem;
+  }
+  .arena-row__metrics .stat-tile__value {
+    font-size: 0.88rem;
   }
 }
 

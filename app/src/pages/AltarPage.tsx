@@ -49,7 +49,7 @@ export function AltarPage() {
   const { wallet = 'demo' } = useParams<{ wallet: string }>();
   const [searchParams] = useSearchParams();
   const showcase = wallet === 'demo' ? SHOWCASE_ALTARS.find((a) => a.id === searchParams.get('showcase')) : undefined;
-  const [look, setLook, lookChanged] = useSpaceLook(showcase ? `altar:${showcase.id}` : `altar:${wallet}`, showcase?.styleId);
+  const [look, setLook, lookChanged] = useSpaceLook(showcase ? `altar:${showcase.id}` : `altar:${wallet}`, showcase && { styleId: showcase.styleId });
   const [brightness, setBrightness] = useBrightness();
   const [quality, setQuality] = useQuality();
   const altarHero = useMemo(() => altarCentre(wallet, look.styleId), [wallet, look.styleId]);

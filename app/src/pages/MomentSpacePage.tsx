@@ -19,7 +19,7 @@ export function MomentSpacePage() {
 
   const [look, setLook, lookChanged] = useSpaceLook(
     moment ? `moment:${moment.slug}` : 'moment:missing',
-    moment?.styleId
+    moment && { styleId: moment.styleId, renderAppearance: moment.renderAppearance }
   );
   const [brightness, setBrightness] = useBrightness();
   const [quality, setQuality] = useQuality();
@@ -184,13 +184,12 @@ export function MomentSpacePage() {
                   Share Card
                 </button>
               )}
-              <button
-                type="button"
-                className="btn btn--ghost btn--sm"
-                onClick={() => setDrawerOpen(true)}
-              >
-                Temple mechanics ?
-              </button>
+              {/* It explains Grace, Power and Astral: a memorial has none of them. */}
+              {!isQuietMemorial && (
+                <button type="button" className="btn btn--ghost btn--sm" onClick={() => setDrawerOpen(true)}>
+                  Temple mechanics ?
+                </button>
+              )}
             </div>
           </div>
 
@@ -216,6 +215,7 @@ export function MomentSpacePage() {
 
         <SpaceLookBar
           kind="temple"
+          fixedCentre
           look={look}
           onChange={setLook}
           changed={lookChanged}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { STYLES } from '../scene/styles';
 import type { StyleId } from '../scene/types';
-import { canPlayLoops, loopUri, previewUri, type SpaceKindName } from '../lib/spaceLook';
+import { canPlayLoops, loopUri, ownLoopUri, ownPictureUri, previewUri, type SpaceKindName } from '../lib/spaceLook';
 
 const KIND_LABEL: Record<SpaceKindName, string> = { temple: 'Temple', shrine: 'Shrine', altar: 'Altar' };
 
@@ -15,28 +15,32 @@ const loopsAllowed = () =>
 /**
  * The picture at the top of a card: the space in its own style, with its kind and style on it.
  * While a mouse rests on the card, a short loop of the same space plays over the still (computers only).
- * A space with a statue of its own (a Moment) brings its own `picture`; the shared loop shows another statue, so none plays.
+ * A space with a statue of its own (a Moment's `picture`, or an open space by its `spaceId`) shows its own photograph and
+ * its own loop. A memorial stays still: it is a quiet place.
  */
 export function SpacePreview({
   kind,
   styleId,
   label,
   picture,
+  spaceId,
 }: {
   kind: SpaceKindName;
   styleId: StyleId;
   label?: string;
   picture?: { uri: string; alt: string; tone: 'moment' | 'memorial' };
+  spaceId?: string;
 }) {
   const style = STYLES[styleId];
-  const ownPicture = Boolean(picture);
+  const own = picture?.uri ?? ownPictureUri(spaceId);
+  const still = picture?.tone === 'memorial';
   const box = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState(false);
   const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     const card = box.current?.closest('article') ?? box.current;
-    if (!card || ownPicture || !loopsAllowed()) return undefined;
+    if (!card || still || !loopsAllowed()) return undefined;
     const on = () => setHovered(true);
     const off = () => {
       setHovered(false);
@@ -48,12 +52,12 @@ export function SpacePreview({
       card.removeEventListener('mouseenter', on);
       card.removeEventListener('mouseleave', off);
     };
-  }, [ownPicture]);
+  }, [still]);
 
   return (
     <div className="space-preview" ref={box}>
       <img
-        src={picture?.uri ?? previewUri(kind, styleId)}
+        src={own ?? previewUri(kind, styleId)}
         alt={picture?.alt ?? `${KIND_LABEL[kind]} in the ${style.name} style`}
         width={640}
         height={360}
@@ -63,7 +67,7 @@ export function SpacePreview({
       {hovered && (
         <video
           className={`space-preview__loop${playing ? ' is-playing' : ''}`}
-          src={loopUri(kind, styleId)}
+          src={own ? ownLoopUri(own) : loopUri(kind, styleId)}
           muted
           loop
           autoPlay

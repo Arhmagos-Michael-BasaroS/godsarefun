@@ -11,6 +11,7 @@ import {
   saveMomentVigilState,
   verifyMemorialProposal,
 } from './moments';
+import { ownLoopUri } from './spaceLook';
 
 describe('Moments & Event Memorials v1.15', () => {
   it('ships all 4 Wave-1 Cultural Moments and the Punch Quiet Memorial with verified hero GLBs', () => {
@@ -120,6 +121,10 @@ describe('the cards on /m', () => {
   it('the Worker names the same statues as the site', () => {
     const worker = readFileSync('../worker/src/eternal.ts', 'utf8');
     for (const m of MOMENTS_CATALOG) expect(worker, m.slug).toContain(`'${m.statueUri}'`);
+  });
+
+  it('every light Moment has its own loop on disk; a memorial has none, it stays still', () => {
+    for (const m of MOMENTS_CATALOG) expect(existsSync(`public${ownLoopUri(momentPictureUri(m.slug))}`), m.slug).toBe(m.mode !== 'memorial');
   });
 
   it('every Moment has its own picture on disk, and no two share one', () => {

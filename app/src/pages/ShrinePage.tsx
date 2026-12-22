@@ -714,10 +714,7 @@ export function ShrinePage() {
               <div className="hud-section__head">
                 <h2>{isTempleSpace ? 'Temple Status' : 'Three Plain-English Omens'}</h2>
                 {/* A Temple has no token, so no Coingecko data and no Coingecko badge (its numbers are on-chain). */}
-                <p className="quiet-hint">
-                Your Daily Vigil Streak: <strong>{streak.currentStreak} day(s)</strong> ({streak.tierLabel} · {streak.embers} Embers).
-              </p>
-              {!isTempleSpace && (
+                {!isTempleSpace && (
                   <AttributionBadge
                     meta={marketSky?.meta}
                     updatedAtIso={omensData?.attribution.updatedAtIso}
@@ -812,10 +809,7 @@ export function ShrinePage() {
                         ? `Live Omen data could not be loaded (${omensError}).`
                         : 'Live Omen data is unavailable right now.'}
                   </span>
-                  <p className="quiet-hint">
-                Your Daily Vigil Streak: <strong>{streak.currentStreak} day(s)</strong> ({streak.tierLabel} · {streak.embers} Embers).
-              </p>
-              {!isTempleSpace && (
+                  {!isTempleSpace && (
                     <button
                       type="button"
                       className="btn btn--secondary btn--sm"

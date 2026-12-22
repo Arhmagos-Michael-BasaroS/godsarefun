@@ -156,6 +156,7 @@ export function ArenaPage() {
                 <SpacePreview
                   kind={entry.kind === 'Temple' ? 'temple' : 'shrine'}
                   styleId={entry.styleId}
+                  spaceId={entry.spaceId}
                 />
               </Link>
 
