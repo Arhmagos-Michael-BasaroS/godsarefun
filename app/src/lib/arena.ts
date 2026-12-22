@@ -33,13 +33,18 @@ export interface AltarPowerSummary {
   progressPct: number;
 }
 
+/** What prayers may add to a space's Power, in percent of its sales. Prayers cost almost nothing, so they can't buy a rank. */
+const PRAYER_CAP_PERCENT = 15n;
+
 /**
- * Freeze v1.14 internal Power score: counts primary offerings plus daily prayers
- * strictly as internal Power units (never shown in dollars).
+ * Freeze v1.14 internal Power score: primary offerings plus daily prayers (10 each, at most 15 % of the offerings),
+ * strictly as internal Power units (never shown in dollars). It takes the sales, not the program's `tp_cents`: the
+ * program has already added every prayer to that number, without a limit.
  */
-export function computeInternalPowerUnits(tpCents: bigint, prayersTotal: bigint): number {
-  const raw = Number(tpCents) + Number(prayersTotal) * 10;
-  return Number.isFinite(raw) ? Math.max(0, Math.round(raw)) : 0;
+export function computeInternalPowerUnits(space: { paidCentsTotal: bigint; prayersTotal: bigint }): number {
+  const prayed = space.prayersTotal * 10n;
+  const cap = (space.paidCentsTotal * PRAYER_CAP_PERCENT) / 100n;
+  return Number(space.paidCentsTotal + (prayed < cap ? prayed : cap));
 }
 
 /** Formats Power using internal unit suffixes (TP / SP) with zero currency symbols. */
@@ -127,7 +132,7 @@ export async function fetchArenaSpaces(
           tpCents: decoded.tpCents,
           prayersTotal: decoded.prayersTotal,
           burnedRaw: decoded.burnedRaw,
-          internalPower: computeInternalPowerUnits(decoded.tpCents, decoded.prayersTotal),
+          internalPower: computeInternalPowerUnits(decoded),
         };
       } catch {
         return entry;

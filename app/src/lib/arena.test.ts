@@ -26,7 +26,7 @@ const makeEntry = (overrides: Partial<ArenaSpaceEntry>): ArenaSpaceEntry => ({
 
 describe('God Arena power math and rankings (Freeze v1.14)', () => {
   it('computes internal Power units and formats without currency symbols', () => {
-    const units = computeInternalPowerUnits(1250n, 4n);
+    const units = computeInternalPowerUnits({ paidCentsTotal: 1250n, prayersTotal: 4n });
     expect(units).toBe(1290);
 
     const templeText = formatInternalPower(units, 'Temple');
@@ -35,6 +35,33 @@ describe('God Arena power math and rankings (Freeze v1.14)', () => {
     expect(shrineText).toBe('420 SP');
     expect(templeText).not.toContain('$');
     expect(shrineText).not.toContain('$');
+  });
+
+  describe('prayers add at most 15 % of the sales, so a rank cannot be prayed up', () => {
+    const power = (paidCentsTotal: bigint, prayersTotal: bigint) => computeInternalPowerUnits({ paidCentsTotal, prayersTotal });
+
+    it('without sales there is no Power, however many prayers', () => {
+      expect(power(0n, 0n)).toBe(0);
+      expect(power(0n, 100_000n)).toBe(0);
+    });
+
+    it('a few sales and thousands of prayers: only 15 % is added', () => {
+      expect(power(500n, 5_000n)).toBe(575);
+      expect(power(100_000n, 1_000_000n)).toBe(115_000);
+    });
+
+    it('is exact at the edge, and rounds down', () => {
+      expect(power(1_000n, 14n)).toBe(1_140); // 140 < 150
+      expect(power(1_000n, 15n)).toBe(1_150); // 150 = 150
+      expect(power(1_000n, 16n)).toBe(1_150); // 160 > 150
+      expect(power(333n, 100n)).toBe(382); // 15 % = 49.95
+    });
+
+    it('spaces without sales stand in the order of their prayers, below every space with one', () => {
+      const entry = (symbol: string, paid: bigint, prayersTotal: bigint) => makeEntry({ symbol, spaceId: symbol, prayersTotal, internalPower: power(paid, prayersTotal) });
+      const board = sortArenaSpaces([entry('FEW', 0n, 2n), entry('MANY', 0n, 9_000n), entry('SOLD', 100n, 0n)], 'power', 'all');
+      expect(board.map((e) => e.symbol)).toEqual(['SOLD', 'MANY', 'FEW']);
+    });
   });
 
   it('sorts Power and Followers boards cleanly and filters Temple vs Shrine', () => {

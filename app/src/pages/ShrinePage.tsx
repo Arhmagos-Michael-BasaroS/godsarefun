@@ -587,7 +587,7 @@ export function ShrinePage() {
                   >
                     Devnet Open ·{' '}
                     {formatInternalPower(
-                      computeInternalPowerUnits(onChain.space.tpCents, onChain.space.prayersTotal),
+                      computeInternalPowerUnits(onChain.space),
                       onChain.space.kind
                     )}{' '}
                     ↗
@@ -730,7 +730,7 @@ export function ShrinePage() {
                     </span>
                     <span className="stat-tile__value">
                       {formatInternalPower(
-                        computeInternalPowerUnits(onChain.space.tpCents, onChain.space.prayersTotal),
+                        computeInternalPowerUnits(onChain.space),
                         onChain.space.kind
                       )}
                     </span>
@@ -1151,7 +1151,7 @@ export function ShrinePage() {
             : `$${displaySymbol} Token Shrine & Omens`,
           statPrimaryLabel: isTempleSpace ? 'Temple Power' : 'Shrine Shine',
           statPrimaryValue: onChain?.space
-            ? formatInternalPower(computeInternalPowerUnits(onChain.space.tpCents, onChain.space.prayersTotal), onChain.space.kind)
+            ? formatInternalPower(computeInternalPowerUnits(onChain.space), onChain.space.kind)
             : `0 ${isTempleSpace ? 'TP' : 'SP'}`,
           statSecondaryLabel: 'Lanterns Lit',
           statSecondaryValue: onChain?.space ? onChain.space.prayersTotal.toString() : String(lanternCount),
