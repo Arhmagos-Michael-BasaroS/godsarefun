@@ -124,10 +124,12 @@ export async function loadCardItem(card: NftCardData & { imageUri: string }): Pr
   return { object, dispose: handle.dispose };
 }
 
-/** The pedestal: two steps of dark violet stone with gold bands. Its top is y = 0. */
-export function createPedestal(): StudioItem {
+const STONE = '#1f1533';
+
+/** The pedestal: two steps of dark stone with gold bands. Its top is y = 0. `tint` gives the stone another colour. */
+export function createPedestal(): StudioItem & { tint: (stone: string | null) => void } {
   const object = new THREE.Group();
-  const stone = new THREE.MeshStandardMaterial({ color: '#1f1533', roughness: 0.46, metalness: 0.15 });
+  const stone = new THREE.MeshStandardMaterial({ color: STONE, roughness: 0.46, metalness: 0.15 });
   const gold = new THREE.MeshStandardMaterial({ color: '#e3b65c', roughness: 0.26, metalness: 1 });
   const disc = (top: number, bottom: number, height: number, y: number) => {
     const mesh = new THREE.Mesh(new THREE.CylinderGeometry(top, bottom, height, 96), stone);
@@ -156,5 +158,5 @@ export function createPedestal(): StudioItem {
     stud.position.set(Math.cos(a) * 0.575, 0.002, Math.sin(a) * 0.575);
     object.add(stud);
   }
-  return { object, dispose: () => disposeTree(object) };
+  return { object, dispose: () => disposeTree(object), tint: (colour) => stone.color.set(colour ?? STONE) };
 }

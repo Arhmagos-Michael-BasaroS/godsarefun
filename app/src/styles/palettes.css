@@ -1,0 +1,252 @@
+/*
+ * The colours of the whole site, by meaning. Everything else in styles/ uses these names, so a palette is only a list of
+ * numbers. `red green blue`, to be used as rgb(var(--c-accent) / 0.4).
+ *
+ *   deep, well, panel, raised, glow   the page, a field, a card, a card on a card, a soft light behind
+ *   stone                             the pedestal on the shop's stage (a 3D scene reads it)
+ *   line, veil, shade                 hairlines; a darker field; shadows
+ *   accent, bright, second, title     the palette's own colour, its light and warm ends, the big headings
+ *   bright-text                       `bright` as ink (in the light palette it is dark)
+ *   fill, on-accent                   a coloured button, and the text on it
+ *   good, bad, info, violet           they mean something (the Omens), so the dark palettes share them
+ *
+ * lib/palettes.test.ts measures that text stays readable in every palette.
+ */
+:root {
+  --c-deep: 7 6 12;
+  --c-well: 9 7 16;
+  --c-panel: 18 14 29;
+  --c-raised: 25 19 41;
+  --c-glow: 34 24 54;
+  --c-stone: 31 21 51;
+  --c-stage: 67 44 108;
+  --c-line: 255 255 255;
+  --c-shade: 0 0 0;
+  --c-veil: 0 0 0;
+  --c-text: 245 236 218;
+  --c-soft: 217 209 230;
+  --c-muted: 181 173 196;
+  --c-accent: 240 196 117;
+  --c-fill: 240 196 117;
+  --c-bright: 248 213 141;
+  --c-bright-text: 248 213 141;
+  --c-second: 255 159 67;
+  --c-title: 255 233 189;
+  --c-on-accent: 26 18 6;
+  --c-good: 74 222 128;
+  --c-good-text: 187 247 208;
+  --c-good-deep: 22 60 38;
+  --c-info: 125 211 252;
+  --c-info-text: 224 242 254;
+  --c-info-deep: 36 69 95;
+  --c-bad: 251 113 133;
+  --c-bad-text: 253 164 175;
+  --c-violet: 180 136 251;
+  --c-violet-text: 214 198 254;
+  --c-crimson: 157 38 59;
+  --c-cloud: 148 163 184;
+}
+
+:root[data-palette='ember'] {
+  --c-deep: 11 7 6;
+  --c-well: 16 9 8;
+  --c-panel: 29 17 14;
+  --c-raised: 40 23 20;
+  --c-glow: 53 30 25;
+  --c-stone: 53 30 25;
+  --c-stage: 99 53 43;
+  --c-text: 246 231 229;
+  --c-soft: 230 212 209;
+  --c-muted: 195 176 172;
+  --c-accent: 255 163 122;
+  --c-fill: 255 163 122;
+  --c-bright: 255 205 178;
+  --c-bright-text: 255 205 178;
+  --c-second: 242 92 68;
+  --c-title: 255 226 211;
+  --c-on-accent: 34 12 6;
+}
+
+:root[data-palette='jade'] {
+  --c-deep: 4 10 8;
+  --c-well: 7 14 11;
+  --c-panel: 12 25 20;
+  --c-raised: 16 34 28;
+  --c-glow: 20 44 36;
+  --c-stone: 20 44 36;
+  --c-stage: 36 86 69;
+  --c-text: 230 245 240;
+  --c-soft: 210 229 222;
+  --c-muted: 173 194 187;
+  --c-accent: 122 224 176;
+  --c-fill: 122 224 176;
+  --c-bright: 186 246 214;
+  --c-bright-text: 186 246 214;
+  --c-second: 45 190 148;
+  --c-title: 214 250 232;
+  --c-on-accent: 5 28 20;
+}
+
+:root[data-palette='lagoon'] {
+  --c-deep: 5 8 12;
+  --c-well: 6 11 17;
+  --c-panel: 12 21 31;
+  --c-raised: 16 29 44;
+  --c-glow: 20 38 58;
+  --c-stone: 20 38 58;
+  --c-stage: 34 69 109;
+  --c-text: 227 237 247;
+  --c-soft: 207 218 231;
+  --c-muted: 170 183 197;
+  --c-accent: 122 206 245;
+  --c-fill: 122 206 245;
+  --c-bright: 186 230 252;
+  --c-bright-text: 186 230 252;
+  --c-second: 92 156 247;
+  --c-title: 214 239 253;
+  --c-on-accent: 5 20 38;
+}
+
+:root[data-palette='amethyst'] {
+  --c-deep: 9 4 12;
+  --c-well: 12 6 17;
+  --c-panel: 22 11 32;
+  --c-raised: 32 16 45;
+  --c-glow: 41 19 59;
+  --c-stone: 41 19 59;
+  --c-stage: 75 32 111;
+  --c-text: 238 226 248;
+  --c-soft: 221 203 236;
+  --c-muted: 185 166 202;
+  --c-accent: 205 172 255;
+  --c-fill: 205 172 255;
+  --c-bright: 228 210 255;
+  --c-bright-text: 228 210 255;
+  --c-second: 172 118 250;
+  --c-title: 238 226 255;
+  --c-on-accent: 26 10 46;
+}
+
+:root[data-palette='sakura'] {
+  --c-deep: 11 6 8;
+  --c-well: 15 8 11;
+  --c-panel: 28 15 21;
+  --c-raised: 40 20 29;
+  --c-glow: 52 26 38;
+  --c-stone: 52 26 38;
+  --c-stage: 98 45 68;
+  --c-text: 247 227 236;
+  --c-soft: 231 207 218;
+  --c-muted: 197 170 182;
+  --c-accent: 255 176 206;
+  --c-fill: 255 176 206;
+  --c-bright: 255 212 228;
+  --c-bright-text: 255 212 228;
+  --c-second: 240 112 162;
+  --c-title: 255 228 238;
+  --c-on-accent: 42 8 24;
+}
+
+:root[data-palette='obsidian'] {
+  --c-deep: 7 8 9;
+  --c-well: 10 11 13;
+  --c-panel: 19 20 24;
+  --c-raised: 27 29 33;
+  --c-glow: 35 37 44;
+  --c-stone: 35 37 44;
+  --c-stage: 62 67 80;
+  --c-text: 234 236 241;
+  --c-soft: 215 217 224;
+  --c-muted: 179 181 188;
+  --c-accent: 214 222 236;
+  --c-fill: 214 222 236;
+  --c-bright: 240 244 250;
+  --c-bright-text: 240 244 250;
+  --c-second: 160 176 204;
+  --c-title: 238 242 249;
+  --c-on-accent: 14 17 24;
+}
+
+:root[data-palette='marble'] {
+  color-scheme: light;
+  --c-deep: 245 240 230;
+  --c-well: 255 253 249;
+  --c-panel: 255 252 246;
+  --c-raised: 250 245 236;
+  --c-glow: 239 231 216;
+  --c-stone: 188 172 148;
+  --c-stage: 206 190 222;
+  --c-line: 70 48 24;
+  --c-shade: 120 98 66;
+  --c-veil: 226 214 192;
+  --c-text: 43 34 53;
+  --c-soft: 70 58 82;
+  --c-muted: 98 86 108;
+  --c-accent: 122 78 4;
+  --c-fill: 243 203 118;
+  --c-bright: 243 203 118;
+  --c-bright-text: 122 78 4;
+  --c-second: 236 156 58;
+  --c-title: 78 50 8;
+  --c-on-accent: 38 24 4;
+  --c-good: 22 118 62;
+  --c-good-text: 16 88 46;
+  --c-good-deep: 212 240 221;
+  --c-info: 8 86 138;
+  --c-info-text: 10 72 116;
+  --c-info-deep: 212 233 248;
+  --c-bad: 188 38 64;
+  --c-bad-text: 146 22 48;
+  --c-violet: 116 58 188;
+  --c-violet-text: 84 34 148;
+  --c-crimson: 166 34 58;
+  --c-cloud: 86 100 122;
+}
+
+/* A 3D room or a photograph is dark whatever the page is, so what lies on it keeps the dark look in the light palette. */
+:root[data-palette='marble'] :is(.shrine-stage, .space-preview, .scene-hover) {
+  color-scheme: dark;
+  --c-deep: 7 6 12;
+  --c-well: 9 7 16;
+  --c-panel: 18 14 29;
+  --c-raised: 25 19 41;
+  --c-glow: 34 24 54;
+  --c-stone: 31 21 51;
+  --c-stage: 67 44 108;
+  --c-line: 255 255 255;
+  --c-shade: 0 0 0;
+  --c-veil: 0 0 0;
+  --c-text: 245 236 218;
+  --c-soft: 217 209 230;
+  --c-muted: 181 173 196;
+  --c-accent: 240 196 117;
+  --c-fill: 240 196 117;
+  --c-bright: 248 213 141;
+  --c-bright-text: 248 213 141;
+  --c-second: 255 159 67;
+  --c-title: 255 233 189;
+  --c-on-accent: 26 18 6;
+  --c-good: 74 222 128;
+  --c-good-text: 187 247 208;
+  --c-good-deep: 22 60 38;
+  --c-info: 125 211 252;
+  --c-info-text: 224 242 254;
+  --c-info-deep: 36 69 95;
+  --c-bad: 251 113 133;
+  --c-bad-text: 253 164 175;
+  --c-violet: 180 136 251;
+  --c-violet-text: 214 198 254;
+  --c-crimson: 157 38 59;
+  --c-cloud: 148 163 184;
+  --bg-obsidian: rgb(var(--c-deep));
+  --bg-surface: rgb(var(--c-panel) / 0.84);
+  --bg-surface-strong: rgb(var(--c-raised) / 0.96);
+  --border-gold: rgb(var(--c-accent) / 0.24);
+  --border-soft: rgb(var(--c-line) / 0.1);
+  --text-primary: rgb(var(--c-text));
+  --text-muted: rgb(var(--c-muted));
+  --accent-gold: rgb(var(--c-accent));
+  --accent-amber: rgb(var(--c-second));
+  --accent-cyan: rgb(var(--c-info));
+  color: var(--text-primary);
+}

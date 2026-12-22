@@ -107,6 +107,12 @@ export class ShopStageEngine {
     this.dirty = true;
   }
 
+  /** The pedestal's stone in the page's palette; `null` = its own violet. */
+  tint(stone: string | null): void {
+    this.pedestal.tint(stone);
+    this.dirty = true;
+  }
+
   setTurning(on: boolean): void {
     this.turning = on;
     this.heldUntil = 0;

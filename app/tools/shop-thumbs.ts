@@ -12,7 +12,7 @@ import { loadPlateItem } from '../src/scene/talismanPlate';
 const SIZE = 512;
 const FILL = 0.8; // the item fills this much of the picture
 
-async function shoot(idPrefix = ''): Promise<Array<{ file: string; jpeg: string; fill: number }>> {
+async function shoot(idPrefix = ''): Promise<Array<{ file: string; jpeg: string; cut: string; fill: number }>> {
   const renderer = new THREE.WebGPURenderer({ antialias: true, alpha: true });
   await renderer.init();
   renderer.setClearColor(0x000000, 0);
@@ -73,15 +73,18 @@ async function shoot(idPrefix = ''): Promise<Array<{ file: string; jpeg: string;
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = SIZE;
     const ctx = canvas.getContext('2d')!;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(renderer.domElement, 0, 0, SIZE, SIZE);
+    const cut = canvas.toDataURL('image/webp', 0.86);
+    ctx.clearRect(0, 0, SIZE, SIZE);
     const glow = ctx.createRadialGradient(SIZE / 2, SIZE * 0.44, 0, SIZE / 2, SIZE * 0.44, SIZE * 0.72);
     glow.addColorStop(0, '#4a3176');
     glow.addColorStop(0.55, '#261942');
     glow.addColorStop(1, '#120c20');
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, SIZE, SIZE);
-    ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(renderer.domElement, 0, 0, SIZE, SIZE);
-    shots.push({ file: work.pictureUri!, jpeg: canvas.toDataURL('image/jpeg', 0.82), fill });
+    shots.push({ file: work.pictureUri!, jpeg: canvas.toDataURL('image/jpeg', 0.82), cut, fill });
     scene.remove(object);
     dispose();
   }

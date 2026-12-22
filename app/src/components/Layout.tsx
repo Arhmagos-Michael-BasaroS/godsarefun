@@ -8,6 +8,7 @@ import { DEVNET_LIVE_SPACES, SHRINE_PROGRAM_ID, devnetExplorerUrl } from '../con
 import { activePlace, navItems } from '../lib/siteNav';
 import { BrandMark } from './BrandMark';
 import { DevnetWalletModal } from './DevnetWalletModal';
+import { PaletteButton, PaletteList } from './PalettePicker';
 
 const TEMPLE_IDS = new Set(DEVNET_LIVE_SPACES.filter((s) => s.kind === 'Temple').map((s) => s.spaceId));
 const isTempleId = (spaceId: string) => TEMPLE_IDS.has(spaceId);
@@ -79,6 +80,7 @@ export function Layout({ children }: LayoutProps) {
             <button type="button" className="btn btn--ghost btn--sm site-header__guide" onClick={openGuide}>
               Devnet guide &amp; faucet
             </button>
+            <PaletteButton />
             <WalletMultiButton />
             <button
               type="button"
@@ -107,6 +109,7 @@ export function Layout({ children }: LayoutProps) {
             <button type="button" className="btn btn--ghost site-menu__guide" onClick={openGuide}>
               Devnet guide &amp; faucet
             </button>
+            <PaletteList />
             <p className="site-menu__note">
               <span className="pill pill--devnet">Devnet</span> Test coins, no real money.
             </p>

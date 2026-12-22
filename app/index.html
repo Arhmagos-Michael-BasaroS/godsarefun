@@ -25,8 +25,19 @@
     <meta name="twitter:description" content="Read the Omens, light a lantern, make an offering, keep your relics on My Altar. Solana devnet." />
     <meta name="twitter:image" content="https://godsare.fun/og-image.jpg?v=2" />
     <meta name="twitter:image:alt" content="godsare.fun — WebGPU 3D Token Shrines, Original Temples, God Arena, and Open Magic Shop on Solana Devnet" />
+    <!-- The visitor's palette, before the first paint (lib/palettes.ts writes it). -->
+    <style>
+      body { background-color: #07060c; color: #f5ecda; }
+      [data-palette='marble'] body { background-color: #f5f0e6; color: #2b2235; }
+    </style>
+    <script>
+      try {
+        var palette = localStorage.getItem('gaf.palette');
+        if (/^[a-z]+$/.test(palette || '') && palette !== 'vigil') document.documentElement.dataset.palette = palette;
+      } catch (e) {}
+    </script>
   </head>
-  <body style="background-color: #07060c; color: #f4ead5;">
+  <body>
     <noscript>godsare.fun needs JavaScript to open its Shrines.</noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>

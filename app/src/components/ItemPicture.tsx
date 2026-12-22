@@ -4,7 +4,8 @@ import type { ShopItem } from '../lib/magicShop';
 /** An item's own picture, or the neutral "no picture" tile. Never another item's picture. */
 export function ItemPicture({ item, alt = '' }: { item: Pick<ShopItem, 'pictureUri' | 'picturePending'>; alt?: string }) {
   const [broken, setBroken] = useState<string | null>(null);
-  const uri = item.pictureUri;
+  // Our studio pictures also exist cut out, so the palette shows behind them. NFT metadata keeps naming the JPEG.
+  const uri = item.pictureUri?.replace(/^\/thumbs\/(thumb_\w+)\.jpg$/, '/thumbs/cut/$1.webp');
   if (!uri && item.picturePending) return <span className="picture-pending" />;
   if (!uri || broken === uri) {
     return (

@@ -3,6 +3,7 @@ import { loadCardItem, loadModelItem, type StudioItem } from '../scene/shopStudi
 import { loadPlateItem } from '../scene/talismanPlate';
 import { ShopStageEngine } from '../scene/shopStageEngine';
 import type { ShopItem } from '../lib/magicShop';
+import { PALETTE_CHANGED, sceneColour } from '../lib/palettes';
 import { ItemPicture } from './ItemPicture';
 
 /** How to build an item for the stage; `null` when it has neither a model nor a picture. */
@@ -31,6 +32,9 @@ export default function ShopStage({ item }: { item: ShopItem | null }) {
   useEffect(() => {
     const engine = new ShopStageEngine(hostRef.current!, calm);
     let gone = false;
+    const tint = () => engine.tint(sceneColour('stone'));
+    tint();
+    window.addEventListener(PALETTE_CHANGED, tint);
     engine.start().then(
       (kind) => {
         if (gone) return;
@@ -45,6 +49,7 @@ export default function ShopStage({ item }: { item: ShopItem | null }) {
     );
     return () => {
       gone = true;
+      window.removeEventListener(PALETTE_CHANGED, tint);
       engineRef.current = null;
       engine.close();
     };
