@@ -10,6 +10,7 @@ import {
   meanOfferingPower,
   offeringLabel,
 } from './offerings';
+import { buildRealRingBuffer } from './realItems';
 import { createInitialRingBuffer, makeDemoOffering } from './ringBuffer';
 
 const PUBLIC_DIR = resolve(__dirname, '../../public');
@@ -94,6 +95,26 @@ describe('demo pool', () => {
     expect(makeDemoOffering(4, 'Front')).toEqual(makeDemoOffering(4, 'Front'));
     const items = createInitialRingBuffer('shrine').tiers.front.items;
     expect(items.filter((i) => i.catalogId).length).toBeGreaterThan(60);
+  });
+
+  it('the three steps of a room never carry the same sculpted piece in one column', () => {
+    const { upper, mid, front } = createInitialRingBuffer('shrine').tiers;
+    for (let i = 0; i < 60; i += 1) {
+      const column = [upper, mid, front].map((step) => step.items[i].catalogId).filter(Boolean);
+      expect(new Set(column).size, `place ${i}`).toBe(column.length);
+    }
+  });
+
+  it('a step never shows the same sculpted piece twice, not even where the line starts over', () => {
+    const real = buildRealRingBuffer('shrine', { offerings: [], relics: [], fill: true });
+    for (const buf of [createInitialRingBuffer('shrine'), createInitialRingBuffer('temple'), real]) {
+      for (const { items, visibleSlots } of Object.values(buf.tiers)) {
+        for (let first = 0; first < items.length; first += 1) {
+          const view = Array.from({ length: visibleSlots + 2 }, (_, i) => items[(first + i) % items.length].catalogId).filter(Boolean);
+          expect(new Set(view).size, `from place ${first}`).toBe(view.length);
+        }
+      }
+    }
   });
 
   it('averages the weight of a tier, so the power does not flicker as the line moves', () => {

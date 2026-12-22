@@ -99,6 +99,47 @@ export const OFFERING_CATALOG: readonly OfferingCatalogItem[] = [
     kind: 'food', sizeM: 0.22, fit: 'width', powerWeight: 11, decayDays: 2, tint: '#d6e6c8', imported: true,
     summary: 'Frothy matcha, a bamboo whisk and a scoop on black lacquer.',
   }),
+  // Sculpted by Arhmagos in Hunyuan 3.1, 22 Dec; made light and lit by Cuserob's intake line. A living flame burns on each wick.
+  item('vigil_candles', 'Vigil Candles', 'Vigil Candles on Brass', {
+    kind: 'candle', sizeM: 0.24, fit: 'width', powerWeight: 20, decayDays: 7, tint: '#ffcf8a', imported: true,
+    summary: 'Four ivory candles with fresh wax tears, on a hammered brass tray.',
+  }),
+  item('beeswax_tapers', 'Beeswax Tapers', 'Twin Beeswax Tapers', {
+    kind: 'candle', sizeM: 0.22, fit: 'height', powerWeight: 16, decayDays: 7, tint: '#ffb347', imported: true,
+    summary: 'Two honey-gold tapers dripping over a holder of carved oak.',
+  }),
+  item('floating_lotus_lamp', 'Lotus Lamp', 'Floating Lotus Lamp', {
+    kind: 'candle', sizeM: 0.24, fit: 'width', powerWeight: 18, decayDays: 7, tint: '#ffc3d8', imported: true,
+    summary: 'A porcelain lotus with a small flame at its heart, afloat on a jade dish.',
+  }),
+  item('paper_lantern_round', 'Paper Lantern', 'Crimson Paper Lantern', {
+    kind: 'candle', sizeM: 0.27, fit: 'height', powerWeight: 18, decayDays: 7, tint: '#ff7a4a', imported: true,
+    summary: 'A round paper lantern with bamboo ribs, a bent bamboo handle and a long tassel.',
+  }),
+  item('incense_coil', 'Incense Coil', 'Hanging Incense Coil', {
+    kind: 'incense', sizeM: 0.25, fit: 'height', powerWeight: 12, decayDays: 3, tint: '#c2ad94', imported: true,
+    summary: 'A slow spiral of incense on a curved bronze hanger, over its ash dish.',
+  }),
+  item('incense_celadon_vase', 'Celadon Incense', 'Celadon Incense Vase', {
+    kind: 'incense', sizeM: 0.24, fit: 'height', powerWeight: 10, decayDays: 1, tint: '#b9c9c2', imported: true,
+    summary: 'Six incense sticks smoking in a pale sea-green vase.',
+  }),
+  item('amber_chalice', 'Amber Chalice', 'Amber Glass Chalice', {
+    kind: 'relic', sizeM: 0.25, fit: 'height', powerWeight: 24, decayDays: 30, tint: '#ffb24d', imported: true,
+    summary: 'Dark amber glass under gold lace, on a carved gold stem and a black stone base.',
+  }),
+  item('jade_oil_lamp', 'Jade Oil Lamp', 'Leaf-Shaped Jade Oil Lamp', {
+    kind: 'candle', sizeM: 0.24, fit: 'width', powerWeight: 16, decayDays: 7, tint: '#d8f0a8', imported: true,
+    summary: 'A folded jade leaf full of pale oil, with one flame in the middle.',
+  }),
+  item('gongfu_tea_set', 'Clay Tea Set', 'Clay Tea Set on Bamboo', {
+    kind: 'food', sizeM: 0.24, fit: 'width', powerWeight: 11, decayDays: 2, tint: '#e2d3bf', imported: true,
+    summary: 'A small clay teapot and two steaming cups on a slatted bamboo tray.',
+  }),
+  item('peach_fruit_bowl', 'Fruit Bowl', 'Peaches & Pomegranate', {
+    kind: 'food', sizeM: 0.21, fit: 'width', powerWeight: 12, decayDays: 3, tint: '#ffd0b8', imported: true,
+    summary: 'Ripe peaches, dark plums and a split pomegranate, heaped in a glazed bowl.',
+  }),
 ];
 
 const BY_ID = new Map(OFFERING_CATALOG.map((o) => [o.id, o]));
@@ -111,31 +152,43 @@ export function getOfferingCatalogItem(id: string | undefined): OfferingCatalogI
   return id ? BY_ID.get(id) : undefined;
 }
 
-/** Candles between the sculpted offerings: the shrine stays a place of candlelight. */
-const DEMO_SEQUENCE: ReadonlyArray<string | undefined> = [
-  'hc_circuit_arcana',
-  undefined,
-  'bol_filigree_gold',
-  'food_sushi_platter',
-  'bol_winged_seraph',
-  'hc_moon_sakura',
-  undefined,
-  'bol_cog_copper',
-  'lotus_blossom_bowl',
-  'bol_amethyst_crystal',
-  'incense_senko_censer',
-  'hc_cog_forge',
-  undefined,
-  'bol_runic_violet',
-  'tea_matcha_set',
-  'rin_bell_scroll',
-  'golden_cat_cushion',
-  'singularity_artifact',
-];
+/** How many places a demo line has. The row below closes into a circle of exactly this length. */
+export const DEMO_ROW_LENGTH = 100;
+/** Every fifth place is a plain candle: the shrine stays a place of candlelight. */
+const PLAIN_EVERY = 5;
+
+/**
+ * Which piece stands at each place of a demo line. Each place takes the piece that was shown longest ago, counted
+ * around the whole circle, and prefers another kind than its neighbours. So a step never shows the same piece twice,
+ * not even where the line starts over, and a new piece in the catalog finds its place by itself.
+ */
+function buildDemoRow(pieces: readonly OfferingCatalogItem[]): ReadonlyArray<string | undefined> {
+  const row: Array<OfferingCatalogItem | undefined> = [];
+  const places = new Map<string, number[]>(pieces.map((o) => [o.id, []]));
+  for (let at = 0; at < DEMO_ROW_LENGTH; at += 1) {
+    if (at % PLAIN_EVERY === 1) {
+      row.push(undefined);
+      continue;
+    }
+    const before = row.filter((o) => o !== undefined).slice(-2);
+    let best: OfferingCatalogItem | undefined;
+    let bestScore = -Infinity;
+    for (const o of pieces) {
+      const gaps = places.get(o.id)!.map((p) => Math.min(at - p, DEMO_ROW_LENGTH - at + p));
+      const score = Math.min(DEMO_ROW_LENGTH / 2, ...gaps) - (before.at(-1)?.kind === o.kind ? 6 : 0) - (before.at(-2)?.kind === o.kind ? 2 : 0);
+      if (score > bestScore) [best, bestScore] = [o, score];
+    }
+    if (best) places.get(best.id)!.push(at);
+    row.push(best);
+  }
+  return row.map((o) => o?.id);
+}
+
+const DEMO_ROW = buildDemoRow(OFFERING_CATALOG);
 
 export function demoCatalogIdFor(index: number): string | undefined {
-  const n = DEMO_SEQUENCE.length;
-  return DEMO_SEQUENCE[((index % n) + n) % n];
+  const n = DEMO_ROW.length;
+  return DEMO_ROW[((index % n) + n) % n];
 }
 
 export function designFromCatalog(o: OfferingCatalogItem, id: string): OfferingDesign {

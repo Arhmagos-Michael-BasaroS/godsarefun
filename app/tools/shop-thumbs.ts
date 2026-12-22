@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { buildKeyShelf } from '../src/lib/atalismanKeys';
 import { buildStaticShopCatalog } from '../src/lib/magicShop';
+import { MEMORIAL_SYMBOLS } from '../src/lib/memorialSymbols';
 import { STUDIO_FOV, eachVertex, lightStudio, loadModelItem } from '../src/scene/shopStudio';
 import { createContactShadowTexture } from '../src/scene/pbrTextures';
 import { loadPlateItem } from '../src/scene/talismanPlate';
@@ -32,7 +33,9 @@ async function shoot(idPrefix = ''): Promise<Array<{ file: string; jpeg: string;
   scene.add(ground);
 
   const shots = [];
-  for (const work of [...buildStaticShopCatalog(), ...buildKeyShelf()].filter((w) => w.id.startsWith(idPrefix))) {
+  // The memorial signs stand in the same light, for the form that lets people choose one.
+  const signs = MEMORIAL_SYMBOLS.map((s) => ({ id: `symbol-${s.id}`, glbUri: s.statueUri, plateUri: undefined, pictureUri: s.thumbUri }));
+  for (const work of [...buildStaticShopCatalog(), ...buildKeyShelf(), ...signs].filter((w) => w.id.startsWith(idPrefix))) {
     const { object, dispose } = await (work.plateUri ? loadPlateItem(work.plateUri) : loadModelItem(work.glbUri!));
     scene.add(object);
     const box = new THREE.Box3();

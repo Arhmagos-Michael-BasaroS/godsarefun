@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Renders the Magic Shop's icon pictures from the real models: node scripts/render-shop-thumbs.mjs [first letters of the ids]
-// Without letters: all 44 (36 studio works, 8 aTalisman-M Keys). With `key-`: only the Keys.
+// Without letters: all of them: the studio works, the aTalisman-M Keys and the memorial signs (`symbol-`).
 // Needs the dependencies of app/ and e2e/. Writes app/public/thumbs/*.jpg at the paths the catalog names, and the same
 // pictures cut out (no background) to app/public/thumbs/cut/*.webp.
 import { spawn } from 'node:child_process';
@@ -43,7 +43,7 @@ try {
   page.setDefaultTimeout(0);
   const prefix = process.argv[2] ?? '';
   const shots = await page.evaluate((p) => window.shootShopThumbs(p), prefix);
-  if (prefix ? shots.length === 0 : shots.length !== 44) throw new Error(`Expected ${prefix ? 'some' : 44} pictures, got ${shots.length}`);
+  if (shots.length < (prefix ? 1 : 54)) throw new Error(`Too few pictures: ${shots.length}`);
   mkdirSync(path.join(root, 'app/public/thumbs/cut'), { recursive: true });
   for (const { file, jpeg, cut, fill } of shots) {
     // The same picture without a background, for the shop's own tiles.

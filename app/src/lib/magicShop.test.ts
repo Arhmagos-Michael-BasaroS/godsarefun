@@ -1,3 +1,4 @@
+import { OFFERING_CATALOG } from '../scene/offerings';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -49,13 +50,14 @@ function chainItems(metadata = new Map(LISTED.map((l) => [uriOf(l.file), readMet
 }
 
 describe('Open Magic Shop catalog and filters', () => {
-  it('has 36 studio works, each with its own model and picture on disk', () => {
+  it('shows every offering, relic and decoration of the catalogs, each with its own model and picture on disk', () => {
     const items = buildStaticShopCatalog();
-    expect(items.filter((i) => i.category === 'offering').length).toBe(15);
+    expect(items.filter((i) => i.category === 'offering').length).toBe(OFFERING_CATALOG.length);
     expect(items.filter((i) => i.category === 'relic').length).toBe(3);
     expect(items.filter((i) => i.category === 'decor').length).toBe(18);
-    expect(new Set(items.map((i) => i.id)).size).toBe(36);
-    expect(new Set(items.map((i) => i.pictureUri)).size).toBe(36);
+    expect(items.length).toBeGreaterThanOrEqual(38);
+    expect(new Set(items.map((i) => i.id)).size).toBe(items.length);
+    expect(new Set(items.map((i) => i.pictureUri)).size).toBe(items.length);
     for (const item of items) {
       expect(existsSync(`public${item.glbUri}`), item.glbUri).toBe(true);
       expect(existsSync(`public${item.pictureUri}`), item.pictureUri).toBe(true);

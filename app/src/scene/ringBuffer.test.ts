@@ -14,6 +14,7 @@ import {
   injectOfferingAtNext,
   makeDemoCard,
   makeDemoOffering,
+  nextInLine,
   sampleVisibleTierSlots,
   stepRingBuffer,
   wrapIndex,
@@ -51,6 +52,22 @@ describe('ringBuffer 366-NFT pool', () => {
     const visible = sampleVisibleTierSlots(buf.tiers.front, 'photoreal', 'universal');
     expect(visible.length).toBeGreaterThan(0);
     expect(visible.length).toBeLessThanOrEqual(buf.tiers.front.visibleSlots);
+  });
+
+  it('names the pieces just outside a moving line, on both sides, so their models can load before they show', () => {
+    const { front } = createInitialRingBuffer('shrine').tiers;
+    front.headPos = 0.4;
+    const seen = sampleVisibleTierSlots(front, 'photoreal', 'universal').map((slot) => slot.itemIndex);
+    const next = nextInLine(front, 2).map((o) => front.items.indexOf(o));
+    expect(next.sort((x, y) => x - y)).toEqual([front.visibleSlots, front.visibleSlots + 1, 98, 99]);
+    expect(next.filter((i) => seen.includes(i))).toEqual([]);
+
+    // Wherever the line goes in the next second, each new piece was named before.
+    const named = new Set([...seen, ...next]);
+    front.headPos = 1.4;
+    for (const slot of sampleVisibleTierSlots(front, 'photoreal', 'universal')) expect(named.has(slot.itemIndex)).toBe(true);
+    front.items = [];
+    expect(nextInLine(front)).toEqual([]);
   });
 
   it('pauses tier motion when hovered and advances shelf prime timers', () => {

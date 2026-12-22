@@ -3,7 +3,6 @@ import {
   float,
   instancedDynamicBufferAttribute,
   interleavedGradientNoise,
-  mix,
   positionGeometry,
   screenCoordinate,
   smoothstep,
@@ -13,6 +12,7 @@ import {
   vec4,
 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { FLAME_SHARE, flameGeometry, flameHeart } from './wickFlame';
 
 /** One drawable piece of an offering (one material). */
 export interface OfferingPart {
@@ -173,12 +173,6 @@ const FLAME_TONGUES: ReadonlyArray<readonly [number, number, number, number, str
 ];
 const PUFFS = 4;
 
-/** A teardrop one unit tall, standing on its base. */
-function flameGeometry(): THREE.BufferGeometry {
-  const profile: ReadonlyArray<readonly [number, number]> = [[0, 0], [0.11, 0.05], [0.175, 0.18], [0.16, 0.36], [0.095, 0.62], [0.035, 0.85], [0, 1]];
-  return new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 10);
-}
-
 /**
  * Draws every offering in the space as instances: all the copies of one part are a single draw call.
  * Glows and smoke are one more shared, additive layer. Use: begin() → push()… → commit() each frame.
@@ -220,10 +214,7 @@ export class OfferingField<R> {
     this.group.add(this.billboards);
 
     // Added light disappears against a bright sky, so each flame also has a solid heart.
-    const heart = new THREE.MeshBasicNodeMaterial();
-    const up = positionGeometry.y;
-    heart.colorNode = mix(vec3(1.0, 0.36, 0.06), vec3(1.0, 0.86, 0.5), smoothstep(0.02, 0.5, up)).mul(1.5);
-    this.flameCore = new THREE.InstancedMesh(flameGeometry(), heart, capacity);
+    this.flameCore = new THREE.InstancedMesh(flameGeometry(), flameHeart(), capacity);
     this.flameCore.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.flameCore.frustumCulled = false;
     this.flameCore.visible = false;
@@ -323,9 +314,11 @@ export class OfferingField<R> {
         size: worldH, color: new THREE.Color(t.glowColor), glow: 0.24 * o.fade, smoke: true, seed: o.x * 5 + k * 1.7,
       });
     });
+    // A low, wide tray of candles carries flames as tall as a single candle of its width would.
+    const flameSize = Math.max(worldH, t.width * scale * 0.95);
     for (const f of t.flame) {
       this.pendingFlames.push({
-        x: o.x + f.x * scale, y: o.y + f.y * sy, z: o.z + f.z * scale + t.depth * scale * 0.06, size: worldH, glow: o.fade, seed: o.x * 11 + o.z * 5,
+        x: o.x + f.x * scale, y: o.y + f.y * sy, z: o.z + f.z * scale + t.depth * scale * 0.06, size: flameSize, glow: o.fade, seed: (o.x + f.x) * 11 + (o.z + f.z) * 5,
       });
     }
     if (o.burst !== undefined && o.burst < BURST_SECONDS) {
@@ -391,7 +384,7 @@ export class OfferingField<R> {
     this.flameCount = 0;
     for (const f of this.pendingFlames) {
       const beat = Math.sin(t * 8.3 + f.seed) * Math.sin(t * 5.1 + f.seed * 1.7);
-      const tall = f.size * (0.2 + 0.025 * beat);
+      const tall = f.size * (FLAME_SHARE + 0.025 * beat);
       const lean = Math.sin(t * 2.2 + f.seed) * f.size * 0.008;
       if (f.glow > 0.9 && this.flameCount < this.capacity) {
         this.dummy.position.set(f.x, f.y - tall * 0.06, f.z);

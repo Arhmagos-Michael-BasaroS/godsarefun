@@ -264,7 +264,7 @@ function mapDecorItem(c: CosmeticItem): ShopItem {
 
 /**
  * Builds the curated unbranded catalog from every verified 3D GLB + studio thumbnail in /public:
- * 15 sculpted Offerings, 3 sculpted Relics, and 18 Sanctuary Decorations (36 total).
+ * the sculpted Offerings, the sculpted Relics and the Sanctuary Decorations.
  */
 export function buildStaticShopCatalog(): ShopItem[] {
   const offerings = OFFERING_CATALOG.map(mapOfferingItem);

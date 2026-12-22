@@ -30,6 +30,7 @@ import { getCanonicalSlots, type SlotAnchorId } from './slots';
 import {
   applyTierDisplayConfig,
   createInitialRingBuffer,
+  nextInLine,
   getTotalPoolSize,
   injectCardToShelfQueue,
   injectOfferingAtNext,
@@ -307,6 +308,8 @@ export class WebGPUShrineEngine {
   private pressOnOffering: { x: number; y: number; ref: OfferingRef } | null = null;
   private reducedMotion = false;
   private worldBuildGen = 0;
+  private readonly askedOfferings = new Set<string>();
+  private readonly offeringLoader = new GLTFLoader();
 
   private startTimeMs = performance.now();
   private lastFrameMs = performance.now();
@@ -409,7 +412,10 @@ export class WebGPUShrineEngine {
       );
       this.scene.add(this.sky.group);
 
-      void this.loadOfferingModels();
+      for (const tier of Object.values(this.ringBuffer.tiers)) {
+        const seen = sampleVisibleTierSlots(tier, this.state.renderAppearance, this.state.compatibilityMode);
+        for (const item of [...seen.map((s) => s.item), ...nextInLine(tier)]) this.askOfferingModel(item.catalogId);
+      }
       await this.rebuildSpaceWorld();
       this.rebuildPipeline();
       this.bindEvents(renderer.domElement);
@@ -422,20 +428,20 @@ export class WebGPUShrineEngine {
     }
   }
 
-  /** Loads the sculpted offerings in the background; until then (or if one fails) a candle stands in. */
-  private async loadOfferingModels(): Promise<void> {
-    const loader = new GLTFLoader();
-    await Promise.all(
-      OFFERING_CATALOG.map(async (o) => {
-        try {
-          const gltf = await loadGlbSceneCached(resolvePublicAssetUrl(o.glbUri), loader);
-          if (this.aborted) return;
-          this.offeringField.setTemplate(templateFromScene(o.id, gltf.scene, { fit: o.fit, glowColor: o.tint }));
-        } catch (err) {
-          console.warn(`Offering model failed to load (${o.id}), showing a candle instead:`, err);
-        }
-      }),
-    );
+  /**
+   * Loads a sculpted offering in the background, once; until it is here (or if it fails) a candle stands in.
+   * A room asks only for what its steps show and for the next pieces in line, so the catalog can grow without slowing it.
+   */
+  private askOfferingModel(catalogId: string | undefined): void {
+    const o = getOfferingCatalogItem(catalogId);
+    if (!o || this.askedOfferings.has(o.id)) return;
+    this.askedOfferings.add(o.id);
+    loadGlbSceneCached(resolvePublicAssetUrl(o.glbUri), this.offeringLoader)
+      .then((gltf) => {
+        if (this.aborted) return;
+        this.offeringField.setTemplate(templateFromScene(o.id, gltf.scene, { fit: o.fit, glowColor: o.tint }));
+      })
+      .catch((err) => console.warn(`Offering model failed to load (${o.id}), showing a candle instead:`, err));
   }
 
   private applySpaceCamera(snap = false): void {
@@ -1077,7 +1083,9 @@ export class WebGPUShrineEngine {
         this.state.renderAppearance,
         this.state.compatibilityMode,
       );
+      for (const item of nextInLine(tier)) this.askOfferingModel(item.catalogId);
       for (const slot of vis) {
+        this.askOfferingModel(slot.item.catalogId);
         counts[tk]++;
         visibleList.push({ tk, item: slot.item, itemIndex: slot.itemIndex });
         const item = slot.item;

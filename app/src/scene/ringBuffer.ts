@@ -1,6 +1,6 @@
 import type { NftCardData, OfferingDesign, CompatibilityMode, RenderAppearance, SpaceKind } from './types';
 import { evaluateNftCompatibility, SPACE_CONFIGS } from './styles';
-import { demoCatalogIdFor, designFromCatalog, getOfferingCatalogItem } from './offerings';
+import { DEMO_ROW_LENGTH, demoCatalogIdFor, designFromCatalog, getOfferingCatalogItem } from './offerings';
 
 export type TierKey = 'upper' | 'mid' | 'front';
 export type TierMotionMode = 'procession' | 'current' | 'orbit';
@@ -155,9 +155,10 @@ const COLORS = [
 
 const SHELF_PRIMES = [7, 11, 13, 17, 19, 23];
 
-export function makeDemoOffering(id: number, labelPrefix: string, catalogId = demoCatalogIdFor(id - 1)): OfferingDesign {
+/** `null` = a plain candle; without a third argument the demo row decides. */
+export function makeDemoOffering(id: number, labelPrefix: string, catalogId: string | null = demoCatalogIdFor(id - 1) ?? null): OfferingDesign {
   const designId = `${labelPrefix.toLowerCase()}-${String(id).padStart(3, '0')}`;
-  const sculpted = getOfferingCatalogItem(catalogId);
+  const sculpted = getOfferingCatalogItem(catalogId ?? undefined);
   if (sculpted) return designFromCatalog(sculpted, designId);
   return {
     id: designId,
@@ -188,8 +189,9 @@ export function makeDemoCard(id: number, collection: string, artOverride?: NftCa
 export function createInitialRingBuffer(spaceKind: SpaceKind = 'shrine'): RingBufferState {
   const s = SPACE_CONFIGS[spaceKind].scaleFactor;
 
-  const makeBatch = (count: number, tag: string): OfferingDesign[] =>
-    Array.from({ length: count }, (_, i) => makeDemoOffering(i + 1, tag));
+  /** Each step begins elsewhere in the demo row: from one start, the same piece stood above itself on all three. */
+  const makeBatch = (tag: string, start: number): OfferingDesign[] =>
+    Array.from({ length: DEMO_ROW_LENGTH }, (_, i) => makeDemoOffering(i + 1, tag, demoCatalogIdFor(start + i) ?? null));
 
   const tierPos =
     spaceKind === 'temple'
@@ -216,7 +218,7 @@ export function createInitialRingBuffer(spaceKind: SpaceKind = 'shrine'): RingBu
       label: 'Upper Terrace (Procession)',
       mode: 'procession',
       displayMode: 'stream',
-      items: makeBatch(100, 'Upper'),
+      items: makeBatch('Upper', 12),
       headPos: 0,
       dir: 1,
       visibleSlots: 5,
@@ -232,7 +234,7 @@ export function createInitialRingBuffer(spaceKind: SpaceKind = 'shrine'): RingBu
       label: 'Middle Terrace (Current)',
       mode: 'current',
       displayMode: 'stream',
-      items: makeBatch(100, 'Mid'),
+      items: makeBatch('Mid', 19),
       headPos: 31,
       dir: -1,
       visibleSlots: 6,
@@ -248,7 +250,7 @@ export function createInitialRingBuffer(spaceKind: SpaceKind = 'shrine'): RingBu
       label: 'Front Terrace (Depth Orbit)',
       mode: 'orbit',
       displayMode: 'stream',
-      items: makeBatch(100, 'Front'),
+      items: makeBatch('Front', 4),
       headPos: 64,
       dir: 1,
       visibleSlots: 7,
@@ -467,6 +469,16 @@ export interface VisibleTierSlot {
  * Gives ONLY the visible window (`visibleSlots`) out of the 100-item ring buffer
  * along with its horizontal procession / current / depth-orbit coordinates.
  */
+/** The pieces just outside the visible part of a moving line, on both sides: a visitor may drag it either way. */
+export function nextInLine(tier: RingTierState, ahead = 2): OfferingDesign[] {
+  const len = tier.items.length;
+  if (len === 0 || isStillTier(tier)) return [];
+  const first = Math.floor(tier.headPos);
+  return Array.from({ length: ahead }, (_, i) => [first - 1 - i, first + tier.visibleSlots + i])
+    .flat()
+    .map((i) => tier.items[wrapIndex(i, len)]);
+}
+
 export function sampleVisibleTierSlots(
   tier: RingTierState,
   appearance: RenderAppearance,

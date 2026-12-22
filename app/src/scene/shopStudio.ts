@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { lightWicks } from './builders/wickFlame';
 import { loadGlbSceneCached } from './glbCache';
 import { createHoloNftCard } from './tsl/foilCardNode';
 import type { NftCardData } from './types';
@@ -61,12 +62,12 @@ export function disposeTree(root: THREE.Object3D): void {
   });
 }
 
-/** Calls `visit` for every vertex of the object, in the object's parent space. */
+/** Calls `visit` for every vertex of the object, in the object's parent space. A flame counts, its halo doesn't. */
 export function eachVertex(root: THREE.Object3D, visit: (v: THREE.Vector3) => void): void {
   root.updateWorldMatrix(true, true);
   const v = new THREE.Vector3();
   root.traverse((node) => {
-    const at = (node as THREE.Mesh).geometry?.getAttribute('position');
+    const at = (node as THREE.Mesh).isMesh ? (node as THREE.Mesh).geometry.getAttribute('position') : undefined;
     if (!at) return;
     for (let i = 0; i < at.count; i += 1) visit(v.fromBufferAttribute(at, i).applyMatrix4(node.matrixWorld));
   });
@@ -86,8 +87,7 @@ function stand(model: THREE.Object3D): THREE.Group {
   model.position.sub(new THREE.Vector3(centre.x, box.min.y, centre.z));
   holder.scale.setScalar(1 / Math.max(box.max.y - box.min.y, reach * 2, 1e-4));
   model.traverse((node) => {
-    node.castShadow = true;
-    node.receiveShadow = true;
+    node.castShadow = node.receiveShadow = node.name !== 'flame';
     for (const material of [(node as THREE.Mesh).material ?? []].flat()) {
       // The models glow for a dim Temple with bloom. In a lit studio that strength burns every colour out to white.
       if (material instanceof THREE.MeshStandardMaterial) material.emissiveIntensity = Math.min(material.emissiveIntensity, MAX_GLOW);
@@ -100,6 +100,7 @@ const loader = new GLTFLoader();
 
 export async function loadModelItem(glbUri: string): Promise<StudioItem> {
   const { scene: model } = await loadGlbSceneCached(glbUri, loader);
+  lightWicks(model, window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   return { object: stand(model), dispose: () => disposeTree(model) };
 }
 
