@@ -35,7 +35,7 @@ export interface LiveOnChainListingRef {
   item: DecodedItem;
 }
 
-export type ShopCategory = 'offering' | 'relic' | 'decor';
+export type ShopCategory = 'offering' | 'relic' | 'decor' | 'key';
 
 export interface ShopItem {
   id: string;
@@ -47,6 +47,10 @@ export interface ShopItem {
   /** The metadata file that names the picture is still on its way: neither a picture nor "no picture" yet. */
   picturePending?: boolean;
   glbUri?: string;
+  /** A flat picture with a transparent outline, shown on the stage as a solid plate. */
+  plateUri?: string;
+  /** Shown here, sold on another site. This shop never takes a payment for it. */
+  soldElsewhere?: { label: string; href: string };
   /** What it costs on-chain. `null` = not listed, so there is no cost to show and nothing to buy. */
   usdCents: number | null;
   /** Our own idea of a fair cost for a studio work, for the day it is listed. Never shown to visitors. */
@@ -79,7 +83,8 @@ export const SHOP_COST_CHOICES: ReadonlyArray<{ label: string; maxCents: number 
 export const NOT_LISTED_LABEL = 'Preview · not listed yet';
 
 /** The one place that says what an item costs. */
-export function shopCostLabel(item: Pick<ShopItem, 'usdCents'>): string {
+export function shopCostLabel(item: Pick<ShopItem, 'usdCents' | 'soldElsewhere'>): string {
+  if (item.soldElsewhere) return item.soldElsewhere.label;
   if (item.usdCents === null) return NOT_LISTED_LABEL;
   return item.usdCents === 0 ? 'Free' : `$${(item.usdCents / 100).toFixed(2)} USD`;
 }

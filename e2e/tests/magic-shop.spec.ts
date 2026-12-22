@@ -34,6 +34,18 @@ test.describe('The Open Magic Shop: one item on the stage', () => {
     expect(violations).toEqual([]);
   });
 
+  test('an aTalisman-M Key is shown, never sold here', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/shop?item=key-46');
+    const stage = page.getByRole('region', { name: 'On the stage' });
+    await expect(stage.getByRole('heading', { name: 'Celestial Star Canopy' })).toBeVisible();
+    await expect(stage.getByText('Solana mainnet · real money')).toBeVisible();
+    await expect(stage.getByRole('button', { name: /^(Get it|Connect)/ })).toHaveCount(0);
+    const away = stage.getByRole('link', { name: /See this Key on aTalisman-M/ });
+    await expect(away).toHaveAttribute('href', /^https:\/\/atalisman-m\.michaelism\.org\//);
+    await expect(away).toHaveAttribute('target', '_blank');
+  });
+
   test('on a phone one shelf shows at a time and nothing runs off the side', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(CANDLE);

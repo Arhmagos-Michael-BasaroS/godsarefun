@@ -1,7 +1,9 @@
 import * as THREE from 'three/webgpu';
+import { buildKeyShelf } from '../src/lib/atalismanKeys';
 import { buildStaticShopCatalog } from '../src/lib/magicShop';
 import { STUDIO_FOV, eachVertex, lightStudio, loadModelItem } from '../src/scene/shopStudio';
 import { createContactShadowTexture } from '../src/scene/pbrTextures';
+import { loadPlateItem } from '../src/scene/talismanPlate';
 
 /**
  * Photographs every studio work from its real model, in the light of the shop's own stage. Run it with
@@ -10,7 +12,7 @@ import { createContactShadowTexture } from '../src/scene/pbrTextures';
 const SIZE = 512;
 const FILL = 0.8; // the item fills this much of the picture
 
-async function shoot(): Promise<Array<{ file: string; jpeg: string; fill: number }>> {
+async function shoot(idPrefix = ''): Promise<Array<{ file: string; jpeg: string; fill: number }>> {
   const renderer = new THREE.WebGPURenderer({ antialias: true, alpha: true });
   await renderer.init();
   renderer.setClearColor(0x000000, 0);
@@ -30,8 +32,8 @@ async function shoot(): Promise<Array<{ file: string; jpeg: string; fill: number
   scene.add(ground);
 
   const shots = [];
-  for (const work of buildStaticShopCatalog()) {
-    const { object, dispose } = await loadModelItem(work.glbUri!);
+  for (const work of [...buildStaticShopCatalog(), ...buildKeyShelf()].filter((w) => w.id.startsWith(idPrefix))) {
+    const { object, dispose } = await (work.plateUri ? loadPlateItem(work.plateUri) : loadModelItem(work.glbUri!));
     scene.add(object);
     const box = new THREE.Box3();
     const points: THREE.Vector3[] = [];

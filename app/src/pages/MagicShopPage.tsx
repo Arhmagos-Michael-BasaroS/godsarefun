@@ -27,6 +27,7 @@ import {
   shopCostLabel,
   type ShopItem,
 } from '../lib/magicShop';
+import { KEY_NOTE, buildKeyShelf } from '../lib/atalismanKeys';
 import { neighbourTile, type ArrowKey } from '../lib/shopGrid';
 import { fetchGlbBufferCached } from '../scene/glbCache';
 import { fetchSolUsdQuote, formatUsdToSol } from '../lib/workerApi';
@@ -34,11 +35,12 @@ import type { SolUsdQuote } from '../types/api';
 
 const LazyShopStage = lazy(() => import('../components/ShopStage'));
 
-type ShelfId = 'chain' | 'offering' | 'relic' | 'decor';
+type ShelfId = 'chain' | 'offering' | 'relic' | 'decor' | 'key';
 const SHELVES: ReadonlyArray<{ id: ShelfId; label: string }> = [
   { id: 'chain', label: 'On-chain now' },
   { id: 'offering', label: 'Offerings' },
   { id: 'relic', label: 'Relics' },
+  { id: 'key', label: 'aTalisman-M Keys' },
   { id: 'decor', label: 'Sanctuary Decor' },
 ];
 const shelfOf = (item: ShopItem): ShelfId => (item.isLiveOnChain ? 'chain' : item.category);
@@ -60,6 +62,7 @@ export function MagicShopPage() {
   const [asked, askNow] = useOptimistic(params.get('item'));
 
   const studio = useMemo(() => buildStaticShopCatalog(), []);
+  const keys = useMemo(() => buildKeyShelf(), []);
   const [live, setLive] = useState<ShopItem[]>([]);
   const [liveState, setLiveState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [waited, setWaited] = useState(false);
@@ -105,7 +108,7 @@ export function MagicShopPage() {
     };
   }, [connection, refreshNonce]);
 
-  const all = useMemo(() => [...live, ...studio], [live, studio]);
+  const all = useMemo(() => [...live, ...studio, ...keys], [live, studio, keys]);
   const found = findShopItem(all, asked);
   const stillLooking = liveState === 'loading' && !waited;
   // The first thing on the stage is something that can really be bought.
@@ -271,6 +274,13 @@ export function MagicShopPage() {
                     onOpenWalletModal={() => setWalletOpen(true)}
                     onPurchaseSuccess={refresh}
                   />
+                ) : selected.soldElsewhere ? (
+                  <>
+                    <p className="quiet-hint">{KEY_NOTE}</p>
+                    <a href={selected.soldElsewhere.href} target="_blank" rel="noopener noreferrer" className="btn btn--secondary btn--sm">
+                      See this Key on aTalisman-M ↗
+                    </a>
+                  </>
                 ) : (
                   selected.category !== 'offering' && (
                     <Link to="/a/demo" className="btn btn--secondary btn--sm">
@@ -297,7 +307,7 @@ export function MagicShopPage() {
             aria-pressed={openShelf === s.id}
             onClick={() => setPickedShelf(s.id)}
           >
-            {{ chain: 'On-chain', offering: 'Offerings', relic: 'Relics', decor: 'Decor' }[s.id]}
+            {{ chain: 'On-chain', offering: 'Offerings', relic: 'Relics', decor: 'Decor', key: 'Keys' }[s.id]}
           </button>
         ))}
       </div>
@@ -307,6 +317,7 @@ export function MagicShopPage() {
       </div>
       <div className="shop__side shop__side--right">
         {shelf('relic', studio.filter((i) => i.category === 'relic'))}
+        {shelf('key', keys)}
         {shelf('decor', studio.filter((i) => i.category === 'decor'))}
       </div>
       <div className="shop__side shop__side--bottom">

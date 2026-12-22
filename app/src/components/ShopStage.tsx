@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { loadCardItem, loadModelItem, type StudioItem } from '../scene/shopStudio';
+import { loadPlateItem } from '../scene/talismanPlate';
 import { ShopStageEngine } from '../scene/shopStageEngine';
 import type { ShopItem } from '../lib/magicShop';
 import { ItemPicture } from './ItemPicture';
 
 /** How to build an item for the stage; `null` when it has neither a model nor a picture. */
 function loaderFor(item: ShopItem): (() => Promise<StudioItem>) | null {
-  const { glbUri, card } = item;
+  const { glbUri, plateUri, card } = item;
   if (glbUri) return () => loadModelItem(glbUri);
+  if (plateUri) return () => loadPlateItem(plateUri);
   const imageUri = card?.imageUri;
   return card && imageUri ? () => loadCardItem({ ...card, imageUri }) : null;
 }
@@ -49,7 +51,7 @@ export default function ShopStage({ item }: { item: ShopItem | null }) {
   }, [calm]);
 
   // Keyed by what is shown, not by the object: a refresh of the listings must not restart the item on the stage.
-  const shown = item ? `${item.id}|${item.glbUri ?? item.card?.imageUri ?? ''}` : null;
+  const shown = item ? `${item.id}|${item.glbUri ?? item.plateUri ?? item.card?.imageUri ?? ''}` : null;
   const itemRef = useRef(item);
   itemRef.current = item;
   useEffect(() => {

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Renders the Magic Shop's 36 icon pictures from the real models: node scripts/render-shop-thumbs.mjs
+// Renders the Magic Shop's icon pictures from the real models: node scripts/render-shop-thumbs.mjs [first letters of the ids]
+// Without letters: all 44 (36 studio works, 8 aTalisman-M Keys). With `key-`: only the Keys.
 // Needs the dependencies of app/ and e2e/. Writes app/public/thumbs/*.jpg at the paths the catalog names.
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -39,8 +40,9 @@ try {
   await page.goto(url);
   await page.waitForFunction(() => 'shootShopThumbs' in window, null, { timeout: 120_000 });
   page.setDefaultTimeout(0);
-  const shots = await page.evaluate(() => window.shootShopThumbs());
-  if (shots.length !== 36) throw new Error(`Expected 36 pictures, got ${shots.length}`);
+  const prefix = process.argv[2] ?? '';
+  const shots = await page.evaluate((p) => window.shootShopThumbs(p), prefix);
+  if (prefix ? shots.length === 0 : shots.length !== 44) throw new Error(`Expected ${prefix ? 'some' : 44} pictures, got ${shots.length}`);
   for (const { file, jpeg, fill } of shots) {
     const bytes = Buffer.from(jpeg.split(',')[1], 'base64');
     writeFileSync(path.join(root, 'app/public', file), bytes);
