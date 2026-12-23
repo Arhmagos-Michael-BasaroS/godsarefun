@@ -15,11 +15,12 @@ const event = (over: Record<string, unknown> = {}) => ({
   summary: 'The lighthouse that guided the harbour for a century fell in the storm.',
   sources: ['https://www.abc.example/news/lighthouse-falls', 'https://paper.example/2026/12/lighthouse'],
   wallet: null,
+  symbol: null,
   ...over,
 });
 
-function setup(opts: { readKey?: string | null; withBook?: boolean } = {}) {
-  const db = new DatabaseSync(':memory:');
+function setup(opts: { readKey?: string | null; withBook?: boolean; db?: DatabaseSync } = {}) {
+  const db = opts.db ?? new DatabaseSync(':memory:');
   const storage: CandleStorage = {
     sql: {
       exec(query, ...bindings) {
@@ -63,6 +64,25 @@ describe('proposing a memorial', () => {
     expect(p).toMatchObject({ id: 1, ...event({ wallet: WALLET }) });
     expect(Date.parse(String(p.receivedAt))).toBeGreaterThanOrEqual(before);
     expect(new Set(names)).toEqual(new Set(['proposals'])); // never mixed with the candles' own object
+  });
+
+  it('keeps the wish for a sign, and never loses a proposal because of one', async () => {
+    const { send, read } = setup();
+    const wishes: Array<[unknown, string | null]> = [['candle-wreath', 'candle-wreath'], ['a-sign-of-next-year', 'a-sign-of-next-year'], [undefined, null], [null, null],
+      ['Dove', null], ['dove\n', null], ['-dove', null], ['a'.repeat(33), null], [7, null], [{ id: 'dove' }, null], ["x'); DROP TABLE proposals; --", null]];
+    for (const [i, [symbol]] of wishes.entries()) expect((await send(event({ symbol }), { ip: `203.0.${i}.1` })).status).toBe(201);
+    expect((await send(event({ mode: 'moment', sources: [], symbol: 'dove' }), { ip: '203.0.99.1' })).status).toBe(201); // a Moment has no sign
+    expect((await read(READ_KEY)).body.proposals!.map((p) => p.symbol)).toEqual([...wishes.map(([, kept]) => kept), null]);
+  });
+
+  it('gives an older queue the new column and keeps what is in it', async () => {
+    const db = new DatabaseSync(':memory:');
+    db.prepare('CREATE TABLE proposals (id INTEGER PRIMARY KEY AUTOINCREMENT, received_at INTEGER NOT NULL, mode TEXT NOT NULL, title TEXT NOT NULL, summary TEXT NOT NULL, sources TEXT NOT NULL, wallet TEXT)').all();
+    db.prepare(`INSERT INTO proposals (received_at, mode, title, summary, sources) VALUES (${Date.now()}, 'memorial', 'An older one', 'Sent before there were signs.', '[]')`).all();
+    const { send, read } = setup({ db });
+    setup({ db }); // the object starts again: the column is added once
+    expect((await send(event({ symbol: 'bell' }))).status).toBe(201);
+    expect((await read(READ_KEY)).body.proposals!.map((p) => [p.title, p.symbol])).toEqual([['An older one', null], ['The old lighthouse', 'bell']]);
   });
 
   it('tells the first from the second by the articles, however the link is written', async () => {

@@ -13,6 +13,7 @@ const { proposals } = await res.json();
 for (const p of proposals) {
   console.log(`\n#${p.id}  ${p.receivedAt}  ${p.mode}\n  ${p.title}\n  ${p.summary}`);
   for (const link of p.sources) console.log(`  - ${link}`);
+  if (p.mode === 'memorial') console.log(`  symbol: ${p.symbol ?? 'no wish (the flame)'}`);
   console.log(`  wallet: ${p.wallet ?? 'none'}`);
 }
 console.log(`\n${proposals.length} proposal(s). They are private: check both articles before anything opens.`);

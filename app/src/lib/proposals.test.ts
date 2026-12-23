@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { proposalNote, sendProposal, type OutgoingProposal, type ProposalResult } from './proposals';
 
-const proposal: OutgoingProposal = { mode: 'memorial', title: 'The old lighthouse', summary: 'It fell in the storm after a century.', sources: ['https://a.example/1', 'https://b.example/1'], wallet: null };
+const proposal: OutgoingProposal = { mode: 'memorial', title: 'The old lighthouse', summary: 'It fell in the storm after a century.', sources: ['https://a.example/1', 'https://b.example/1'], wallet: null, symbol: 'dove' };
 const answer = (status: number, body: unknown) => {
   const f = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify(body), { status }));
   vi.stubGlobal('fetch', f);

@@ -10,6 +10,8 @@ export interface OutgoingProposal {
   sources: string[];
   /** The connected wallet, or null: only so that we know whom to thank for being first. */
   wallet: string | null;
+  /** The sign wished for a memorial (an id from memorialSymbols.ts), or null: then it keeps the flame. */
+  symbol: string | null;
 }
 
 export type ProposalResult = 'first' | 'later' | 'enough' | 'refused' | 'unavailable';

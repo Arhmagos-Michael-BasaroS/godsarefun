@@ -27,6 +27,8 @@ export interface Proposal {
   summary: string;
   sources: string[];
   wallet: string | null;
+  /** The sign the visitor wishes for a memorial: an id from the app's list (app/src/lib/memorialSymbols.ts), or null. */
+  symbol: string | null;
 }
 
 type Sql = { exec(query: string, ...bindings: unknown[]): { toArray(): Array<Record<string, unknown>> } };
@@ -58,9 +60,14 @@ function article(value: unknown): { link: string; host: string; key: string } | 
   return { link: u.href, host, key: `${host}${path}?${query}` };
 }
 
+/** Only the shape is checked, so there is one list of signs, the app's. A wish we can't read never costs the proposal. */
+function sign(value: unknown): string | null {
+  return typeof value === 'string' && value.length <= 32 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value) ? value : null;
+}
+
 export function readProposal(input: unknown): { proposal: Proposal; keys: string[] } | null {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
-  const { mode, title, summary, sources, wallet } = input as Record<string, unknown>;
+  const { mode, title, summary, sources, wallet, symbol } = input as Record<string, unknown>;
   if (mode !== 'memorial' && mode !== 'moment') return null;
   const [t, s] = [text(title, 3, 48), text(summary, 16, 260)];
   if (!t || !s || !Array.isArray(sources) || sources.length > 3) return null;
@@ -70,7 +77,7 @@ export function readProposal(input: unknown): { proposal: Proposal; keys: string
   if (mode === 'memorial' && new Set(found.map((a) => a.host)).size < 2) return null;
   if (wallet !== null && wallet !== undefined && (typeof wallet !== 'string' || !isValidSolanaMint(wallet))) return null;
   return {
-    proposal: { mode, title: t, summary: s, sources: found.map((a) => a.link), wallet: (wallet as string | undefined) ?? null },
+    proposal: { mode, title: t, summary: s, sources: found.map((a) => a.link), wallet: (wallet as string | undefined) ?? null, symbol: mode === 'memorial' ? sign(symbol) : null },
     keys: [...new Set(found.map((a) => a.key))],
   };
 }
@@ -82,6 +89,10 @@ export function createProposalTables(sql: Sql): void {
     'CREATE TABLE IF NOT EXISTS proposals (id INTEGER PRIMARY KEY AUTOINCREMENT, received_at INTEGER NOT NULL, mode TEXT NOT NULL, title TEXT NOT NULL, summary TEXT NOT NULL, sources TEXT NOT NULL, wallet TEXT)'
   );
   sql.exec('CREATE TABLE IF NOT EXISTS articles (link TEXT PRIMARY KEY, proposal INTEGER NOT NULL)');
+  // Added later. CREATE TABLE IF NOT EXISTS never changes a table that is there, so an older queue gets the column here.
+  if (sql.exec("SELECT 1 FROM pragma_table_info('proposals') WHERE name = 'symbol'").toArray().length === 0) {
+    sql.exec('ALTER TABLE proposals ADD COLUMN symbol TEXT');
+  }
 }
 
 /** No `await` in here: the object runs it in one piece, so two proposals can't both be the first. */
@@ -97,8 +108,8 @@ export function keepProposal(sql: Sql, p: Proposal, keys: string[], address: str
   const first = keys.every((k) => sql.exec('SELECT 1 FROM articles WHERE link = ?', k).toArray().length === 0);
   const id = Number(
     sql.exec(
-      'INSERT INTO proposals (received_at, mode, title, summary, sources, wallet) VALUES (?, ?, ?, ?, ?, ?) RETURNING id',
-      now, p.mode, p.title, p.summary, JSON.stringify(p.sources), p.wallet
+      'INSERT INTO proposals (received_at, mode, title, summary, sources, wallet, symbol) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id',
+      now, p.mode, p.title, p.summary, JSON.stringify(p.sources), p.wallet, p.symbol
     ).toArray()[0].id
   );
   for (const k of keys) sql.exec('INSERT INTO articles VALUES (?, ?) ON CONFLICT (link) DO NOTHING', k, id);
@@ -108,7 +119,7 @@ export function keepProposal(sql: Sql, p: Proposal, keys: string[], address: str
 export function listProposals(sql: Sql): Array<Record<string, unknown>> {
   return sql.exec('SELECT * FROM proposals ORDER BY id').toArray().map((r) => ({
     id: Number(r.id), receivedAt: new Date(Number(r.received_at)).toISOString(), mode: r.mode, title: r.title, summary: r.summary,
-    sources: JSON.parse(String(r.sources)) as string[], wallet: r.wallet ?? null,
+    sources: JSON.parse(String(r.sources)) as string[], wallet: r.wallet ?? null, symbol: r.symbol ?? null,
   }));
 }
 

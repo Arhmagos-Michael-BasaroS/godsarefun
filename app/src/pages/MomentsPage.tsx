@@ -10,6 +10,7 @@ import {
   type MomentMode,
 } from '../lib/moments';
 import { proposalNote, sendProposal } from '../lib/proposals';
+import { SymbolPicker } from '../components/SymbolPicker';
 
 interface ProposalRecord {
   title: string;
@@ -31,6 +32,7 @@ export function MomentsPage() {
   const [propSummary, setPropSummary] = useState('');
   const [src1, setSrc1] = useState('');
   const [src2, setSrc2] = useState('');
+  const [propSymbol, setPropSymbol] = useState<string | null>(null);
   const [propNote, setPropNote] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const { publicKey } = useWallet();
@@ -90,6 +92,7 @@ export function MomentsPage() {
       summary: propSummary.trim(),
       sources: propMode === 'memorial' ? [src1.trim(), src2.trim()] : [],
       wallet: publicKey?.toBase58() ?? null,
+      symbol: propMode === 'memorial' ? propSymbol : null,
     });
     setSending(false);
     setPropNote(proposalNote(result, propMode));
@@ -113,6 +116,7 @@ export function MomentsPage() {
     setPropSummary('');
     setSrc1('');
     setSrc2('');
+    setPropSymbol(null);
   };
 
   return (
@@ -235,6 +239,8 @@ export function MomentsPage() {
                 placeholder="A few plain sentences are enough."
               />
             </div>
+
+            {propMode === 'memorial' && <SymbolPicker value={propSymbol} onChange={setPropSymbol} />}
 
             {/* An empty form isn't a mistake: nothing is listed before someone types, nor right after sending. */}
             {(propTitle || propSummary || src1 || src2) && (
