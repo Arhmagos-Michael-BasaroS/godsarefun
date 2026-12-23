@@ -153,3 +153,12 @@ describe('hidden listings', () => {
     expect(visibleShopItems([item(JUP, 1n)])).toEqual([]);
   });
 });
+
+describe('a page older than the program', () => {
+  it('asks for a reload instead of showing a code', () => {
+    const wallet = 'Simulation failed. Message: Transaction simulation failed: Error processing Instruction 3: custom program error: 0x65. Logs: [...]';
+    for (const said of ['failed on-chain: custom program error: 0x65', wallet]) {
+      expect(formatShrineError(new Error(said))).toBe("This page is out of date, so this didn't go through. Please reload it and try again.");
+    }
+  });
+});

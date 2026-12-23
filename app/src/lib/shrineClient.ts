@@ -1233,6 +1233,8 @@ export async function sendAndConfirm(
 }
 
 const SHRINE_ERROR_MESSAGES: Record<number, string> = {
+  // Anchor InstructionFallbackNotFound: this page is older than the program it talks to.
+  101: "This page is out of date, so this didn't go through. Please reload it and try again.",
   // Anchor ConstraintRentExempt: the top-up was missing (the rent could not be read). A second try reads it again.
   2005: "Solana's storage deposit has changed and your record here needs a small top-up. Please try again.",
   6000: 'Only the G1 whitelisted curve config is allowed.',

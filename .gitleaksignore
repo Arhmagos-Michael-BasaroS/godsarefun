@@ -4,3 +4,5 @@
 40f9ff9bebb25bceeaf26878ed9d3c5c910b4267:worker/test/omens/handler.test.ts:generic-api-key:8
 40f9ff9bebb25bceeaf26878ed9d3c5c910b4267:worker/test/omens/solanaRpc.test.ts:generic-api-key:83
 40f9ff9bebb25bceeaf26878ed9d3c5c910b4267:worker/test/omens/solanaRpc.test.ts:generic-api-key:84
+# The public address of the $MEW token, whose Shrine is open (also in app/src/config/shrine.ts); checked by Seshat on 23 Dec 2026.
+42b1fd3a9a4417a21c243603a0c129be7b215eb1:scripts/render-space-films.mjs:generic-api-key:43
