@@ -76,7 +76,7 @@ pub fn handle_init_space(
 
 /// `open_shrine`: a Token Shrine opens on first use (freeze v1.11 §10). Anyone may open it, the
 /// visitor pays the rent, and it's idempotent: an already-open Shrine is a no-op, so the client
-/// can prepend it to the first Pray or buy without checking. No keeper → the keeper share burns.
+/// can prepend it to the first Pray or purchase without checking. It has no keeper.
 #[derive(Accounts)]
 pub struct OpenShrine<'info> {
     #[account(mut)]

@@ -36,6 +36,7 @@ pub enum ShrineError {
     QuoteRateOutOfRange,
     #[msg("Slippage limit exceeded")]
     SlippageExceeded,
+    // Not raised any more (freeze v1.16: a purchase has nothing to do with the coin); it keeps its place, so no other code moves.
     #[msg("The curve is complete")]
     CurveComplete,
     #[msg("The curve only buys back what it sold")]

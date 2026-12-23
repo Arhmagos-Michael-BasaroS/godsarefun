@@ -12,7 +12,7 @@ use crate::state::*;
 
 /// One rule for every Temple and every Shrine (freeze v1.16, as Arhmagos corrected it on 23 Dec 2026): of every price We get
 /// 5%, and the artist and the keeper share the rest equally, in SOL, inside the purchase. No fee on top, and no coin part:
-/// a purchase never touches the space's coin. It stands beside `buy`, which goes away once the app has switched.
+/// a purchase never touches the space's coin. It replaced `buy`, which paid everyone in that coin.
 ///
 /// The rules:
 /// - every space has a keeper: a space that names none on-chain is looked after by Us, so that part is Ours;

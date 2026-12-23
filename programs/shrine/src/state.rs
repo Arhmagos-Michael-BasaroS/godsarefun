@@ -194,7 +194,7 @@ pub struct Worshipper {
 
 // ───────────────────────────────────────────── Memorials (freeze v1.15)
 //
-// Their own account types, NOT a third `SpaceKind`: `buy`, `sell`, `pray` and `list_item` refuse a memorial by its
+// Their own account types, NOT a third `SpaceKind`: `purchase`, `sell`, `pray` and `list_item` refuse a memorial by its
 // type, so "no Grace, no curve, no tithe, no ranking, no third-party items" needs no guard that someone could forget.
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, InitSpace, Debug)]

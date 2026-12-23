@@ -1,5 +1,5 @@
 //! The Worker-signed SOL/USD quote, verified by introspecting the Ed25519 precompile
-//! instruction that must DIRECTLY precede `buy` in the same transaction.
+//! instruction that must DIRECTLY precede `purchase` in the same transaction.
 //!
 //! The precompile has already checked the signature when our instruction runs. We check that it
 //! checked the RIGHT thing: our quote signer's key, our exact message, and offsets that point

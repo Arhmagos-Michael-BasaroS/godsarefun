@@ -97,7 +97,7 @@ pub struct InitCollection<'info> {
 }
 
 /// Create the "godsarefun Relics" Core collection with the program's PDA as its update authority.
-/// Every offering and relic is minted INTO it by `buy` (S0-1), so My Altar can trust membership.
+/// Every offering and relic is minted INTO it by `purchase` (S0-1), so My Altar can trust membership.
 pub fn handle_init_collection(ctx: Context<InitCollection>, name: String, uri: String) -> Result<()> {
     require!(ctx.accounts.config.collection == Pubkey::default(), ShrineError::CollectionAlreadySet);
     require!(!name.trim().is_empty() && name.len() <= MAX_NAME_LEN, ShrineError::InvalidName);

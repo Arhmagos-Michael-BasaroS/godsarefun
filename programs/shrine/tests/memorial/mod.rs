@@ -17,7 +17,7 @@ fn receipt_pda(asset: &Pubkey) -> Pubkey { pda(&[SEED_MEMORIAL_RECEIPT, asset.as
 fn vigil_pda(m: &Pubkey, w: &Pubkey) -> Pubkey { pda(&[SEED_VIGIL, m.as_ref(), w.as_ref()]) }
 
 fn good(name: &str, cents: u64) -> MemorialGood {
-    MemorialGood { usd_cents: cents, name: name.into(), uri: format!("https://godsare.fun/relics/{}.json", name.to_lowercase().replace(' ', "-")) }
+    MemorialGood { usd_cents: cents, name: name.into(), uri: "https://godsare.fun/relics/memorial/{id}/x.json".into() }
 }
 fn goods_ix(admin: &Pubkey, candle: MemorialGood, incense: MemorialGood) -> Instruction {
     Instruction::new_with_bytes(
@@ -205,7 +205,8 @@ fn only_the_admin_opens_a_memorial_and_sales_are_on_from_day_one() {
     // Family memorials need their own privacy design first.
     let a = b.admin.insecure_clone();
     refused(b.env.send(&[open_ix(&a.pubkey(), id, MemorialMode::Family)], &a, &[]), ShrineError::MemorialModeNotReady);
-    for bad in [good("", 100), good("Candle", 0), MemorialGood { usd_cents: 100, name: "Candle".into(), uri: "http://x.y".into() }] {
+    for bad in [good("", 100), good("Candle", 0), MemorialGood { usd_cents: 100, name: "Candle".into(), uri: "http://x.y/{id}".into() },
+        MemorialGood { usd_cents: 100, name: "Candle".into(), uri: "https://godsare.fun/relics/one-for-all.json".into() }] {
         assert!(b.env.send(&[goods_ix(&a.pubkey(), bad, good("B", 1))], &a, &[]).is_err());
     }
 }
@@ -228,7 +229,7 @@ fn the_free_candle_is_once_a_day_and_the_payer_can_be_someone_else() {
 }
 
 #[test]
-fn an_offering_puts_the_exact_price_in_escrow_and_the_nft_in_the_memorial() {
+fn an_offering_puts_the_exact_price_in_escrow_and_gives_the_nft_to_the_giver() {
     let mut b = bench();
     let buyer = b.env.user(5);
     let (t0, e0) = (b.env.lamports(&b.env.treasury.pubkey()), b.escrow());
@@ -243,8 +244,90 @@ fn an_offering_puts_the_exact_price_in_escrow_and_the_nft_in_the_memorial() {
     assert_eq!(MEMORIAL_WAIT_SECONDS, 3 * DAY);
     let acc = b.env.svm.get_account(&candle).unwrap();
     assert_eq!(acc.owner.to_bytes(), MPL_CORE_ID.to_bytes());
-    assert_eq!(&acc.data[1..33], b.m.to_bytes().as_slice(), "owned by the memorial: nobody can resell it");
+    assert_eq!(&acc.data[1..33], buyer.pubkey().to_bytes().as_slice(), "it belongs to the giver, for the own Altar");
     assert!(acc.data.windows(32).any(|w| w == b.env.collection.to_bytes()), "in the relics collection");
+}
+
+/// Core's own instructions, sent straight to the real Core program, as any wallet or marketplace could.
+fn core_ixs(b: &Bench, asset: &Pubkey, by: &Pubkey, to: &Pubkey) -> [(&'static str, Instruction); 3] {
+    use mpl_core::instructions::{BurnV1Builder, TransferV1Builder, UpdatePluginV1Builder};
+    use mpl_core::types::{PermanentFreezeDelegate, Plugin};
+    let col = Some(b.env.collection);
+    [
+        ("pass it on", TransferV1Builder::new().asset(*asset).collection(col).payer(*by).new_owner(*to).instruction()),
+        ("burn it", BurnV1Builder::new().asset(*asset).collection(col).payer(*by).instruction()),
+        ("unfreeze it", UpdatePluginV1Builder::new().asset(*asset).collection(col).payer(*by)
+            .plugin(Plugin::PermanentFreezeDelegate(PermanentFreezeDelegate { frozen: false })).instruction()),
+    ]
+}
+
+/// A memory is not for trade (Arhmagos, 15 and 23 Dec 2026). It also protects a third person: a refund burns the NFT, and
+/// nobody may have bought it from the giver in the meantime.
+#[test]
+fn a_memorial_nft_stays_with_its_giver_for_good() {
+    let mut b = bench();
+    let (giver, stranger) = (b.env.user(5), b.env.user(5));
+    let x = b.offer(&giver, MemorialOffering::Candle).unwrap();
+    let nobody_can = |b: &mut Bench, when: &str| {
+        for who in [&giver, &stranger] {
+            for (what, ix) in core_ixs(b, &x, &who.pubkey(), &stranger.pubkey()) {
+                assert!(b.env.send(&[ix], who, &[]).is_err(), "{when}: somebody could {what}");
+            }
+        }
+        let acc = b.env.svm.get_account(&x).unwrap();
+        assert_eq!(&acc.data[1..33], giver.pubkey().to_bytes().as_slice(), "{when}: still the giver's");
+    };
+    nobody_can(&mut b, "while the payment waits");
+    b.env.set_time(T0 + 3 * DAY);
+    let before = b.env.svm.get_account(&x).unwrap();
+    b.release(&stranger, &x, &giver.pubkey()).expect("release");
+    let after = b.env.svm.get_account(&x).unwrap();
+    assert_eq!((before.data, before.lamports), (after.data, after.lamports), "a release doesn't touch the NFT");
+    nobody_can(&mut b, "after the payment went out");
+    // An ordinary NFT of the shop can be passed on: the instruction above is a real one, and only the freeze refuses it.
+    let t = temple_with_relic(&mut b.env, 500);
+    let y = purchase::keep_one(&mut b.env, &giver, &t);
+    let [(_, pass_on), ..] = core_ixs(&b, &y, &giver.pubkey(), &stranger.pubkey());
+    b.env.send(&[pass_on], &giver, &[]).expect("a relic of the shop can be given away");
+}
+
+/// The giver can't remove the NFT, and a family may ask us to take a name away. So nothing on the chain names anybody: the
+/// name is the good's own, and the link holds only the start of the memorial's id. The file behind it is ours to change.
+#[test]
+fn each_memorial_has_its_own_link_and_no_name_is_written_on_the_chain() {
+    let mut b = bench();
+    let (giver, a, id) = (b.env.user(9), b.admin.insecure_clone(), Keypair::new().pubkey());
+    b.env.send(&[open_ix(&a.pubkey(), id, MemorialMode::Event)], &a, &[]).unwrap();
+    let (first, other) = (b.m, memorial_pda(&id));
+    let mut links = vec![];
+    for m in [first, other] {
+        let x = b.offer_at(m, &giver, MemorialOffering::Candle).unwrap();
+        let start: String = b.env.state::<Memorial>(&m).memorial_id.to_bytes()[..8].iter().map(|n| format!("{n:02x}")).collect();
+        let link = format!("https://godsare.fun/relics/memorial/{start}/x.json");
+        let data = b.env.svm.get_account(&x).unwrap().data;
+        // The asset's own layout: key, owner, update authority (1 + 32), then the name and the link, each with its length.
+        let text = |at: usize| { let n = u32::from_le_bytes(data[at..at + 4].try_into().unwrap()) as usize; String::from_utf8(data[at + 4..at + 4 + n].to_vec()).unwrap() };
+        let name = text(66);
+        assert_eq!((name.as_str(), text(66 + 4 + name.len())), ("Vigil Wax Candle", link.clone()));
+        links.push(link);
+    }
+    assert_ne!(links[0], links[1], "another memorial, another link");
+}
+
+/// After a closing the refund burns it out of the giver's wallet, frozen as it is, and only for the giver.
+#[test]
+fn a_refund_takes_the_nft_back_from_the_givers_wallet() {
+    let mut b = bench();
+    let (giver, thief) = (b.env.user(5), b.env.user(5));
+    let (x, kept) = (b.offer(&giver, MemorialOffering::Candle).unwrap(), b.offer(&giver, MemorialOffering::Incense).unwrap());
+    b.close();
+    refused(b.refund(&thief, &x), ShrineError::Unauthorized);
+    let e0 = b.escrow();
+    b.refund(&giver, &x).expect("refund");
+    assert!(gone(&b.env, &x) && e0 - b.escrow() == price(CANDLE_CENTS), "the money comes back and the NFT is gone: never both");
+    assert!(b.refund(&giver, &x).is_err() && e0 - b.escrow() == price(CANDLE_CENTS), "and never twice");
+    assert_eq!(&b.env.svm.get_account(&kept).unwrap().data[1..33], giver.pubkey().to_bytes().as_slice(), "the other one is untouched");
+    b.check_money(&[kept]);
 }
 
 #[test]
@@ -443,6 +526,9 @@ fn a_receipt_of_one_memorial_never_opens_another_escrow() {
     let mut ix = refund_ix(&b.env, &buyer.pubkey(), b.m, &here);
     ix.accounts[5].pubkey = there;
     assert!(b.env.send(&[ix], &buyer, &[]).is_err(), "another NFT");
+    for x in [here, there] {
+        assert_eq!(&b.env.svm.get_account(&x).unwrap().data[1..33], buyer.pubkey().to_bytes().as_slice(), "no memorial burned the other's NFT");
+    }
     b.check_money(&[here]);
     b.refund(&buyer, &here).expect("with its own accounts it works: the refusals above are about the accounts");
 }
@@ -658,14 +744,14 @@ fn a_nearly_empty_wallet_can_always_take_its_refund() {
     b.check_money(&[]);
 }
 
-/// The hardest realistic case: Core swept its fee, rent is back at 6,960 per byte, SOL costs $1,000, so a $1 candle is
-/// worth less than the top-up (1,000,000 against 1,170,528 lamports), and the wallet holds only the least it may.
-/// Above about $1,000 per SOL such a wallet needs a little more SOL first; nothing is lost.
+/// The hardest realistic case: Core swept its fee, rent is back at 6,960 per byte, SOL costs $700, so a $1 candle is worth
+/// less than the top-up (1,428,572 against 1,679,072 lamports), and the wallet holds only the least it may.
+/// Above about $700 per SOL such a wallet needs a little more SOL first; nothing is lost.
 #[test]
 fn a_one_dollar_candle_pays_for_its_own_refund_even_when_sol_is_dear() {
     let mut b = bench();
     let (buyer, friend) = (b.env.user(1), b.env.user(1));
-    let rate = 1_000_000_000; // $1,000
+    let rate = 700_000_000; // $700
     set_rent_per_byte_year(&mut b.env, 1_288);
     let asset = Keypair::new();
     let o = Offer { memorial: b.m, kind: MemorialOffering::Candle, rate, expires: b.env.now() + 60, max: SOL };

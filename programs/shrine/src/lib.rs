@@ -52,17 +52,6 @@ pub mod shrine {
         instructions::list_item::handle_list_item(ctx, kind, usd_cents, name, uri)
     }
 
-    pub fn buy<'info>(
-        ctx: Context<'info, Buy<'info>>,
-        item_id: u64,
-        destination: Destination,
-        sol_usd_micro: u64,
-        quote_expires_at: i64,
-        max_lamports: u64,
-    ) -> Result<()> {
-        instructions::buy::handle_buy(ctx, item_id, destination, sol_usd_micro, quote_expires_at, max_lamports)
-    }
-
     pub fn sell(ctx: Context<Sell>, grace_in: u64, min_lamports: u64) -> Result<()> {
         instructions::sell::handle_sell(ctx, grace_in, min_lamports)
     }

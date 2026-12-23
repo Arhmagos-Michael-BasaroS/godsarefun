@@ -162,7 +162,7 @@ if [ "$MODE" = localnet ]; then
   VALIDATOR_PID=$!
   for _ in $(seq 1 90); do solana cluster-version -u "$URL" >/dev/null 2>&1 && break; sleep 1; done
   solana cluster-version -u "$URL" >/dev/null 2>&1 || fail "the local validator did not start"
-  solana airdrop 10 "$ADMIN" -u "$URL" >/dev/null || fail "local airdrop failed"
+  solana airdrop "$([ -n "${LOCALNET_THEN_SO:-}" ] && echo 20 || echo 10)" "$ADMIN" -u "$URL" >/dev/null || fail "local airdrop failed"
   LOCAL_V=$(solana cluster-version -u "$URL"); DEV_V=$(solana cluster-version -u devnet 2>/dev/null || echo "?")
   pass "local validator $LOCAL_V up (pid $VALIDATOR_PID; devnet's feature set cloned; devnet runs $DEV_V), admin funded"
   [ "$LOCAL_V" = "$DEV_V" ] || echo "  WARN  local $LOCAL_V ≠ devnet $DEV_V: the rehearsal may accept what devnet refuses"
@@ -175,6 +175,13 @@ if [ "$MODE" = localnet ]; then
     await_callable || fail "the slot did not advance after the pre-deploy"
     SHRINE_FIRST_CURVE=1 SHRINE_ALLOW_LOCALNET=1 "$INIT_BIN" "$URL" "$ADMIN_KP" "$QUOTE" "$TREASURY" >"$BUILD/predeploy-init.log" 2>&1 || fail "the pre-deploy bootstrap failed (see $BUILD/predeploy-init.log)"
     pass "pre-deployed + bootstrapped the previous build (sha256 $(sha256sum "$LOCALNET_PREDEPLOY_SO" | cut -c1-16)…): the deploy below is an UPGRADE"
+    # Two upgrades on one day: rehearse the second one on top of the first, with the state the live program left.
+    if [ -n "${LOCALNET_THEN_SO:-}" ]; then
+      solana program deploy -u "$URL" --keypair "$ADMIN_KP" --fee-payer "$ADMIN_KP" --upgrade-authority "$ADMIN_KP" \
+        --program-id "$PROGRAM_KP" "$LOCALNET_THEN_SO" >"$BUILD/then-deploy.log" 2>&1 || fail "the first upgrade failed (see $BUILD/then-deploy.log)"
+      await_callable || fail "the slot did not advance after the first upgrade"
+      pass "first upgrade done (sha256 $(sha256sum "$LOCALNET_THEN_SO" | cut -c1-16)…): the deploy below is the SECOND one"
+    fi
   fi
 else
   [ "$(solana genesis-hash -u devnet)" = "$DEVNET_GENESIS" ] || fail "-u devnet did not reach devnet (genesis mismatch)"

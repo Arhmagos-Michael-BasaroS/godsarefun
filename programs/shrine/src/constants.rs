@@ -33,6 +33,8 @@ pub const SECONDS_PER_DAY: i64 = 86_400;
 pub const MEMORIAL_WAIT_SECONDS: i64 = 3 * SECONDS_PER_DAY;
 /// And nothing at all is released in a memorial's first week, so an invented event found by then pays nobody.
 pub const MEMORIAL_FIRST_WEEK_SECONDS: i64 = 7 * SECONDS_PER_DAY;
+/// Stands in the link of both goods, and becomes the start of the memorial's id at each offering.
+pub const MEMORIAL_ID_MARK: &str = "{id}";
 /// A keeper's share can't be more than half.
 pub const MEMORIAL_MAX_KEEPER_BPS: u16 = 5_000;
 /// Ours, put into each memorial's escrow when it opens and never paid out (0.01 SOL). The network refuses any payout

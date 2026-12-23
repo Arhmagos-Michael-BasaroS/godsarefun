@@ -4,8 +4,9 @@
 //!   cargo run --release --example devnet_smoke -- <rpc_url> <admin_keypair> <quote_signer_keypair> <token_mint>
 //! Prints PASS/FAIL per check and exits 1 on any failure. Never prints a secret key.
 //!
-//! Since G3 §6.3 it also asserts on v3: the EXACT waterfall shares + the tithe delta, Keep / Gift /
-//! Offer destinations, a Token Shrine buy (the keeper share burns), and `update_config`.
+//! Since freeze v1.16 a purchase pays everyone in SOL: it asserts every party's lamports, that no coin is touched, the Keep / Gift /
+//! Offer destinations, a purchase in a Token Shrine (We are its keeper), and `update_config`.
+//! `sell` needs coins that somebody holds: name a space with SMOKE_SELL_SPACE and it sells 1% of the admin's coins there.
 //! Since 20 Dec 2026 also a memorial: the free candle, the escrow, an early release refused, a refund, voiding.
 use {
     anchor_lang::{
@@ -16,7 +17,7 @@ use {
     anchor_spl::associated_token::{get_associated_token_address, spl_associated_token_account},
     shrine::{
         error::ShrineError,
-        math::{self, SpaceKindMath, WaterfallArgs},
+        math,
         quote::quote_message,
         state::*,
         INSTRUCTIONS_SYSVAR_ID, MPL_CORE_ID, SEED_AUTHORITY, SEED_CONFIG, SEED_CREATOR, SEED_CURVE_VAULT, SEED_GRACE,
@@ -139,64 +140,30 @@ fn list_item_ix(creator: &Pubkey, space: Pubkey, item_id: u64, kind: ItemKind, u
     )
 }
 
-/// [CU budget] + [idempotent ATAs for the recipients that get a share] + [the Ed25519 quote] + [buy].
+/// [CU budget] + [the Ed25519 quote] + [purchase].
 #[allow(clippy::too_many_arguments)]
-fn buy_ixs(
-    s: &Spaces,
-    quote: &Keypair,
-    buyer: &Pubkey,
-    asset: &Pubkey,
-    space: Pubkey,
-    item_id: u64,
-    creator: Pubkey,
-    keeper: Pubkey,
-    dest: Destination,
-    expires: i64,
-    max_lamports: u64,
+fn purchase_ixs(
+    s: &Spaces, quote: &Keypair, buyer: &Pubkey, asset: &Pubkey, space: Pubkey, item_id: u64, artist: Pubkey, keeper: Option<Pubkey>,
+    dest: Destination, expires: i64, max_lamports: u64,
 ) -> Vec<Instruction> {
-    let grace = pda(&[SEED_GRACE, space.as_ref()]);
-    let treasury = s.config.treasury;
     let msg = quote_message(RATE, expires);
     let sig: [u8; 64] = quote.sign_message(&msg).as_ref().try_into().unwrap();
-    let mut ixs = vec![cu_limit(300_000)];
-    let owners: Vec<Pubkey> = [keeper, creator, treasury].into_iter().filter(|o| *o != Pubkey::default()).collect();
-    for owner in &owners {
-        ixs.push(spl_associated_token_account::instruction::create_associated_token_account_idempotent(
-            buyer, owner, &grace, &tok(),
-        ));
-    }
-    ixs.push(solana_ed25519_program::new_ed25519_instruction_with_signature(&msg, &sig, &quote.pubkey().to_bytes()));
-    let mut metas = shrine::accounts::Buy {
-        buyer: *buyer,
-        config: s.config_key,
-        space_state: space,
-        item: pda(&[SEED_ITEM, space.as_ref(), &item_id.to_le_bytes()]),
-        creator_stats: pda(&[SEED_CREATOR, creator.as_ref()]),
-        worshipper: pda(&[SEED_WORSHIPPER, space.as_ref(), buyer.as_ref()]),
-        grace_mint: grace,
-        curve_vault: pda(&[SEED_CURVE_VAULT, space.as_ref()]),
-        tithe_vault: pda(&[SEED_TITHE_VAULT, space.as_ref()]),
-        treasury,
-        asset: *asset,
-        collection: s.config.collection,
-        authority: pda(&[SEED_AUTHORITY]),
-        instructions: INSTRUCTIONS_SYSVAR_ID,
-        token_program: tok(),
-        system_program: sys(),
-        mpl_core_program: MPL_CORE_ID,
-    }
-    .to_account_metas(None);
-    // remaining_accounts: [ATA(keeper) or any writable account when there is no keeper, ATA(creator), ATA(treasury)]
-    let keeper_slot = if keeper == Pubkey::default() { treasury } else { keeper };
-    for owner in [keeper_slot, creator, treasury] {
-        metas.push(AccountMeta::new(get_associated_token_address(&owner, &grace), false));
-    }
-    ixs.push(Instruction::new_with_bytes(
-        shrine::ID,
-        &shrine::instruction::Buy { item_id, destination: dest, sol_usd_micro: RATE, quote_expires_at: expires, max_lamports }.data(),
-        metas,
-    ));
-    ixs
+    vec![
+        cu_limit(200_000),
+        solana_ed25519_program::new_ed25519_instruction_with_signature(&msg, &sig, &quote.pubkey().to_bytes()),
+        Instruction::new_with_bytes(
+            shrine::ID,
+            &shrine::instruction::Purchase { item_id, destination: dest, sol_usd_micro: RATE, quote_expires_at: expires, max_lamports }.data(),
+            shrine::accounts::Purchase {
+                buyer: *buyer, config: s.config_key, space_state: space, item: pda(&[SEED_ITEM, space.as_ref(), &item_id.to_le_bytes()]),
+                worshipper: pda(&[SEED_WORSHIPPER, space.as_ref(), buyer.as_ref()]), artist, keeper, treasury: s.config.treasury,
+                asset: *asset,
+                collection: s.config.collection, authority: pda(&[SEED_AUTHORITY]), instructions: INSTRUCTIONS_SYSVAR_ID,
+                system_program: sys(), mpl_core_program: MPL_CORE_ID,
+            }
+            .to_account_metas(None),
+        ),
+    ]
 }
 
 fn asset_owner_and_collection(ctx: &Ctx, asset: &Pubkey) -> (Pubkey, bool) {
@@ -213,7 +180,7 @@ fn memorial_smoke(ctx: &Ctx, config_key: &Pubkey, config: &Config, admin: &Keypa
     let goods_acc = ctx.rpc.get_account_with_commitment(&goods_key, CommitmentConfig::confirmed()).unwrap_or_else(|e| fail(&format!("goods: {e}")));
     if goods_acc.value.is_none() {
         // The real goods, as in the Temples. A smoke never changes goods that exist.
-        let good = |name: &str, usd_cents: u64, file: &str| MemorialGood { usd_cents, name: name.into(), uri: format!("https://godsare.fun/relics/{file}.json") };
+        let good = |name: &str, usd_cents: u64, file: &str| MemorialGood { usd_cents, name: name.into(), uri: format!("https://godsare.fun/relics/memorial/{{id}}/{file}.json") };
         let ix = Instruction::new_with_bytes(
             shrine::ID,
             &shrine::instruction::SetMemorialGoods { candle: good("Vigil Wax Candle", 100, "vigil-candle"), incense: good("Cedar & Lotus Incense", 300, "lotus-incense") }.data(),
@@ -272,8 +239,8 @@ fn memorial_smoke(ctx: &Ctx, config_key: &Pubkey, config: &Config, admin: &Keypa
     let receipt = pda(&[shrine::SEED_MEMORIAL_RECEIPT, asset.pubkey().as_ref()]);
     let r: MemorialReceipt = ctx.state(&receipt);
     check(
-        "offering: the exact price in escrow, the NFT owned by the memorial, 7 days on a new memorial's receipt",
-        held() == shrine::MEMORIAL_ESCROW_BASE + price && in_collection && owner == memorial && r.lamports == price && r.release_from == ctx.state::<Memorial>(&memorial).opened_at + 7 * 86_400,
+        "offering: the exact price in escrow, the NFT owned by the giver, 7 days on a new memorial's receipt",
+        held() == shrine::MEMORIAL_ESCROW_BASE + price && in_collection && owner == buyer.pubkey() && r.lamports == price && r.release_from == ctx.state::<Memorial>(&memorial).opened_at + 7 * 86_400,
         &format!("{price} lamports"),
     );
 
@@ -382,58 +349,43 @@ fn main() {
     ctx.send(&[list_item_ix(&creator.pubkey(), space, 0, ItemKind::Relic, 100, "Smoke Candle")], &[&creator], "list_item");
     check("relic listed", ctx.state::<Item>(&pda(&[SEED_ITEM, space.as_ref(), &0u64.to_le_bytes()])).usd_cents == 100, "");
 
-    // 3. Buy (Keep): the NFT in the collection, and the EXACT waterfall on v3 (G3 §6.3-3).
+    // 3. A purchase (Keep): every party's lamports, the NFT in the collection, and the coin left alone.
     let value = math::usd_cents_to_lamports(100, RATE).unwrap();
-    let total = value + math::fee_on(value, curve.fee_bps);
-    let ata = |o: &Pubkey, g: &Pubkey| get_associated_token_address(o, g);
-    let asset = Keypair::new();
-    let expires = ctx.now() + 120;
-    let ixs = buy_ixs(&s, &quote, &buyer.pubkey(), &asset.pubkey(), space, 0, creator.pubkey(), admin.pubkey(), Destination::Keep, expires, total);
-    let sig = ctx.send(&ixs, &[&buyer, &asset], "buy");
+    let sol = |k: &Pubkey| ctx.rpc.get_balance(k).unwrap();
+    let (asset, expires, split) = (Keypair::new(), ctx.now() + 120, math::split_price(value, 2));
+    let (c0, a0, t0) = (sol(&creator.pubkey()), sol(&admin.pubkey()), sol(&treasury));
+    let ixs = purchase_ixs(&s, &quote, &buyer.pubkey(), &asset.pubkey(), space, 0, creator.pubkey(), Some(admin.pubkey()), Destination::Keep, expires, value);
+    let sig = ctx.send(&ixs, &[&buyer, &asset], "purchase");
     let (owner, in_collection) = asset_owner_and_collection(&ctx, &asset.pubkey());
     check("Keep: the relic is in the collection, owned by the buyer", in_collection && owner == buyer.pubkey(), &sig);
-    let grace_out = math::curve_buy_out(curve.v_sol0, curve.v_tok0, value).unwrap();
-    let w = math::waterfall(
-        grace_out,
-        &WaterfallArgs {
-            kind: SpaceKindMath::Temple,
-            burn_bps: config.params.burn_bps,
-            tithe_bps: config.params.tithe_bps,
-            charity_bps: 0,
-            keeper_bps: config.params.keeper_bps,
-            has_keeper: true,
-            stage_bps: 0,
-            platform_item: false,
-            creator_lifetime_cents: 0,
-            usd_cents: 100,
-        },
-    );
-    let keeper_and_treasury_same = treasury == admin.pubkey();
-    let admin_expected = w.keeper + if keeper_and_treasury_same { w.platform } else { 0 };
-    check(
-        "exact waterfall on v3: creator, keeper(+treasury), tithe, burn",
-        ctx.token_balance(&ata(&creator.pubkey(), &grace)) == w.creator
-            && ctx.token_balance(&ata(&admin.pubkey(), &grace)) == admin_expected
-            && (keeper_and_treasury_same || ctx.token_balance(&ata(&treasury, &grace)) == w.platform)
-            && ctx.token_balance(&vault(SEED_TITHE_VAULT)) == w.tithe
-            && ctx.supply(&grace) == curve.supply_raw - w.burn,
-        &format!("grace_out {grace_out}: burn {} tithe {} keeper {} creator {} platform {}", w.burn, w.tithe, w.keeper, w.creator, w.platform),
-    );
+    let one_wallet = treasury == admin.pubkey(); // the keeper of this Temple is the admin
     let st: SpaceState = ctx.state(&space);
-    check("curve + Temple Power updated", st.tokens_sold == grace_out && st.tp_cents == 100, "");
+    check(
+        "the artist, the keeper and We are paid in SOL at once, to the lamport",
+        sol(&creator.pubkey()) - c0 == split.each
+            && sol(&admin.pubkey()) - a0 == split.each + if one_wallet { split.us } else { 0 }
+            && (one_wallet || sol(&treasury) - t0 == split.us),
+        &format!("{value} lamports: artist {} keeper {} We {}", split.each, split.each, split.us),
+    );
+    check(
+        "the Temple's coin is not touched",
+        st.sol_reserve == 0 && st.tokens_sold == 0 && ctx.token_balance(&vault(SEED_TITHE_VAULT)) == 0 && ctx.supply(&grace) == curve.supply_raw,
+        "",
+    );
+    check("Temple Power updated", st.tp_cents == 100 && st.paid_cents_total == 100, "");
 
     // 4. A forged quote is refused on the real runtime too.
     let asset2 = Keypair::new();
-    let mut forged = buy_ixs(&s, &quote, &buyer.pubkey(), &asset2.pubkey(), space, 0, creator.pubkey(), admin.pubkey(), Destination::Keep, expires, total);
+    let mut forged = purchase_ixs(&s, &quote, &buyer.pubkey(), &asset2.pubkey(), space, 0, creator.pubkey(), Some(admin.pubkey()), Destination::Keep, expires, value);
     let n = forged.len();
-    forged[n - 1].data = shrine::instruction::Buy { item_id: 0, destination: Destination::Keep, sol_usd_micro: RATE * 10, quote_expires_at: expires, max_lamports: total }.data();
+    forged[n - 1].data = shrine::instruction::Purchase { item_id: 0, destination: Destination::Keep, sol_usd_micro: RATE * 10, quote_expires_at: expires, max_lamports: value }.data();
     let err = ctx.expect_err(&forged, &[&buyer, &asset2]);
     check("a forged SOL/USD rate is refused (QuoteInvalid 6012)", err.contains("0x177c") || err.contains("6012"), "");
 
     // 5. Gift (G3 §6.3-1): the relic goes to the SPACE, derived on-chain.
     let asset3 = Keypair::new();
-    let ixs = buy_ixs(&s, &quote, &buyer.pubkey(), &asset3.pubkey(), space, 0, creator.pubkey(), admin.pubkey(), Destination::Gift, ctx.now() + 120, total * 2);
-    ctx.send(&ixs, &[&buyer, &asset3], "buy (Gift)");
+    let ixs = purchase_ixs(&s, &quote, &buyer.pubkey(), &asset3.pubkey(), space, 0, creator.pubkey(), Some(admin.pubkey()), Destination::Gift, ctx.now() + 120, value);
+    ctx.send(&ixs, &[&buyer, &asset3], "purchase (Gift)");
     let (owner, in_collection) = asset_owner_and_collection(&ctx, &asset3.pubkey());
     check("Gift: the relic is in the collection, owned by the Temple PDA", in_collection && owner == space, "");
 
@@ -448,62 +400,35 @@ fn main() {
     let ws: Worshipper = ctx.state(&wk);
     check("pray: Effort promised + Astral", ws.unvested_effort == config.params.effort_per_prayer && ws.astral_milli == config.params.astral_per_prayer_milli, "");
 
-    // 7. Sell: the creator sells its Grace back to the curve.
-    let held = ctx.token_balance(&ata(&creator.pubkey(), &grace));
-    let st: SpaceState = ctx.state(&space);
-    let gross = math::curve_sell_out(st.v_sol, st.v_tok, curve.v_tok0, held).unwrap();
-    let net = gross - math::fee_on(gross, curve.fee_bps);
-    let before = ctx.rpc.get_balance(&creator.pubkey()).unwrap();
-    let ix = Instruction::new_with_bytes(
-        shrine::ID,
-        &shrine::instruction::Sell { grace_in: held, min_lamports: net }.data(),
-        shrine::accounts::Sell {
-            seller: creator.pubkey(),
-            space_state: space,
-            grace_mint: grace,
-            curve_vault: vault(SEED_CURVE_VAULT),
-            seller_grace: ata(&creator.pubkey(), &grace),
-            token_program: tok(),
-            system_program: sys(),
+    // 7. Sell. Nothing hands out coins, so only coins from before v1.16 can be sold.
+    match std::env::var("SMOKE_SELL_SPACE").ok().map(|k| Pubkey::from_str(&k).unwrap_or_else(|_| fail("SMOKE_SELL_SPACE is not an address"))) {
+        None => println!("NOTE  sell not tried: SMOKE_SELL_SPACE names no space where the admin holds coins"),
+        Some(space) => {
+            let mint = pda(&[SEED_GRACE, space.as_ref()]);
+            let (mine, st) = (get_associated_token_address(&admin.pubkey(), &mint), ctx.state::<SpaceState>(&space));
+            let part = ctx.token_balance(&mine) / 100;
+            let gross = math::curve_sell_out(st.v_sol, st.v_tok, st.curve.v_tok0, part).unwrap_or_else(|e| fail(&format!("sell: {e:?}")));
+            let net = gross - math::fee_on(gross, st.curve.fee_bps);
+            let (a0, l0) = (ctx.rpc.get_balance(&admin.pubkey()).unwrap(), ctx.rpc.get_balance(&space).unwrap());
+            let ix = Instruction::new_with_bytes(
+                shrine::ID,
+                &shrine::instruction::Sell { grace_in: part, min_lamports: net }.data(),
+                shrine::accounts::Sell {
+                    seller: admin.pubkey(), space_state: space, grace_mint: mint, curve_vault: pda(&[SEED_CURVE_VAULT, space.as_ref()]),
+                    seller_grace: mine, token_program: tok(), system_program: sys(),
+                }
+                .to_account_metas(None),
+            );
+            ctx.send(&[ix], &[&admin], "sell");
+            let left: SpaceState = ctx.state(&space);
+            check(
+                "sell paid SOL back, and the 1% stays in the curve",
+                ctx.rpc.get_balance(&admin.pubkey()).unwrap() + 5_000 == a0 + net && l0 - ctx.rpc.get_balance(&space).unwrap() == net
+                    && st.v_sol - left.v_sol == net && st.sol_reserve - left.sol_reserve == net,
+                &format!("net {net} lamports"),
+            );
         }
-        .to_account_metas(None),
-    );
-    ctx.send(&[ix], &[&creator], "sell");
-    let after = ctx.rpc.get_balance(&creator.pubkey()).unwrap();
-    check("sell paid SOL back (minus the 1% fee)", after + 5_000 >= before + net && after > before, &format!("net {net} lamports"));
-
-    let left: SpaceState = ctx.state(&space);
-    check("the 1% stays in the curve", st.v_sol - left.v_sol == net && st.sol_reserve - left.sol_reserve == net, "");
-
-    // 7b. `purchase` (freeze v1.16): everyone in SOL at once, no fee on top, and the coin left alone.
-    let (split, asset4, expires) = (math::split_price(value, 2), Keypair::new(), ctx.now() + 120);
-    let msg = quote_message(RATE, expires);
-    let sig: [u8; 64] = quote.sign_message(&msg).as_ref().try_into().unwrap();
-    let ixs = [
-        cu_limit(200_000),
-        solana_ed25519_program::new_ed25519_instruction_with_signature(&msg, &sig, &quote.pubkey().to_bytes()),
-        Instruction::new_with_bytes(
-            shrine::ID,
-            &shrine::instruction::Purchase { item_id: 0, destination: Destination::Keep, sol_usd_micro: RATE, quote_expires_at: expires, max_lamports: value }.data(),
-            shrine::accounts::Purchase {
-                buyer: buyer.pubkey(), config: config_key, space_state: space, item: pda(&[SEED_ITEM, space.as_ref(), &0u64.to_le_bytes()]), worshipper: wk,
-                artist: creator.pubkey(), keeper: Some(admin.pubkey()), treasury, asset: asset4.pubkey(), collection: config.collection, authority: pda(&[SEED_AUTHORITY]),
-                instructions: INSTRUCTIONS_SYSVAR_ID, system_program: sys(), mpl_core_program: MPL_CORE_ID,
-            }
-            .to_account_metas(None),
-        ),
-    ];
-    let sol = |k: &Pubkey| ctx.rpc.get_balance(k).unwrap();
-    let (c0, a0, t0) = (sol(&creator.pubkey()), sol(&admin.pubkey()), ctx.token_balance(&vault(SEED_TITHE_VAULT)));
-    ctx.send(&ixs, &[&buyer, &asset4], "purchase");
-    let (st, (owner, in_collection)) = (ctx.state::<SpaceState>(&space), asset_owner_and_collection(&ctx, &asset4.pubkey()));
-    let house = split.each + if keeper_and_treasury_same { split.us } else { 0 };
-    check(
-        "purchase: the artist and the keeper paid in SOL at once, the coin not touched",
-        sol(&creator.pubkey()) - c0 == split.each && sol(&admin.pubkey()) - a0 == house && ctx.token_balance(&vault(SEED_TITHE_VAULT)) == t0
-            && (st.sol_reserve, st.v_sol, st.tokens_sold) == (left.sol_reserve, left.v_sol, left.tokens_sold) && in_collection && owner == buyer.pubkey(),
-        &format!("{value} lamports: artist {} keeper {} We {}", split.each, split.each, split.us),
-    );
+    }
 
     // 8. A Token Shrine: opens on first use (idempotent) + pray in one tx.
     let tspace = pda(&[SEED_SPACE, token_mint.as_ref()]);
@@ -541,41 +466,21 @@ fn main() {
     let ts: SpaceState = ctx.state(&tspace);
     check("Token Shrine open (idempotent), no keeper, prayed", ts.opened && ts.kind == SpaceKind::Shrine && ts.keeper == Pubkey::default() && ts.prayers_total >= 1, &tspace.to_string());
 
-    // 9. A Token Shrine buy with Offer (G3 §6.3-1): the keeper share BURNS (no keeper), a platform offering.
+    // 9. A purchase in a Token Shrine (Offer). It is Our own offering and We look after the Shrine: the whole price is Ours.
     let item_id = ts.next_item_id;
     ctx.send(&[list_item_ix(&admin.pubkey(), tspace, item_id, ItemKind::Offering, 100, "Smoke Incense")], &[&admin], "list_item (Token Shrine)");
-    let supply_before = ctx.supply(&tgrace);
-    let sold_before = ts.tokens_sold;
-    let tv = ctx.state::<SpaceState>(&tspace);
-    let g = math::curve_buy_out(tv.v_sol, tv.v_tok, value).unwrap();
-    let tw = math::waterfall(
-        g,
-        &WaterfallArgs {
-            kind: SpaceKindMath::Shrine,
-            burn_bps: config.params.burn_bps,
-            tithe_bps: config.params.tithe_bps,
-            charity_bps: 0,
-            keeper_bps: config.params.keeper_bps,
-            has_keeper: false,
-            stage_bps: 0,
-            platform_item: true,
-            creator_lifetime_cents: 0,
-            usd_cents: 100,
-        },
-    );
-    let treasury_before = ctx.token_balance(&ata(&treasury, &tgrace));
+    let (supply, before, l0, t0) = (ctx.supply(&tgrace), ctx.state::<SpaceState>(&tspace), sol(&tspace), sol(&treasury));
     let asset4 = Keypair::new();
-    let ixs = buy_ixs(&s, &quote, &buyer.pubkey(), &asset4.pubkey(), tspace, item_id, admin.pubkey(), Pubkey::default(), Destination::Offer, ctx.now() + 120, total * 2);
-    ctx.send(&ixs, &[&buyer, &asset4], "buy (Offer at the Token Shrine)");
+    let ixs = purchase_ixs(&s, &quote, &buyer.pubkey(), &asset4.pubkey(), tspace, item_id, admin.pubkey(), None, Destination::Offer, ctx.now() + 120, value);
+    ctx.send(&ixs, &[&buyer, &asset4], "purchase (Offer at the Token Shrine)");
     let (owner, in_collection) = asset_owner_and_collection(&ctx, &asset4.pubkey());
     check("Offer: the offering is in the collection, owned by the Token Shrine PDA", in_collection && owner == tspace, "");
+    let after: SpaceState = ctx.state(&tspace);
     check(
-        "Token Shrine waterfall on v3: the keeper share burned, the rest to the treasury",
-        tw.keeper == 0
-            && supply_before - ctx.supply(&tgrace) == tw.burn
-            && ctx.token_balance(&ata(&treasury, &tgrace)) - treasury_before == tw.platform
-            && ctx.state::<SpaceState>(&tspace).tokens_sold == sold_before + g,
-        &format!("burn {} platform {}", tw.burn, tw.platform),
+        "a Token Shrine's coin is not touched, the whole price is paid out",
+        sol(&treasury) - t0 == value && sol(&tspace) == l0 && ctx.supply(&tgrace) == supply
+            && (after.tokens_sold, after.sol_reserve, after.v_sol) == (before.tokens_sold, before.sol_reserve, before.v_sol) && after.tp_cents == before.tp_cents + 100,
+        &format!("{value} lamports"),
     );
 
     // 10. update_config (G3 §6.3-2): an admin no-op rewrite, verified.

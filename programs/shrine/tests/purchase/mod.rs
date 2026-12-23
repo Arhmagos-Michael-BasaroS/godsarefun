@@ -25,6 +25,8 @@ fn go(env: &mut Env, buyer: &Keypair, s: &Sale) -> Result<Pubkey, String> {
     env.send(&ixs, buyer, &[&asset]).map(|_| asset.pubkey())
 }
 fn price(cents: u64) -> u64 { math::usd_cents_to_lamports(cents, RATE).unwrap() }
+/// For the memorial tests: one relic, kept by the buyer.
+pub fn keep_one(env: &mut Env, buyer: &Keypair, t: &Temple) -> Pubkey { go(env, buyer, &sale(t)).expect("purchase") }
 fn sale(t: &Temple) -> Sale {
     Sale { space: t.space, item_id: 0, artist: t.creator.pubkey(), keeper: Some(t.keeper.pubkey()), dest: Destination::Keep, max: 10 * SOL, rate: RATE }
 }

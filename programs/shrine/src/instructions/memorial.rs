@@ -1,5 +1,5 @@
 //! Memorials (freeze v1.15): a quiet page for an event or a person. A free candle once a day; a paid candle or incense,
-//! minted as a Core NFT that the MEMORIAL owns, so nobody can resell it. A sale is final. The price waits in the
+//! minted as a Core NFT for the giver's own Altar, which nobody can pass on or sell. A sale is final. The price waits in the
 //! memorial's escrow for 3 days (and through the memorial's first week), then anyone can release it: the keeper's share is booked, the treasury gets the rest.
 //! Only when we close the memorial (a false report, a family's request) does what still waits go back to its buyers.
 //!
@@ -14,6 +14,7 @@ use anchor_lang::prelude::*;
 use anchor_lang::solana_program::{instruction::AccountMeta, program::invoke, system_instruction};
 use anchor_lang::system_program::{self, Transfer};
 use mpl_core::instructions::{BurnV1CpiBuilder, CreateV2CpiBuilder};
+use mpl_core::types::{PermanentBurnDelegate, PermanentFreezeDelegate, Plugin, PluginAuthority, PluginAuthorityPair};
 
 use crate::constants::*;
 use crate::error::{math_err, ShrineError};
@@ -53,7 +54,8 @@ pub fn handle_set_memorial_goods(ctx: Context<SetMemorialGoods>, candle: Memoria
     for g in [&candle, &incense] {
         require!(g.usd_cents > 0 && g.usd_cents <= MAX_USD_CENTS, ShrineError::InvalidPrice);
         require!(name_ok(&g.name), ShrineError::InvalidName);
-        require!(uri_ok(&g.uri), ShrineError::InvalidUri);
+        // One link for all memorials would show one memorial's words on the keepsakes of another.
+        require!(uri_ok(&g.uri) && g.uri.contains(MEMORIAL_ID_MARK), ShrineError::InvalidUri);
     }
     let c = &mut ctx.accounts.memorial_config;
     c.bump = ctx.bumps.memorial_config;
@@ -251,6 +253,25 @@ pub struct OfferAtMemorial<'info> {
     pub mpl_core_program: UncheckedAccount<'info>,
 }
 
+/// The NFT is the giver's, for the own Altar, and nobody can pass it on, burn it or unfreeze it: not the giver, not We. The
+/// two permanent rights belong to the memorial's address, which signs only in `refund_offering`: a permanent burn right
+/// works on a frozen NFT too (tested against the real Core program). Permanent rights can only be given at the mint.
+fn bound_to_its_giver(memorial: Pubkey) -> Vec<PluginAuthorityPair> {
+    let authority = Some(PluginAuthority::Address { address: memorial });
+    vec![
+        PluginAuthorityPair { plugin: Plugin::PermanentFreezeDelegate(PermanentFreezeDelegate { frozen: true }), authority: authority.clone() },
+        PluginAuthorityPair { plugin: Plugin::PermanentBurnDelegate(PermanentBurnDelegate {}), authority },
+    ]
+}
+
+/// One pair of goods serves every memorial, and each memorial has files of its own: the first 8 bytes of its id, in hex,
+/// stand in the link. Never a name: the giver can't remove the NFT, so a name in it could never be taken back. What the
+/// file behind the link says is ours to change when a family asks.
+fn link_of(uri: &str, memorial_id: &Pubkey) -> String {
+    let start: String = memorial_id.to_bytes()[..8].iter().map(|b| format!("{b:02x}")).collect();
+    uri.replace(MEMORIAL_ID_MARK, &start)
+}
+
 /// Buy a candle or incense for the memorial, at the Worker-signed SOL/USD quote that must directly precede this
 /// instruction. The price is the whole price: no fee on top.
 pub fn handle_offer_at_memorial(
@@ -287,10 +308,11 @@ pub fn handle_offer_at_memorial(
         .collection(Some(&a.collection.to_account_info()))
         .authority(Some(&a.authority.to_account_info()))
         .payer(&a.buyer.to_account_info())
-        .owner(Some(&a.memorial.to_account_info()))
+        .owner(Some(&a.buyer.to_account_info()))
+        .plugins(bound_to_its_giver(a.memorial.key()))
         .system_program(&a.system_program.to_account_info())
         .name(good.name.clone())
-        .uri(good.uri.clone())
+        .uri(link_of(&good.uri, &a.memorial.memorial_id))
         .invoke_signed(&[authority_seeds])?;
 
     let (memorial, asset, buyer) = (a.memorial.key(), a.asset.key(), a.buyer.key());
@@ -341,7 +363,7 @@ pub struct RefundOffering<'info> {
     pub mpl_core_program: UncheckedAccount<'info>,
 }
 
-/// After a closing the buyer takes the price back: burn the NFT (the memorial owns it and signs), return the receipt's exact lamports.
+/// After a closing the buyer takes the price back: burn the NFT (the memorial holds the burn right and signs), return the receipt's exact lamports.
 pub fn handle_refund_offering(ctx: Context<RefundOffering>) -> Result<()> {
     let a = &ctx.accounts;
     require!(a.memorial.status == MemorialStatus::Voided, ShrineError::RefundOnlyWhenClosed);
@@ -413,7 +435,7 @@ pub struct ReleaseOffering<'info> {
 }
 
 /// After the wait anyone may release the price: the keeper's share is booked and stays in the escrow until the keeper
-/// collects it (so no wallet can block a release), the treasury gets the rest. The offering stays in the memorial.
+/// collects it (so no wallet can block a release), the treasury gets the rest. The NFT stays the giver's.
 pub fn handle_release_offering(ctx: Context<ReleaseOffering>) -> Result<()> {
     let now = Clock::get()?.unix_timestamp;
     let a = &ctx.accounts;
