@@ -23,7 +23,7 @@ describe('sending a proposal', () => {
     [429, { error: 'rate_limited' }, 'unavailable'],
     [400, { error: 'invalid_proposal' }, 'refused'],
     [413, { error: 'too_large' }, 'refused'],
-    [503, { received: false, error: 'queue_full' }, 'unavailable'],
+    [503, { received: false, error: 'queue_full' }, 'full'],
     [200, { ok: true, items: [] }, 'unavailable'], // an older Worker answers the public list
   ])('reads %i %j as "%s"', async (status, body, result) => {
     answer(status, body);
@@ -35,7 +35,7 @@ describe('sending a proposal', () => {
     expect(await sendProposal(proposal)).toBe('unavailable');
     vi.stubGlobal('fetch', vi.fn(async () => new Response('<html>', { status: 201 })));
     expect(await sendProposal(proposal)).toBe('unavailable');
-    for (const r of ['enough', 'refused', 'unavailable'] as const) expect(proposalNote(r, 'memorial')).toMatch(/^It was not sent/);
+    for (const r of ['enough', 'full', 'refused', 'unavailable'] as const) expect(proposalNote(r, 'memorial')).toMatch(/^It was not sent/);
     for (const r of ['first', 'later'] as const) expect(proposalNote(r, 'memorial')).toMatch(/^It reached Us/);
   });
 });

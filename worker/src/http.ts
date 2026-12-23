@@ -66,3 +66,29 @@ export function fromItsOwnSite(req: Request): boolean {
     return false; // no origin, or the opaque "null"
   }
 }
+
+/** The body as text, or null when it is longer than `max` bytes. It stops reading there, so a huge body costs nothing. */
+export async function readUpTo(req: Request, max: number): Promise<string | null> {
+  if (Number(req.headers.get('Content-Length') ?? 0) > max) return null;
+  if (!req.body) return '';
+  const reader = req.body.getReader();
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel();
+      return null;
+    }
+    parts.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const part of parts) {
+    all.set(part, at);
+    at += part.byteLength;
+  }
+  return new TextDecoder().decode(all);
+}

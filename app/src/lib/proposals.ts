@@ -14,7 +14,7 @@ export interface OutgoingProposal {
   symbol: string | null;
 }
 
-export type ProposalResult = 'first' | 'later' | 'enough' | 'refused' | 'unavailable';
+export type ProposalResult = 'first' | 'later' | 'enough' | 'full' | 'refused' | 'unavailable';
 
 export async function sendProposal(p: OutgoingProposal): Promise<ProposalResult> {
   try {
@@ -26,6 +26,7 @@ export async function sendProposal(p: OutgoingProposal): Promise<ProposalResult>
     const body = (await res.json()) as { received?: unknown; first?: unknown; error?: unknown };
     if (res.status === 201 && body.received === true) return body.first === true ? 'first' : 'later';
     if (body.error === 'enough_for_today') return 'enough';
+    if (body.error === 'queue_full') return 'full';
     return res.status === 400 || res.status === 413 ? 'refused' : 'unavailable';
   } catch {
     return 'unavailable';
@@ -42,6 +43,8 @@ export function proposalNote(result: ProposalResult, mode: MomentMode): string {
       return `It reached Us. Someone sent one of these articles before You.${next}`;
     case 'enough':
       return 'It was not sent: this network has sent enough proposals for today. Please try again tomorrow.';
+    case 'full':
+      return 'It was not sent: We received too many proposals today. Your text is still here, so please try again tomorrow.';
     case 'refused':
       return 'It was not sent: please check the title, the story and the links.';
     default:

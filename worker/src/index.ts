@@ -107,7 +107,7 @@ export default {
     }
 
     if (isCandles) return handleCandles(req, env.CANDLE_BOOK, cors, Date.now());
-    if (isProposing) return handleProposals(req, env.CANDLE_BOOK, env.PROPOSALS_READ_KEY, cors, Date.now());
+    if (isProposing) return handleProposals(req, env.CANDLE_BOOK, env.PROPOSALS_READ_KEY, cors, Date.now);
 
     if (isQuote) {
       let qcfg;

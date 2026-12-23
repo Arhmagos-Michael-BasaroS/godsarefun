@@ -39,11 +39,22 @@ export class CandleBook {
     if (new URL(req.url).pathname === '/proposals') {
       if (req.method === 'GET') return Response.json(listProposals(this.sql));
       const p = (await req.json()) as { proposal: Proposal; keys: string[]; ip: string; day: string; now: number };
-      return Response.json(keepProposal(this.sql, p.proposal, p.keys, await this.addressOf(p.ip, p.day), p.day, p.now));
+      const today = this.dayAt(p.day);
+      return Response.json(keepProposal(this.sql, p.proposal, p.keys, await this.addressOf(p.ip, today), today, p.now));
     }
     if (req.method === 'GET') return Response.json(this.totals());
     const { slug, ip, day } = (await req.json()) as { slug: string; ip: string; day: string };
-    return Response.json(this.light(slug, await this.addressOf(ip, day), day));
+    const today = this.dayAt(day);
+    return Response.json(this.light(slug, await this.addressOf(ip, today), today));
+  }
+
+  /**
+   * The day never goes back. A request stamped before midnight can arrive after it (someone may even hold it back on
+   * purpose): it counts for the day that has begun, or it would delete that day's salt and reset everyone's ceiling.
+   */
+  private dayAt(day: string): string {
+    const newest = String(this.sql.exec('SELECT MAX(day) AS day FROM salts').toArray()[0]?.day ?? '');
+    return newest > day ? newest : day;
   }
 
   private async addressOf(ip: string, day: string): Promise<string> {

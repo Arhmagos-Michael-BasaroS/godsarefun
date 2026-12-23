@@ -2,7 +2,7 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { describe, expect, it, vi } from 'vitest';
 import { CandleBook, type CandleStorage } from '../src/candles';
 import worker, { type Env } from '../src/index';
-import { MAX_PROPOSALS_PER_ADDRESS_AND_DAY } from '../src/proposals';
+import { MAX_PROPOSALS_PER_ADDRESS_AND_DAY, MAX_PROPOSALS_PER_DAY } from '../src/proposals';
 
 const ORIGIN = 'https://godsare.fun';
 const READ_KEY = 'a-long-test-key-that-is-not-a-real-secret-0123456789';
@@ -156,6 +156,64 @@ describe('proposing a memorial', () => {
     for (let i = 0; i < MAX_PROPOSALS_PER_ADDRESS_AND_DAY; i += 1) expect((await send(event(), { ip: `2001:db8:1:2::${i + 1}` })).status).toBe(201);
     expect((await send(event(), { ip: '2001:db8:1:2:abcd:ef01:2345:6789' })).status).toBe(429);
     expect((await send(event(), { ip: '2001:db8:1:3::1' })).status).toBe(201);
+  });
+
+  it('is full for today when everyone together sent too many, and open again tomorrow', async () => {
+    const { send, db } = setup();
+    const day = new Date().toISOString().slice(0, 10);
+    await send(event());
+    db.prepare(`INSERT INTO today VALUES ('${day}', 'proposal', 'many others', ${MAX_PROPOSALS_PER_DAY - 1})`).all();
+    expect(await send(event(), { ip: '203.0.113.2' })).toEqual({ status: 503, body: { received: false, error: 'queue_full' } });
+    vi.useFakeTimers({ now: Date.now() + 86_400_000 });
+    try {
+      expect((await send(event(), { ip: '203.0.113.2' })).status).toBe(201);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('counts a body held back over midnight for the new day, and resets nobody', async () => {
+    const { env, ctx, send, db } = setup();
+    vi.useFakeTimers({ now: Date.parse('2027-01-05T23:59:50Z') });
+    try {
+      let more!: ReadableStreamDefaultController<Uint8Array>;
+      const body = new ReadableStream<Uint8Array>({ start: (c) => void (more = c) });
+      const slow = worker.fetch(new Request(`https://worker.test${PATH}`, { method: 'POST', headers: { 'CF-Connecting-IP': '198.51.100.7', Origin: ORIGIN }, body, duplex: 'half' } as RequestInit) as never, env, ctx);
+      vi.setSystemTime(Date.parse('2027-01-06T00:00:30Z'));
+      for (let i = 0; i < MAX_PROPOSALS_PER_ADDRESS_AND_DAY; i += 1) expect((await send(event())).status).toBe(201);
+      more.enqueue(new TextEncoder().encode(JSON.stringify(event())));
+      more.close();
+      expect((await slow).status).toBe(201);
+      expect((await send(event())).status).toBe(429); // still at the ceiling
+      expect(db.prepare('SELECT day FROM salts').all()).toEqual([{ day: '2027-01-06' }]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('never lets an old stamp take the day back, not for candles and not for proposals', async () => {
+    const { db } = setup();
+    const storage = { sql: { exec: (q: string, ...b: unknown[]) => { const rows = db.prepare(q).all(...(b as SQLInputValue[])) as Array<Record<string, unknown>>; return { toArray: () => rows }; } } };
+    const book = new CandleBook({ storage });
+    const light = (day: string) => book.fetch(new Request('https://candles/', { method: 'POST', body: JSON.stringify({ slug: 'punch-vigil', ip: '203.0.113.9', day }) }));
+    await light('2027-01-06');
+    await light('2027-01-05');
+    const proposal = { mode: 'moment', title: 'A late one', summary: 'Stamped before midnight.', sources: [], wallet: null, symbol: null };
+    await book.fetch(new Request('https://candles/proposals', { method: 'POST', body: JSON.stringify({ proposal, keys: [], ip: '203.0.113.9', day: '2027-01-05', now: 0 }) }));
+    expect(db.prepare('SELECT day, SUM(candles) AS n FROM today GROUP BY day').all()).toEqual([{ day: '2027-01-06', n: 3 }]);
+  });
+
+  it('stops reading a body that is too big, also when it does not say its length', async () => {
+    const { env, ctx } = setup();
+    let chunks = 0;
+    const endless = new ReadableStream<Uint8Array>({ pull: (c) => { chunks += 1; c.enqueue(new Uint8Array(1_024).fill(120)); } });
+    const res = await worker.fetch(new Request(`https://worker.test${PATH}`, { method: 'POST', headers: { 'CF-Connecting-IP': '198.51.100.7', Origin: ORIGIN }, body: endless, duplex: 'half' } as RequestInit) as never, env, ctx);
+    expect(res.status).toBe(413);
+    expect(chunks).toBeLessThan(8);
+    let read = false;
+    const honest = new ReadableStream<Uint8Array>({ pull: () => void (read = true) }, { highWaterMark: 0 });
+    const big = await worker.fetch(new Request(`https://worker.test${PATH}`, { method: 'POST', headers: { 'CF-Connecting-IP': '198.51.100.8', Origin: ORIGIN, 'Content-Length': '9000000' }, body: honest, duplex: 'half' } as RequestInit) as never, env, ctx);
+    expect([big.status, read]).toEqual([413, false]);
   });
 
   it('refuses other sites', async () => {

@@ -8,15 +8,16 @@
 // another one-way migration. The network address is kept as in candles.ts: only a hash, with a salt that dies daily.
 
 import { clientKey } from './clientKey';
-import { fromItsOwnSite, json } from './http';
+import { fromItsOwnSite, json, readUpTo } from './http';
 import { isValidSolanaMint } from './omens/base58';
 
 export const PROPOSALS_PATH = '/api/memorials/proposals';
 export const PROPOSALS_INBOX_PATH = `${PROPOSALS_PATH}/inbox`;
 export const MAX_PROPOSALS_PER_ADDRESS_AND_DAY = 5;
-/** Far more than we could read, and little enough that nobody can fill the store. */
-const MAX_STORED = 5_000;
-const KEEP_MS = 180 * 86_400_000;
+/** From everyone together. Someone with many addresses can fill one day, never the queue: tomorrow it is open again. */
+export const MAX_PROPOSALS_PER_DAY = 200;
+const KEEP_DAYS = 180;
+const KEEP_MS = KEEP_DAYS * 86_400_000;
 const MAX_BODY_BYTES = 4_096;
 const MAX_LINK = 500;
 const MIN_READ_KEY = 32;
@@ -102,7 +103,8 @@ export function keepProposal(sql: Sql, p: Proposal, keys: string[], address: str
 
   sql.exec('DELETE FROM articles WHERE proposal IN (SELECT id FROM proposals WHERE received_at < ?)', now - KEEP_MS);
   sql.exec('DELETE FROM proposals WHERE received_at < ?', now - KEEP_MS);
-  if (Number(sql.exec('SELECT COUNT(*) AS n FROM proposals').toArray()[0].n) >= MAX_STORED) return { received: false, error: 'queue_full' };
+  const today = Number(sql.exec("SELECT SUM(candles) AS n FROM today WHERE day = ? AND slug = 'proposal'", day).toArray()[0]?.n ?? 0);
+  if (today >= MAX_PROPOSALS_PER_DAY) return { received: false, error: 'queue_full' };
 
   sql.exec("INSERT INTO today VALUES (?, 'proposal', ?, 1) ON CONFLICT (day, slug, address) DO UPDATE SET candles = candles + 1", day, address);
   const first = keys.every((k) => sql.exec('SELECT 1 FROM articles WHERE link = ?', k).toArray().length === 0);
@@ -138,7 +140,7 @@ export async function handleProposals(
   book: DurableObjectNamespace | undefined,
   readKey: string | undefined,
   cors: Record<string, string>,
-  now: number
+  clock: () => number
 ): Promise<Response> {
   const inbox = new URL(req.url).pathname === PROPOSALS_INBOX_PATH;
   if (inbox) {
@@ -154,8 +156,9 @@ export async function handleProposals(
   try {
     if (inbox) return json(200, { proposals: await (await stub.fetch('https://candles/proposals')).json() });
 
-    const raw = await req.text();
-    if (new TextEncoder().encode(raw).length > MAX_BODY_BYTES) return json(413, { error: 'too_large' }, cors);
+    const raw = await readUpTo(req, MAX_BODY_BYTES);
+    if (raw === null) return json(413, { error: 'too_large' }, cors);
+    const now = clock(); // only now: a body can take minutes to arrive
     let input: unknown;
     try {
       input = JSON.parse(raw);
