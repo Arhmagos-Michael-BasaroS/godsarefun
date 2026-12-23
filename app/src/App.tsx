@@ -2,6 +2,7 @@ import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { AltarPage } from './pages/AltarPage';
 import { ArenaPage } from './pages/ArenaPage';
+import { FeesPage } from './pages/FeesPage';
 import { HeroPage } from './pages/HeroPage';
 import { MagicShopPage } from './pages/MagicShopPage';
 import { MomentSpacePage } from './pages/MomentSpacePage';
@@ -39,6 +40,7 @@ export function App() {
             <Route path="/" element={<HeroPage />} />
             <Route path="/arena" element={<ArenaPage />} />
             <Route path="/shop" element={<MagicShopPage />} />
+            <Route path="/fees" element={<FeesPage />} />
             <Route path="/m" element={<MomentsPage />} />
             <Route path="/m/:slug" element={<MomentSpacePage />} />
             <Route path="/s/:mint" element={<ShrinePage />} />

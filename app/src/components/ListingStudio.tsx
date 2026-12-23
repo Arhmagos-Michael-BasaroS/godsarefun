@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { PublicKey } from '@solana/web3.js';
+import { Link } from 'react-router-dom';
 import { DEVNET_LIVE_SPACES, devnetExplorerUrl } from '../config/shrine';
 import { validateUnbrandedListing } from '../lib/magicShop';
 import { EACH_PERCENT, US_PERCENT, ofHundred } from '../lib/shares';
@@ -310,7 +311,10 @@ export function ListingStudio({ open, onClose, onOpenWalletModal, onListed }: Li
 
             <p className="quiet-hint">
               Of every $100, You receive {ofHundred(EACH_PERCENT)} and the keeper of the space {ofHundred(EACH_PERCENT)}. We take{' '}
-              {ofHundred(US_PERCENT)}. Today We keep all open spaces.
+              {ofHundred(US_PERCENT)}. Today We keep all open spaces.{' '}
+              <Link to="/fees" target="_blank" rel="noreferrer">
+                What We take
+              </Link>
             </p>
             <button
               type="submit"

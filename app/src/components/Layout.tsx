@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigationType } from 'react-router-dom';
 import { CoingeckoCredit } from './AttributionBadge';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
@@ -28,6 +28,12 @@ export function Layout({ children }: LayoutProps) {
   const altarPath = wallet ? `/a/${wallet}` : '/a/demo';
   const items = navItems();
   const here = activePlace(pathname, hash, isTempleId);
+
+  // A new page starts at its top. "Back" keeps the place the browser remembers, and a #section finds its own.
+  const how = useNavigationType();
+  useEffect(() => {
+    if (how === 'PUSH' && !window.location.hash) window.scrollTo(0, 0);
+  }, [pathname, how]);
 
   // A new page closes the phone menu; so does Escape.
   useEffect(() => setMenuOpen(false), [pathname, hash]);
@@ -157,6 +163,7 @@ export function Layout({ children }: LayoutProps) {
             <h2>Learn</h2>
             <ul>
               <li><Link to="/#how">How it works</Link></li>
+              <li><Link to="/fees">What We take</Link></li>
               <li>
                 <button type="button" className="site-footer__link-button" onClick={openGuide}>
                   Devnet guide &amp; faucet

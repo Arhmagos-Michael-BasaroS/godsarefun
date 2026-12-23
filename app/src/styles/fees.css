@@ -1,0 +1,158 @@
+/* "What We take" (/fees): one sentence, one picture of a hundred dollars, then the details. */
+.fees {
+  display: grid;
+  gap: 1.1rem;
+  max-width: 980px;
+}
+.fees__rule {
+  margin: 0 0 1.3rem;
+  max-width: 34ch;
+  font-size: clamp(1.2rem, 2.6vw, 1.65rem);
+  line-height: 1.4;
+  font-weight: 700;
+  color: rgb(var(--c-title));
+  text-wrap: balance;
+}
+.fees__hundred {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+.fees__part {
+  flex-basis: 0;
+  min-width: 0;
+  padding: 0.85rem 1rem;
+  font-size: 0.92rem;
+  color: rgb(var(--c-on-accent));
+}
+.fees__part b {
+  display: block;
+  font-size: clamp(1.15rem, 3.4vw, 1.7rem);
+  font-variant-numeric: tabular-nums;
+}
+.fees__part--artist {
+  border-radius: var(--radius-md) 4px 4px var(--radius-md);
+  background: linear-gradient(135deg, rgb(var(--c-bright)), rgb(var(--c-fill)));
+}
+.fees__part--keeper {
+  background: linear-gradient(135deg, rgb(var(--c-fill)), rgb(var(--c-second)));
+}
+.fees__part--us {
+  padding: 0;
+  border-radius: 4px var(--radius-md) var(--radius-md) 4px;
+  background: rgb(var(--c-violet));
+}
+.fees__us {
+  flex: none;
+  align-self: center;
+  padding-left: 0.45rem;
+  font-size: 0.92rem;
+  color: rgb(var(--c-violet-text));
+}
+.fees__us b {
+  display: block;
+  font-size: 1.15rem;
+}
+.fees__more {
+  margin: 1.1rem 0 0;
+  color: var(--text-muted);
+}
+.fees__block h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.7rem;
+  margin: 0 0 0.9rem;
+  font-size: 1.3rem;
+}
+.fees__block p,
+.fees__block li {
+  max-width: 68ch;
+  line-height: 1.6;
+}
+.fees__block > p {
+  margin: 0 0 0.8rem;
+}
+.fees__block > :last-child {
+  margin-bottom: 0;
+}
+.fees__block ul {
+  display: grid;
+  gap: 0.55rem;
+  padding-left: 1.2rem;
+}
+.fees__cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 1.2rem;
+}
+.fees__card {
+  padding: 1.1rem 1.2rem;
+  border: 1px solid var(--accent-gold);
+  border-radius: var(--radius-md);
+  background: rgb(var(--c-well) / 0.6);
+}
+.fees__card p {
+  margin: 0;
+}
+.fees__amount {
+  font-size: clamp(2rem, 7vw, 3.1rem);
+  font-weight: 800;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--c-bright-text));
+}
+.fees__where {
+  font-weight: 700;
+}
+.fees__card .fees__aside {
+  margin-top: 0.3rem;
+  color: var(--text-muted);
+}
+.fees__card--later {
+  border-color: var(--border-soft);
+  background: none;
+}
+.fees__card--later .fees__amount,
+.fees__card--later .fees__where {
+  color: var(--text-muted);
+}
+.fees__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.fees__table th,
+.fees__table td {
+  padding: 0.7rem 0.6rem;
+  border-bottom: 1px solid var(--border-soft);
+  text-align: right;
+  vertical-align: top;
+}
+.fees__table th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.fees__table tbody th {
+  font-weight: 500;
+}
+.fees__table thead th {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.fees__table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+@media (max-width: 480px) {
+  .fees .hero-panel {
+    padding: 1.35rem 1.1rem;
+  }
+  .fees__part {
+    padding: 0.7rem 0.6rem;
+    font-size: 0.82rem;
+  }
+  .fees__cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
