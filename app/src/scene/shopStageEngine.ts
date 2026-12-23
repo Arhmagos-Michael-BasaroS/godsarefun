@@ -100,6 +100,24 @@ export class ShopStageEngine {
     return true;
   }
 
+  /**
+   * Puts a finer version of the standing item in its place, at the same angle and zoom. If another item is asked for
+   * meanwhile, or the finer one fails, nothing changes. `true`: the finer one stands now.
+   */
+  async refine(load: () => Promise<StudioItem>): Promise<boolean> {
+    const ticket = this.request;
+    const finer = await load();
+    if (this.closed || ticket !== this.request || !this.item) {
+      finer.dispose();
+      return false;
+    }
+    this.clearItem();
+    this.item = finer;
+    this.turntable.add(finer.object);
+    this.dirty = true;
+    return true;
+  }
+
   /** Takes the item down, and makes any load still on its way arrive too late. */
   clear(): void {
     this.request += 1;

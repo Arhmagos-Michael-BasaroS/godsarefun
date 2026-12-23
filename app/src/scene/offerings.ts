@@ -154,6 +154,10 @@ export const OFFERING_CATALOG: readonly OfferingCatalogItem[] = [
     kind: 'flower', sizeM: 0.26, fit: 'height', powerWeight: 13, decayDays: 3, tint: '#ffa3a3', imported: true, fine: true,
     summary: 'Deep red roses in kraft paper and twine, on a block of white marble.',
   }),
+  item('sunflower_basket', 'Sunflowers', 'Basket of Sunflowers', {
+    kind: 'flower', sizeM: 0.25, fit: 'height', powerWeight: 13, decayDays: 3, tint: '#ffd98a', imported: true, fine: true,
+    summary: 'Sunflowers in full bloom, gathered in a woven basket.',
+  }),
   item('bronze_singing_bowl', 'Singing Bowl', 'Bronze Singing Bowl', {
     kind: 'relic', sizeM: 0.24, fit: 'width', powerWeight: 22, decayDays: 30, tint: '#ffd27a', imported: true,
     summary: 'A hammered bronze bowl on a red cushion, its wooden striker across the rim.',

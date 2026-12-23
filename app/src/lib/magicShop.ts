@@ -60,6 +60,8 @@ export interface ShopItem {
   lifetimeLabel: string;
   tint: string;
   decorSlot?: PropSlotId;
+  /** The same piece for the stage, about ten times finer than the rooms' model. */
+  richUri?: string;
   /** Relics and decorations: the demo Altar with this piece in its place. */
   tryOnHref?: string;
   crafter: CrafterProfile;
@@ -197,6 +199,9 @@ const DECOR_CRAFTER: Record<PropSlotId, CrafterProfile> = {
   artifactRight: OFFERING_INTENTIONS.relic,
 };
 
+/** Every sculpted piece exists twice: light for the rooms, and rich for the shop (packed by Cuserob's intake line). */
+const richUriOf = (glbUri: string) => glbUri.replace(/^\/models\/\w+\//, '/models/shop/');
+
 function mapOfferingItem(o: OfferingCatalogItem): ShopItem {
   return {
     id: `offer-${o.id}`,
@@ -205,6 +210,7 @@ function mapOfferingItem(o: OfferingCatalogItem): ShopItem {
     summary: o.summary,
     pictureUri: o.thumbUri,
     glbUri: o.glbUri,
+    richUri: o.imported ? richUriOf(o.glbUri) : undefined,
     usdCents: null,
     suggestedUsdCents: OFFERING_COST_BY_WEIGHT(o.powerWeight),
     powerWeight: o.powerWeight,
@@ -228,6 +234,7 @@ function mapRelicItem(c: CosmeticItem): ShopItem {
     summary: c.summary,
     pictureUri: c.thumbUri,
     glbUri: c.glbUri,
+    richUri: c.glbUri && richUriOf(c.glbUri),
     usdCents: null,
     suggestedUsdCents: meta.usdCents,
     powerWeight: meta.powerWeight,

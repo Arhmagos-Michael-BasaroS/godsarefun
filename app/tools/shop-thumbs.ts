@@ -34,9 +34,9 @@ async function shoot(idPrefix = ''): Promise<Array<{ file: string; jpeg: string;
 
   const shots = [];
   // The memorial signs stand in the same light, for the form that lets people choose one.
-  const signs = MEMORIAL_SYMBOLS.map((s) => ({ id: `symbol-${s.id}`, glbUri: s.statueUri, plateUri: undefined, pictureUri: s.thumbUri }));
+  const signs = MEMORIAL_SYMBOLS.map((s) => ({ id: `symbol-${s.id}`, glbUri: s.statueUri, plateUri: undefined, richUri: undefined, pictureUri: s.thumbUri }));
   for (const work of [...buildStaticShopCatalog(), ...buildKeyShelf(), ...signs].filter((w) => w.id.startsWith(idPrefix))) {
-    const { object, dispose } = await (work.plateUri ? loadPlateItem(work.plateUri) : loadModelItem(work.glbUri!));
+    const { object, dispose } = await (work.plateUri ? loadPlateItem(work.plateUri) : loadModelItem(work.richUri ?? work.glbUri!));
     scene.add(object);
     const box = new THREE.Box3();
     const points: THREE.Vector3[] = [];

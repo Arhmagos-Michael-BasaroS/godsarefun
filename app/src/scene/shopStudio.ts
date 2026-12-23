@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { lightWicks } from './builders/wickFlame';
 import { loadGlbSceneCached } from './glbCache';
@@ -97,6 +98,8 @@ function stand(model: THREE.Object3D): THREE.Group {
 }
 
 const loader = new GLTFLoader();
+// The shop's rich models are packed with meshopt; the rooms' light ones are plain glTF and need no decoder.
+loader.setMeshoptDecoder(MeshoptDecoder);
 
 export async function loadModelItem(glbUri: string): Promise<StudioItem> {
   const { scene: model } = await loadGlbSceneCached(glbUri, loader);

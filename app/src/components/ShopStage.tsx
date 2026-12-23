@@ -6,6 +6,8 @@ import type { ShopItem } from '../lib/magicShop';
 import { PALETTE_CHANGED, sceneColour } from '../lib/palettes';
 import { ItemPicture } from './ItemPicture';
 
+const savesData = () => (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+
 /** How to build an item for the stage; `null` when it has neither a model nor a picture. */
 function loaderFor(item: ShopItem): (() => Promise<StudioItem>) | null {
   const { glbUri, plateUri, card } = item;
@@ -28,6 +30,8 @@ export default function ShopStage({ item }: { item: ShopItem | null }) {
   /** The id of the item that stands on the pedestal, and of the last one that could not. */
   const [standing, setStanding] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  /** The id of the item that stands there in its rich version. */
+  const [rich, setRich] = useState<string | null>(null);
 
   useEffect(() => {
     const engine = new ShopStageEngine(hostRef.current!, calm);
@@ -76,6 +80,13 @@ export default function ShopStage({ item }: { item: ShopItem | null }) {
         if (!done) return;
         setStanding(next.id);
         setFailed(null);
+        // The light model stands at once; the rich one (about 2 MB) takes its place when it is here.
+        const { richUri } = next;
+        if (!richUri || savesData()) return;
+        engine.refine(() => loadModelItem(richUri)).then(
+          (better) => better && setRich(next.id),
+          (err: unknown) => console.warn(`"${next.title}" stays in its light version:`, err),
+        );
       },
       (err: unknown) => {
         if (engineRef.current !== engine || itemRef.current?.id !== next.id) return;
@@ -107,6 +118,7 @@ export default function ShopStage({ item }: { item: ShopItem | null }) {
       data-backend={backend}
       data-standing={standing ?? ''}
       data-flat={flat ? 'yes' : undefined}
+      data-rich={rich !== null && rich === standing ? 'yes' : undefined}
       aria-busy={item !== null && !flat && standing !== item.id}
     >
       <div

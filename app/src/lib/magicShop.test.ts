@@ -1,7 +1,7 @@
 import { COSMETIC_CATALOG } from '../scene/cosmetics';
 import { OFFERING_CATALOG } from '../scene/offerings';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DEVNET_LIVE_SPACES, DEVNET_QUOTE_SIGNER } from '../config/shrine';
 import {
@@ -90,6 +90,38 @@ describe('Open Magic Shop catalog and filters', () => {
     expect(names('', 100)).toEqual(['Vigil Wax Candle']);
     expect(names('', 300)).toEqual(['Vigil Wax Candle', 'BONK Fan Talisman', 'WIF Fan Talisman', 'Cedar & Lotus Incense']);
     expect(names('nothing like this')).toEqual([]);
+  });
+});
+
+describe('the rich models of the stage', () => {
+  const PUBLIC_DIR = new URL('../../public', import.meta.url).pathname;
+  const works = buildStaticShopCatalog();
+  const rich = works.filter((w) => w.richUri);
+
+  it('every imported offering and every relic has one, and no file lies there unused', () => {
+    const imported = OFFERING_CATALOG.filter((o) => o.imported).length;
+    const relics = works.filter((w) => w.id.startsWith('relic-')).length;
+    expect(rich).toHaveLength(imported + relics);
+    expect(new Set(rich.map((w) => w.richUri!.split('/').pop()))).toEqual(new Set(readdirSync(`${PUBLIC_DIR}/models/shop`)));
+  });
+
+  it.each(rich.map((w) => [w.id, w] as const))('%s: much finer than the rooms’ model, and light enough to travel', (_id, w) => {
+    const file = readFileSync(`${PUBLIC_DIR}${w.richUri}`);
+    const g = JSON.parse(file.toString('utf8', 20, 20 + file.readUInt32LE(12))) as {
+      extensionsRequired: string[];
+      meshes: Array<{ primitives: Array<{ indices: number; attributes: Record<string, number> }> }>;
+      accessors: Array<{ count: number }>;
+    };
+    const parts = g.meshes.flatMap((m) => m.primitives);
+    const tris = parts.reduce((n, p) => n + g.accessors[p.indices].count / 3, 0);
+    expect(tris).toBeGreaterThan(60_000);
+    expect(tris).toBeLessThan(170_000);
+    for (const p of parts) expect(Object.keys(p.attributes)).toEqual(expect.arrayContaining(['POSITION', 'NORMAL', 'TEXCOORD_0']));
+    // The stage's loader knows these; anything else would fail in the browser.
+    const known = ['KHR_mesh_quantization', 'EXT_meshopt_compression', 'KHR_texture_transform', 'EXT_texture_webp'];
+    expect(g.extensionsRequired.filter((e) => !known.includes(e))).toEqual([]);
+    expect(file.length).toBeLessThan(4.2 * 1024 * 1024);
+    expect(file.length).toBeGreaterThan(statSync(`${PUBLIC_DIR}${w.glbUri}`).size);
   });
 });
 
