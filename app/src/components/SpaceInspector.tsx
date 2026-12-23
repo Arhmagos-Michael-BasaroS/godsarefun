@@ -19,10 +19,10 @@ export function useSceneInspector(
   const [info, setInfo] = useState<InspectInfo | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
-  const showToast = useCallback((m: string) => {
+  const showToast = useCallback((m: string, ms = 2600) => {
     setToast(m);
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setToast(null), 2600);
+    timer.current = window.setTimeout(() => setToast(null), ms);
   }, []);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const tryDecor = useCallback(

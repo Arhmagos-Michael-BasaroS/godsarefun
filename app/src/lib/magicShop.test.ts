@@ -1,3 +1,4 @@
+import { COSMETIC_CATALOG } from '../scene/cosmetics';
 import { OFFERING_CATALOG } from '../scene/offerings';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -53,7 +54,7 @@ describe('Open Magic Shop catalog and filters', () => {
   it('shows every offering, relic and decoration of the catalogs, each with its own model and picture on disk', () => {
     const items = buildStaticShopCatalog();
     expect(items.filter((i) => i.category === 'offering').length).toBe(OFFERING_CATALOG.length);
-    expect(items.filter((i) => i.category === 'relic').length).toBe(3);
+    expect(items.filter((i) => i.category === 'relic').length).toBe(COSMETIC_CATALOG.artifactLeft.filter((c) => c.glbUri).length);
     expect(items.filter((i) => i.category === 'decor').length).toBe(18);
     expect(items.length).toBeGreaterThanOrEqual(38);
     expect(new Set(items.map((i) => i.id)).size).toBe(items.length);
@@ -75,7 +76,7 @@ describe('Open Magic Shop catalog and filters', () => {
 
   it('credits a studio work to Us or to aTalisman-M, never to an invented maker', () => {
     for (const item of buildStaticShopCatalog()) {
-      expect(item.crafter.name, item.title).toBe(item.category === 'relic' ? 'aTalisman-M' : 'godsare.fun');
+      expect(item.crafter.name, item.title).toBe(item.id.startsWith('relic-talisman_') ? 'aTalisman-M' : 'godsare.fun');
     }
     expect(chainItems()[0].crafter.name).toMatch(/^\w{4}\.\.\.\w{4}$/); // on-chain: the real creator's address
   });

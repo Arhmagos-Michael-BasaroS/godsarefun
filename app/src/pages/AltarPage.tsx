@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { PublicKey } from '@solana/web3.js';
@@ -13,6 +13,7 @@ import { DEVNET_RELICS_COLLECTION } from '../config/shrine';
 import { isValidSolanaAddress, shortenAddress } from '../config/solana';
 import { computeAltarPowerSummary } from '../lib/arena';
 import { readVigilStreak } from '../lib/streak';
+import { readTryOn } from '../lib/tryOn';
 import { fetchCoreAssetsByOwner, type AltarHoldingEntry } from '../lib/shrineClient';
 import type { AltarRelicItem } from '../scene/types';
 
@@ -66,6 +67,18 @@ export function AltarPage() {
   const [reloadNonce, setReloadNonce] = useState(0);
 
   const isDemo = wallet === 'demo';
+
+  // A link from the shop asks for one piece ("Try it on the demo Altar"): it takes its place once, then the visitor goes on.
+  const asked = isDemo && !showcase ? searchParams.get('try') : null;
+  const { tryDecor, showToast } = scene;
+  const tried = useRef<string | null>(null);
+  useEffect(() => {
+    const piece = readTryOn(asked);
+    if (!piece || tried.current === asked) return;
+    tried.current = asked;
+    tryDecor(piece.slot, piece.id);
+    showToast(`${piece.name} takes its place on the demo Altar.`, 12_000); // until its model is here: a fresh visit needs about 9 s
+  }, [asked, tryDecor, showToast]);
   const walletValid = isDemo || isValidSolanaAddress(wallet);
 
   const loadHoldings = useCallback(

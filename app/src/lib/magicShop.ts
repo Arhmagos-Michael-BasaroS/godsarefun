@@ -5,6 +5,7 @@ import { OFFERING_CATALOG, type OfferingCatalogItem } from '../scene/offerings';
 import type { NftCardData } from '../scene/types';
 import { cardFromMetadata, fetchCoreJsonMetadata, isDirectImageUri, normalizeAssetUri } from './cardMetadata';
 import { isExcludedFromHeroDiscovery, isQuietListedToken } from './sacredFilter';
+import { tryOnHref } from './tryOn';
 import {
   decodeConfigAccount,
   decodeItemAccount,
@@ -59,6 +60,8 @@ export interface ShopItem {
   lifetimeLabel: string;
   tint: string;
   decorSlot?: PropSlotId;
+  /** Relics and decorations: the demo Altar with this piece in its place. */
+  tryOnHref?: string;
   crafter: CrafterProfile;
   isLiveOnChain: boolean;
   /** On-chain items have no 3D model: the stage shows them as the card they become on an Altar. */
@@ -138,6 +141,11 @@ const OFFERING_INTENTIONS: Record<OfferingCatalogItem['kind'], CrafterProfile> =
     name: HOUSE,
     discipline: 'Hospitality Craft',
     intention: 'Prepared as a symbolic gesture of hospitality and warmth for shared community spaces.',
+  },
+  flower: {
+    name: HOUSE,
+    discipline: 'Flower Craft',
+    intention: 'Arranged as a gentle sign of thanks, or of remembrance.',
   },
   relic: {
     name: HOUSE,
@@ -226,11 +234,12 @@ function mapRelicItem(c: CosmeticItem): ShopItem {
     lifetimeLabel: 'Permanent',
     tint: c.swatch,
     decorSlot: c.slot,
-    crafter: {
-      name: 'aTalisman-M',
-      discipline: 'Digital Talismans',
-      intention: meta.intention,
-    },
+    tryOnHref: tryOnHref(c.slot, c.id),
+    // Only the talismans carry the aTalisman-M name; every other relic is a work of the house.
+    crafter:
+      c.badge === 'aTalisman-M'
+        ? { name: 'aTalisman-M', discipline: 'Digital Talismans', intention: meta.intention }
+        : { name: HOUSE, discipline: 'Relic Sculptors', intention: meta.intention },
     isLiveOnChain: false,
   };
 }
@@ -257,6 +266,7 @@ function mapDecorItem(c: CosmeticItem): ShopItem {
     lifetimeLabel: 'Permanent',
     tint: c.swatch,
     decorSlot: c.slot,
+    tryOnHref: tryOnHref(c.slot, c.id),
     crafter: DECOR_CRAFTER[c.slot],
     isLiveOnChain: false,
   };
@@ -267,10 +277,12 @@ function mapDecorItem(c: CosmeticItem): ShopItem {
  * the sculpted Offerings, the sculpted Relics and the Sanctuary Decorations.
  */
 export function buildStaticShopCatalog(): ShopItem[] {
-  const offerings = OFFERING_CATALOG.map(mapOfferingItem);
+  // The catalogs grow at their end; the shelves show the newest first.
+  const offerings = OFFERING_CATALOG.map(mapOfferingItem).reverse();
   const relics = COSMETIC_CATALOG.artifactLeft
     .filter((c) => c.id !== 'none' && Boolean(c.glbUri))
-    .map(mapRelicItem);
+    .map(mapRelicItem)
+    .reverse();
   const decor = (['lanterns', 'sideProps', 'heroFrame'] as const)
     .flatMap((slot) => COSMETIC_CATALOG[slot])
     .filter((c) => Boolean(c.glbUri) && Boolean(c.thumbUri))

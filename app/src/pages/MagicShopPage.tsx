@@ -282,8 +282,8 @@ export function MagicShopPage() {
                     </a>
                   </>
                 ) : (
-                  selected.category !== 'offering' && (
-                    <Link to="/a/demo" className="btn btn--secondary btn--sm">
+                  selected.tryOnHref && (
+                    <Link to={selected.tryOnHref} className="btn btn--secondary btn--sm">
                       Try it on the demo Altar
                     </Link>
                   )

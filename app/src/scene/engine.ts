@@ -1664,13 +1664,17 @@ export class WebGPUShrineEngine {
       if (!this.renderer || this.aborted) return;
       const w = Math.max(320, this.container.clientWidth);
       const h = Math.max(240, this.container.clientHeight);
+      const drawn = this.renderer.getSize(new THREE.Vector2());
+      if (drawn.x === w && drawn.y === h) return;
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(w, h);
       this.pipeline?.setSize(w, h);
       this.applySpaceCamera(false);
     };
-    window.addEventListener('resize', onResize);
+    // The frame itself, not the window: it can change alone, and then the picture would be squeezed into it.
+    const frame = new ResizeObserver(onResize);
+    frame.observe(this.container);
 
     const updatePointer = (ev: PointerEvent) => {
       const rect = dom.getBoundingClientRect();
@@ -1948,7 +1952,7 @@ export class WebGPUShrineEngine {
     window.addEventListener('keydown', onKeyDown);
 
     this.cleanupEvents = () => {
-      window.removeEventListener('resize', onResize);
+      frame.disconnect();
       dom.removeEventListener('pointermove', onPointerMove);
       dom.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);

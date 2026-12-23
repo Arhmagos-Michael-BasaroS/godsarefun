@@ -16,7 +16,7 @@ describe('the signs of a memorial', () => {
 
   it('keep their ids for good: stored proposals point to them', () => {
     expect(MEMORIAL_SYMBOLS.map((s) => s.id)).toEqual([
-      'flame', 'dove', 'lantern-trio', 'candle-wreath', 'lotus-bowl', 'cairn', 'bell', 'kintsugi',
+      'flame', 'dove', 'lantern-trio', 'candle-wreath', 'lotus-bowl', 'cairn', 'bell', 'kintsugi', 'forget-me-not',
     ]);
     for (const { id } of MEMORIAL_SYMBOLS) expect(id).toMatch(/^[a-z0-9-]{1,32}$/);
   });

@@ -43,7 +43,7 @@ describe('offering catalog', () => {
 
   it.each(OFFERING_CATALOG.map((o) => [o.id, o] as const))('%s: the model is light, plain glTF and sits on its base', (_id, o) => {
     const path = `${PUBLIC_DIR}${o.glbUri}`;
-    expect(statSync(path).size).toBeLessThanOrEqual((o.imported ? 600 : 300) * 1024);
+    expect(statSync(path).size).toBeLessThanOrEqual((o.fine ? 1000 : o.imported ? 600 : 300) * 1024);
     const g = readGlb(path);
     // No decoder may be needed: a missing Draco decoder fails silently in the browser.
     // (WebP pictures are fine: every browser reads them without one.)
@@ -58,7 +58,7 @@ describe('offering catalog', () => {
         minY = Math.min(minY, g.accessors[p.attributes.POSITION].min?.[1] ?? Infinity);
       }
     }
-    expect(tris).toBeLessThanOrEqual(o.imported ? 8000 : 4500);
+    expect(tris).toBeLessThanOrEqual(o.fine ? 14000 : o.imported ? 8000 : 4500);
     expect(Math.abs(minY)).toBeLessThan(0.01);
     expect(g.nodes.some((n) => n.name?.startsWith('FX_'))).toBe(true);
     expect(statSync(`${PUBLIC_DIR}${o.thumbUri}`).size).toBeGreaterThan(1000);

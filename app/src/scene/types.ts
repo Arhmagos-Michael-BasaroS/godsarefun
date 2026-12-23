@@ -54,7 +54,7 @@ export type CameraPresetId = 'hero' | 'vista' | 'offerings' | 'gallery';
 
 export interface OfferingDesign {
   id: string;
-  kind: 'candle' | 'incense' | 'food' | 'relic';
+  kind: 'candle' | 'incense' | 'food' | 'flower' | 'relic';
   /** C2 Step 14: the sculpted model in OFFERING_CATALOG (offerings.ts). */
   catalogId?: string;
   displayName?: string;

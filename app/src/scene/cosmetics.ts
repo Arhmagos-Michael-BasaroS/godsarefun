@@ -41,18 +41,30 @@ export function isSlotInSpace(slot: PropSlotId, spaceKind: SpaceKind): boolean {
   return spaceKind === 'altar' || (slot !== 'artifactLeft' && slot !== 'artifactRight');
 }
 
-/** Arhmagos's aTalisman-M sculpts, baked light by tools/blender_import_offering.py. */
+/** Relics for the desk of an Altar, sculpted by Arhmagos and made light by Cuserob's intake line. */
 function artifacts(slot: ArtifactSlotId): CosmeticItem[] {
-  const talisman = (id: string, name: string, swatch: string, summary: string): CosmeticItem => ({
-    id, slot, name, tier: 'collectible_nft', badge: 'aTalisman-M', swatch, summary,
+  const relic = (id: string, name: string, swatch: string, summary: string, badge = 'Relic'): CosmeticItem => ({
+    id, slot, name, tier: 'collectible_nft', badge, swatch, summary,
     glbUri: `/models/artifacts/artifact_${id}.glb`,
     thumbUri: `/thumbs/thumb_artifact_${id}.jpg`,
   });
   return [
     { id: 'none', slot, name: 'Empty Place', tier: 'free', badge: 'Free', swatch: '#334155', summary: 'Leaves this corner of the desk free.' },
-    talisman('talisman_templar', 'Templar Talisman', '#e5e7eb', 'An aTalisman-M sculpt on its own pedestal.'),
-    talisman('talisman_wolf', 'Wolfpaw Talisman', '#94a3b8', 'An aTalisman-M sculpt on its own pedestal.'),
-    talisman('talisman_crimson', 'Crimson Vow Talisman', '#dc2626', 'An aTalisman-M sculpt on its own pedestal.'),
+    relic('talisman_templar', 'Templar Talisman', '#e5e7eb', 'An aTalisman-M sculpt on its own pedestal.', 'aTalisman-M'),
+    relic('talisman_wolf', 'Wolfpaw Talisman', '#94a3b8', 'An aTalisman-M sculpt on its own pedestal.', 'aTalisman-M'),
+    relic('talisman_crimson', 'Crimson Vow Talisman', '#dc2626', 'An aTalisman-M sculpt on its own pedestal.', 'aTalisman-M'),
+    relic('phoenix_feather', 'Phoenix Feather', '#f97316', 'An ember-orange feather with a gold quill, held by black crystal.'),
+    relic('winged_key', 'Winged Key', '#c8a24a', 'An old brass key with two white wings, on a velvet cushion.'),
+    relic('filigree_key', 'Filigree Key', '#8a6a4a', 'A bronze key with an open filigree bow and small wings, on a carved plinth.'),
+    relic('hourglass', 'Golden Hourglass', '#e0a83c', 'Golden sand between twisted pillars of walnut and brass.'),
+    relic('moon_medallion', 'Moon Medallion', '#aab4c4', 'A silver medallion with the phases of the moon around a moonstone, on a small easel.'),
+    relic('sun_disc', 'Sun Disc', '#e3b65c', 'Golden rays around a citrine, tilted to the light on a black stand.'),
+    relic('dragon_scale', 'Dragon Scale', '#4fb5a8', 'One great scale, teal and violet like mother-of-pearl, in a carved stone cradle.'),
+    relic('owl_figurine', 'Quartz Owl', '#7c6a5c', 'A wise little owl of smoky quartz on three leather books.'),
+    relic('brass_compass', 'Brass Compass', '#9a7b3c', 'An old brass compass with a blue needle, its lid open on a wooden base.'),
+    relic('meteorite_shard', 'Meteorite Shard', '#3fb6d8', 'Dark iron from the sky with blue light in its cracks, on a steel stand.'),
+    relic('crystal_cluster', 'Amethyst Geode', '#a78bfa', 'Clear quartz with violet tips, growing from a ring of rough stone.'),
+    relic('golden_beetle', 'Golden Beetle', '#d4a83c', 'A golden beetle with lapis-blue wings, ready to fly from its marble block.'),
   ];
 }
 

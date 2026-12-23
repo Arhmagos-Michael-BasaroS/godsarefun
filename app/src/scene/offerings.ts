@@ -21,6 +21,8 @@ export interface OfferingCatalogItem {
   summary: string;
   /** Scanned or generated elsewhere (Hi3D) and reduced by tools/blender_import_offering.py: allowed to be heavier. */
   imported?: boolean;
+  /** Petals, thin glass, folded paper: such a piece may take up to 14,000 triangles and 1 MB. Few of them, please. */
+  fine?: boolean;
 }
 
 const item = (
@@ -84,7 +86,7 @@ export const OFFERING_CATALOG: readonly OfferingCatalogItem[] = [
     summary: 'Pale jade wax with rose-gold blossoms and a crescent moon.',
   }),
   item('lotus_blossom_bowl', 'Lotus Bowl', 'Jade Lotus Bowl', {
-    kind: 'food', sizeM: 0.2, fit: 'width', powerWeight: 14, decayDays: 3, tint: '#ffc6dc', imported: true,
+    kind: 'flower', sizeM: 0.2, fit: 'width', powerWeight: 14, decayDays: 3, tint: '#ffc6dc', imported: true,
     summary: 'An open lotus resting in a jade bowl.',
   }),
   item('golden_cat_cushion', 'Golden Cat', 'Golden Cat on a Cushion', {
@@ -140,6 +142,42 @@ export const OFFERING_CATALOG: readonly OfferingCatalogItem[] = [
     kind: 'food', sizeM: 0.21, fit: 'width', powerWeight: 12, decayDays: 3, tint: '#ffd0b8', imported: true,
     summary: 'Ripe peaches, dark plums and a split pomegranate, heaped in a glazed bowl.',
   }),
+  item('honey_cakes', 'Honey Cakes', 'Three Honey Cakes', {
+    kind: 'food', sizeM: 0.2, fit: 'width', powerWeight: 11, decayDays: 3, tint: '#ffe0a8', imported: true,
+    summary: 'Three golden honey cakes with an almond on top, on a carved plate.',
+  }),
+  item('white_chrysanthemums', 'Chrysanthemums', 'White Chrysanthemums', {
+    kind: 'flower', sizeM: 0.24, fit: 'width', powerWeight: 12, decayDays: 3, tint: '#eef0ff', imported: true, fine: true,
+    summary: 'A bouquet of white chrysanthemums with a pale ribbon, laid on slate.',
+  }),
+  item('red_roses', 'Red Roses', 'Red Roses in Kraft Paper', {
+    kind: 'flower', sizeM: 0.26, fit: 'height', powerWeight: 13, decayDays: 3, tint: '#ffa3a3', imported: true, fine: true,
+    summary: 'Deep red roses in kraft paper and twine, on a block of white marble.',
+  }),
+  item('bronze_singing_bowl', 'Singing Bowl', 'Bronze Singing Bowl', {
+    kind: 'relic', sizeM: 0.24, fit: 'width', powerWeight: 22, decayDays: 30, tint: '#ffd27a', imported: true,
+    summary: 'A hammered bronze bowl on a red cushion, its wooden striker across the rim.',
+  }),
+  item('glass_wind_chime', 'Glass Chime', 'Glass Wind Chime', {
+    kind: 'relic', sizeM: 0.26, fit: 'height', powerWeight: 20, decayDays: 30, tint: '#dff4ff', imported: true, fine: true,
+    summary: 'Seven frosted glass tubes between two pieces of driftwood.',
+  }),
+  item('honey_jar', 'Honey Jar', 'Jar of Golden Honey', {
+    kind: 'food', sizeM: 0.19, fit: 'height', powerWeight: 12, decayDays: 7, tint: '#ffb84d', imported: true,
+    summary: 'Amber honey with a piece of comb, under a wooden lid with its spoon.',
+  }),
+  item('rustic_bread', 'Rustic Bread', 'Fresh Rustic Bread', {
+    kind: 'food', sizeM: 0.25, fit: 'width', powerWeight: 10, decayDays: 2, tint: '#ffe9cf', imported: true,
+    summary: 'A round loaf with a scored crust and two ears of wheat, on linen and a wooden board.',
+  }),
+  item('paper_cranes', 'Paper Cranes', 'A Flight of Paper Cranes', {
+    kind: 'relic', sizeM: 0.23, fit: 'width', powerWeight: 20, decayDays: 14, tint: '#e6ecff', imported: true, fine: true,
+    summary: 'Folded cranes in soft colours, gathered on a round white stone.',
+  }),
+  item('tin_star_lantern', 'Star Lantern', 'Tin Star Lantern', {
+    kind: 'candle', sizeM: 0.25, fit: 'height', powerWeight: 18, decayDays: 7, tint: '#ffb45a', imported: true,
+    summary: 'A star of worn tin on iron feet, with warm light behind small star windows.',
+  }),
 ];
 
 const BY_ID = new Map(OFFERING_CATALOG.map((o) => [o.id, o]));
@@ -184,7 +222,8 @@ function buildDemoRow(pieces: readonly OfferingCatalogItem[]): ReadonlyArray<str
   return row.map((o) => o?.id);
 }
 
-const DEMO_ROW = buildDemoRow(OFFERING_CATALOG);
+/** The newest pieces take the first places, so a visitor meets them first. */
+const DEMO_ROW = buildDemoRow([...OFFERING_CATALOG].reverse());
 
 export function demoCatalogIdFor(index: number): string | undefined {
   const n = DEMO_ROW.length;

@@ -34,6 +34,16 @@ test.describe('The Open Magic Shop: one item on the stage', () => {
     expect(violations).toEqual([]);
   });
 
+  test('"Try it on the demo Altar" takes the piece along', async ({ page }) => {
+    await page.goto('/shop?item=relic-phoenix_feather');
+    await page.getByRole('link', { name: 'Try it on the demo Altar' }).click();
+    await expect(page).toHaveURL(/\/a\/demo\?try=artifactLeft\.phoenix_feather$/);
+    await expect(page.getByText('Phoenix Feather takes its place on the demo Altar.')).toBeVisible();
+    // It is this visitor's own look from now on, also without the link.
+    const kept = () => page.evaluate(() => JSON.stringify({ ...localStorage }));
+    await expect.poll(kept).toContain('phoenix_feather');
+  });
+
   test('an aTalisman-M Key is shown, never sold here', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/shop?item=key-46');

@@ -30,6 +30,7 @@ export const MEMORIAL_SYMBOLS: readonly MemorialSymbol[] = [
   sign('cairn', 'Cairn of River Stones', 'A stone from everyone'),
   sign('bell', 'Remembrance Bell', 'A sound that stays'),
   sign('kintsugi', 'Mended Bowl', 'Broken, and made whole with care'),
+  sign('forget-me-not', 'Forget-Me-Not', 'Not forgotten'),
 ];
 
 export function findMemorialSymbol(id: string | null | undefined): MemorialSymbol {
