@@ -39,6 +39,8 @@ export interface ReflectiveCourtyardHandle {
   material: THREE.MeshPhysicalNodeMaterial;
   addRipple: (worldX: number, worldZ: number, nowSec: number, amp?: number) => void;
   updateUniforms: (nowSec: number, styleId: StyleId, appearance: RenderAppearance) => void;
+  /** Lets the graphics card learn the room as the mirror sees it, in the background. */
+  prepare: (renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.Camera) => Promise<void>;
   dispose: () => void;
 }
 
@@ -258,6 +260,19 @@ export function createReflectiveCourtyard(opts: {
       uAnimeStep.value = nextApp === 'anime' ? 1.0 : 0.0;
       uWaveAmp.value = isCircular ? 0.003 : nextStyle === 's5_lagoon' ? 0.042 : 0.022;
       uSparkleIntensity.value = isCircular ? 0.16 : nextStyle === 's5_lagoon' ? 1.25 : 0.65;
+    },
+    async prepare(renderer, scene, camera) {
+      if (!mirrored || !mesh.visible) return;
+      const eye = mirrorSampler.reflector.getVirtualCamera(camera);
+      const before = renderer.getRenderTarget();
+      renderer.setRenderTarget(mirrorSampler.reflector.getRenderTarget(eye));
+      mesh.visible = false; // the mirror doesn't see itself
+      try {
+        await renderer.compileAsync(scene, eye);
+      } finally {
+        mesh.visible = true;
+        renderer.setRenderTarget(before);
+      }
     },
     dispose() {
       geo.dispose();

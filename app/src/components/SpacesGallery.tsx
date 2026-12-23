@@ -114,7 +114,7 @@ export function SpaceSection({ kind, children }: { kind: SpaceKindName; children
       {shown.length === 0 ? (
         <p className="quiet-hint">No {title.replace(/s$/, '')} open on devnet yet.</p>
       ) : (
-        <div className={`spaces__grid${shown.length === 5 ? ' cards-in-one-row' : ''}`}>
+        <div className={`spaces__grid${shown.length > 6 ? ' cards-of-many' : ''}`}>
           {shown.map((c) => (
             <article key={c.key} className="space-card">
               <Link to={c.to} className="space-card__picture" tabIndex={-1} aria-hidden="true">

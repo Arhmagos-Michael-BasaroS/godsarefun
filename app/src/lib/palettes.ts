@@ -7,7 +7,6 @@ export const PALETTES = [
   { id: 'amethyst', name: 'Amethyst', dots: ['#20102d', '#cdacff', '#ac76fa'] },
   { id: 'sakura', name: 'Sakura', dots: ['#28141d', '#ffb0ce', '#f070a2'] },
   { id: 'obsidian', name: 'Obsidian', dots: ['#1b1d21', '#d6deec', '#a0b0cc'] },
-  { id: 'marble', name: 'Marble', dots: ['#f5f0e6', '#f3cb76', '#7a4e04'] },
 ] as const;
 
 export type PaletteId = (typeof PALETTES)[number]['id'];

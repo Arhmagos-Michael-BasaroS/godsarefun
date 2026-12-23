@@ -6,7 +6,7 @@
  *   stone                             the pedestal on the shop's stage (a 3D scene reads it)
  *   line, veil, shade                 hairlines; a darker field; shadows
  *   accent, bright, second, title     the palette's own colour, its light and warm ends, the big headings
- *   bright-text                       `bright` as ink (in the light palette it is dark)
+ *   bright-text                       `bright` as ink (a light palette would make it dark)
  *   fill, on-accent                   a coloured button, and the text on it
  *   good, bad, info, violet           they mean something (the Omens), so the dark palettes share them
  *
@@ -45,6 +45,14 @@
   --c-violet-text: 214 198 254;
   --c-crimson: 157 38 59;
   --c-cloud: 148 163 184;
+  /* the moving lights around the cards: pure light, the same in every palette */
+  --c-led-red: 255 64 92;
+  --c-led-amber: 255 176 32;
+  --c-led-green: 44 230 130;
+  --c-led-cyan: 34 216 255;
+  --c-led-blue: 72 122 255;
+  --c-led-violet: 162 92 255;
+  --c-led-magenta: 255 72 206;
 }
 
 :root[data-palette='ember'] {
@@ -165,88 +173,4 @@
   --c-second: 160 176 204;
   --c-title: 238 242 249;
   --c-on-accent: 14 17 24;
-}
-
-:root[data-palette='marble'] {
-  color-scheme: light;
-  --c-deep: 245 240 230;
-  --c-well: 255 253 249;
-  --c-panel: 255 252 246;
-  --c-raised: 250 245 236;
-  --c-glow: 239 231 216;
-  --c-stone: 188 172 148;
-  --c-stage: 206 190 222;
-  --c-line: 70 48 24;
-  --c-shade: 120 98 66;
-  --c-veil: 226 214 192;
-  --c-text: 43 34 53;
-  --c-soft: 70 58 82;
-  --c-muted: 98 86 108;
-  --c-accent: 122 78 4;
-  --c-fill: 243 203 118;
-  --c-bright: 243 203 118;
-  --c-bright-text: 122 78 4;
-  --c-second: 236 156 58;
-  --c-title: 78 50 8;
-  --c-on-accent: 38 24 4;
-  --c-good: 22 118 62;
-  --c-good-text: 16 88 46;
-  --c-good-deep: 212 240 221;
-  --c-info: 8 86 138;
-  --c-info-text: 10 72 116;
-  --c-info-deep: 212 233 248;
-  --c-bad: 188 38 64;
-  --c-bad-text: 146 22 48;
-  --c-violet: 116 58 188;
-  --c-violet-text: 84 34 148;
-  --c-crimson: 166 34 58;
-  --c-cloud: 86 100 122;
-}
-
-/* A 3D room or a photograph is dark whatever the page is, so what lies on it keeps the dark look in the light palette. */
-:root[data-palette='marble'] :is(.shrine-stage, .space-preview, .scene-hover) {
-  color-scheme: dark;
-  --c-deep: 7 6 12;
-  --c-well: 9 7 16;
-  --c-panel: 18 14 29;
-  --c-raised: 25 19 41;
-  --c-glow: 34 24 54;
-  --c-stone: 31 21 51;
-  --c-stage: 67 44 108;
-  --c-line: 255 255 255;
-  --c-shade: 0 0 0;
-  --c-veil: 0 0 0;
-  --c-text: 245 236 218;
-  --c-soft: 217 209 230;
-  --c-muted: 181 173 196;
-  --c-accent: 240 196 117;
-  --c-fill: 240 196 117;
-  --c-bright: 248 213 141;
-  --c-bright-text: 248 213 141;
-  --c-second: 255 159 67;
-  --c-title: 255 233 189;
-  --c-on-accent: 26 18 6;
-  --c-good: 74 222 128;
-  --c-good-text: 187 247 208;
-  --c-good-deep: 22 60 38;
-  --c-info: 125 211 252;
-  --c-info-text: 224 242 254;
-  --c-info-deep: 36 69 95;
-  --c-bad: 251 113 133;
-  --c-bad-text: 253 164 175;
-  --c-violet: 180 136 251;
-  --c-violet-text: 214 198 254;
-  --c-crimson: 157 38 59;
-  --c-cloud: 148 163 184;
-  --bg-obsidian: rgb(var(--c-deep));
-  --bg-surface: rgb(var(--c-panel) / 0.84);
-  --bg-surface-strong: rgb(var(--c-raised) / 0.96);
-  --border-gold: rgb(var(--c-accent) / 0.24);
-  --border-soft: rgb(var(--c-line) / 0.1);
-  --text-primary: rgb(var(--c-text));
-  --text-muted: rgb(var(--c-muted));
-  --accent-gold: rgb(var(--c-accent));
-  --accent-amber: rgb(var(--c-second));
-  --accent-cyan: rgb(var(--c-info));
-  color: var(--text-primary);
 }

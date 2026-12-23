@@ -25,15 +25,16 @@
     <meta name="twitter:description" content="Read the Omens, light a lantern, make an offering, keep your relics on My Altar. Solana devnet." />
     <meta name="twitter:image" content="https://godsare.fun/og-image.jpg?v=2" />
     <meta name="twitter:image:alt" content="godsare.fun — WebGPU 3D Token Shrines, Original Temples, God Arena, and Open Magic Shop on Solana Devnet" />
-    <!-- The visitor's palette, before the first paint (lib/palettes.ts writes it). -->
+    <!-- The visitor's palette and what they switched off, before the first paint (lib/palettes.ts, lib/effects.ts). -->
     <style>
       body { background-color: #07060c; color: #f5ecda; }
-      [data-palette='marble'] body { background-color: #f5f0e6; color: #2b2235; }
     </style>
     <script>
       try {
         var palette = localStorage.getItem('gaf.palette');
-        if (/^[a-z]+$/.test(palette || '') && palette !== 'vigil') document.documentElement.dataset.palette = palette;
+        if (/^[a-z]+$/.test(palette || '') && palette !== 'vigil' && palette !== 'marble') document.documentElement.dataset.palette = palette;
+        var off = localStorage.getItem('gaf.off');
+        if (/^[a-z ]+$/.test(off || '')) document.documentElement.dataset.off = off;
       } catch (e) {}
     </script>
   </head>

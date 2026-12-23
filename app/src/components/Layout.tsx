@@ -6,6 +6,7 @@ import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
 import { shortenAddress } from '../config/solana';
 import { DEVNET_LIVE_SPACES, SHRINE_PROGRAM_ID, devnetExplorerUrl } from '../config/shrine';
 import { activePlace, navItems } from '../lib/siteNav';
+import { Backdrop } from './Backdrop';
 import { BrandMark } from './BrandMark';
 import { DevnetWalletModal } from './DevnetWalletModal';
 import { PaletteButton, PaletteList } from './PalettePicker';
@@ -59,6 +60,7 @@ export function Layout({ children }: LayoutProps) {
       <a href="#main" className="skip-link">
         Skip to content
       </a>
+      <Backdrop />
 
       <header className="site-header">
         <div className="site-header__inner">

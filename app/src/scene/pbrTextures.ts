@@ -155,11 +155,12 @@ export interface PbrTextureSet {
   dispose: () => void;
 }
 
-function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+/** `readBack`: its pixels are read again, so it stays in memory; fetching them from the graphics card is slow. */
+function makeCanvas(w: number, h: number, readBack = false): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d')!;
+  const ctx = c.getContext('2d', readBack ? { willReadFrequently: true } : undefined)!;
   return [c, ctx];
 }
 
@@ -204,35 +205,29 @@ function buildNormalFromHeightCanvas(
   const [nc, nctx] = makeCanvas(w, h);
   const out = nctx.createImageData(w, h);
 
-  const sample = (x: number, y: number): number => {
-    const wx = ((x % w) + w) % w;
-    const wy = ((y % h) + h) % h;
-    return src[(wy * w + wx) * 4] / 255;
-  };
-
+  // A room builds eight of these before it can open, so: plain arrays, no function call per pixel (150 ms -> 10 ms each).
+  const height = new Float32Array(w * h);
+  for (let i = 0; i < height.length; i++) height[i] = src[i * 4] / 255;
+  const px = out.data;
   for (let y = 0; y < h; y++) {
+    const row = y * w;
+    const above = ((y + h - 1) % h) * w;
+    const below = ((y + 1) % h) * w;
     for (let x = 0; x < w; x++) {
-      const tl = sample(x - 1, y - 1);
-      const tc = sample(x, y - 1);
-      const tr = sample(x + 1, y - 1);
-      const ml = sample(x - 1, y);
-      const mr = sample(x + 1, y);
-      const bl = sample(x - 1, y + 1);
-      const bc = sample(x, y + 1);
-      const br = sample(x + 1, y + 1);
-
-      const dx = (tr + 2 * mr + br - (tl + 2 * ml + bl)) * strength;
-      const dy = (bl + 2 * bc + br - (tl + 2 * tc + tr)) * strength;
-      const nx = -dx;
-      const ny = -dy;
-      const nz = 1;
-      const inv = 1 / Math.hypot(nx, ny, nz);
-
-      const idx = (y * w + x) * 4;
-      out.data[idx] = Math.round((nx * inv * 0.5 + 0.5) * 255);
-      out.data[idx + 1] = Math.round((ny * inv * 0.5 + 0.5) * 255);
-      out.data[idx + 2] = Math.round((nz * inv * 0.5 + 0.5) * 255);
-      out.data[idx + 3] = 255;
+      const l = x === 0 ? w - 1 : x - 1;
+      const r = x === w - 1 ? 0 : x + 1;
+      const tl = height[above + l];
+      const tr = height[above + r];
+      const bl = height[below + l];
+      const br = height[below + r];
+      const nx = (tl + 2 * height[row + l] + bl - (tr + 2 * height[row + r] + br)) * strength;
+      const ny = (tl + 2 * height[above + x] + tr - (bl + 2 * height[below + x] + br)) * strength;
+      const inv = 1 / Math.sqrt(nx * nx + ny * ny + 1);
+      const idx = (row + x) * 4;
+      px[idx] = Math.round((nx * inv * 0.5 + 0.5) * 255);
+      px[idx + 1] = Math.round((ny * inv * 0.5 + 0.5) * 255);
+      px[idx + 2] = Math.round((inv * 0.5 + 0.5) * 255);
+      px[idx + 3] = 255;
     }
   }
   nctx.putImageData(out, 0, 0);
@@ -246,7 +241,7 @@ function buildNormalFromHeightCanvas(
 export function createProceduralPbrSet(prefix: string, repeat = 2): PbrTextureSet {
   const size = 512;
   const [ac, actx] = makeCanvas(size, size);
-  const [hc, hctx] = makeCanvas(size, size);
+  const [hc, hctx] = makeCanvas(size, size, true);
   const [rc, rctx] = makeCanvas(size, size);
   const [oc, octx] = makeCanvas(size, size);
   const [pc, pctx] = makeCanvas(size, size);
@@ -815,7 +810,7 @@ export function createProceduralPbrSet(prefix: string, repeat = 2): PbrTextureSe
 /** Tileable dual-frequency wave normal map for planar water reflector distortion. */
 export function createWaterNormalTexture(): THREE.CanvasTexture {
   const size = 256;
-  const [hc, hctx] = makeCanvas(size, size);
+  const [hc, hctx] = makeCanvas(size, size, true);
   const img = hctx.createImageData(size, size);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
@@ -1053,7 +1048,7 @@ const cardImages = new Map<string, HTMLImageElement>();
 /** A picture as a round medallion: cropped to its middle, with a soft rim. */
 export function buildMedallionCanvas(picture: HTMLImageElement): HTMLCanvasElement {
   const N = 1024;
-  const [c, ctx] = makeCanvas(N, N);
+  const [c, ctx] = makeCanvas(N, N, true);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   const k = N / Math.min(picture.naturalWidth, picture.naturalHeight);

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { STYLES } from '../scene/styles';
 import type { StyleId } from '../scene/types';
-import { canPlayLoops, loopUri, ownLoopUri, ownPictureUri, previewUri, type SpaceKindName } from '../lib/spaceLook';
+import { canPlayLoops, hashOf, loopUri, ownLoopUri, ownPictureUri, previewUri, type SpaceKindName } from '../lib/spaceLook';
 
 const KIND_LABEL: Record<SpaceKindName, string> = { temple: 'Temple', shrine: 'Shrine', altar: 'Altar' };
 
@@ -53,6 +53,20 @@ export function SpacePreview({
       card.removeEventListener('mouseleave', off);
     };
   }, [still]);
+
+  // The lights around the card (styles/effects.css): each has its own colours, and they run only while it is on the screen.
+  const name = spaceId ?? picture?.uri ?? styleId;
+  useEffect(() => {
+    const card = box.current?.closest<HTMLElement>('.space-card, .shrine-card');
+    if (!card || still) return undefined;
+    card.dataset.led = String(hashOf(name) % 6);
+    const watch = new IntersectionObserver(([seen]) => {
+      if (seen.isIntersecting) card.dataset.lit = '';
+      else delete card.dataset.lit;
+    }, { rootMargin: '80px' });
+    watch.observe(card);
+    return () => watch.disconnect();
+  }, [name, still]);
 
   return (
     <div className="space-preview" ref={box}>

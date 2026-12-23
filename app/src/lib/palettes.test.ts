@@ -48,7 +48,7 @@ describe('palettes', () => {
     }
   });
 
-  it('dark button text never lies on the accent itself, which is ink in the light palette', () => {
+  it('dark button text never lies on the accent itself, which may be ink one day', () => {
     for (const f of ['global', 'shell', 'shop']) {
       for (const [, rule] of readFileSync(`src/styles/${f}.css`, 'utf8').matchAll(/\{([^{}]*)\}/g)) {
         if (/[^-]color: rgb\(var\(--c-on-accent\)\)/.test(rule)) expect(rule, f).not.toMatch(/background[^;]*(--accent-gold|--c-accent\)\))/);

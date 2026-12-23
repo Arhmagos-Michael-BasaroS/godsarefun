@@ -31,6 +31,8 @@ import { RENDER_APPEARANCES } from '../styles';
 
 export interface PostPipelineHandle {
   render: () => void;
+  /** Lets the graphics card learn everything in the scene in the background; without it the first picture freezes the page. */
+  prepare: () => Promise<void>;
   setSize: (w: number, h: number) => void;
   setShowcaseDof: (enabled: boolean, strength?: number, focusDistance?: number) => void;
   dispose: () => void;
@@ -55,6 +57,7 @@ export function createPostPipeline(opts: {
   const uFocusDist = uniform(5.5);
   let pipeline: THREE.RenderPipeline | null = null;
   let fallbackToDirect = false;
+  let scenePass: THREE.PassNode | null = null;
 
   try {
     pipeline = new THREE.RenderPipeline(renderer);
@@ -62,6 +65,7 @@ export function createPostPipeline(opts: {
     if (appearance === 'pixel_hd2d') {
       const pxSize = quality === 'lite' ? 4 : 3;
       const pixPass = pixelationPass(scene, camera, pxSize, 0.32, 0.42);
+      scenePass = pixPass;
       const pixOut = pixPass as unknown as Node<'vec4'>;
       const vibrant = saturation(pixOut.rgb, 1.18);
       const quantized = floor(vibrant.mul(32.0).add(0.5)).div(32.0);
@@ -70,7 +74,8 @@ export function createPostPipeline(opts: {
       const bloomPass = bloom(crispNode, 0.11, 0.18, 0.94);
       pipeline.outputNode = crispNode.add(bloomPass);
     } else {
-      const scenePass = pass(scene, camera);
+      const main = pass(scene, camera);
+      scenePass = main;
       const enableUltraMrt =
         quality === 'ultra' &&
         isWebGPUBackend &&
@@ -79,7 +84,7 @@ export function createPostPipeline(opts: {
           appearance === 'universal_museum');
 
       if (enableUltraMrt) {
-        scenePass.setMRT(
+        main.setMRT(
           mrt({
             output,
             normal: normalView,
@@ -87,13 +92,13 @@ export function createPostPipeline(opts: {
         );
       }
 
-      const colorTex = scenePass.getTextureNode('output');
+      const colorTex = main.getTextureNode('output');
       let composed: Node<'vec4'> = vec4(colorTex.rgb, colorTex.a);
 
       if (enableUltraMrt) {
-        const depthTex = scenePass.getTextureNode('depth');
+        const depthTex = main.getTextureNode('depth');
         // GTAO samples the normals itself, so it needs the texture node, not its .rgb.
-        const normalTex = scenePass.getTextureNode('normal');
+        const normalTex = main.getTextureNode('normal');
         // No SSR: in r187 it paints black holes here, and the water already has a true planar mirror.
         const gtaoPass = ao(depthTex, normalTex as unknown as Node<'vec3'>, camera);
         gtaoPass.resolutionScale = 0.5;
@@ -105,7 +110,7 @@ export function createPostPipeline(opts: {
       }
 
       if (enableUltraMrt) {
-        const dofNode = dof(composed, scenePass.getViewZNode(), uFocusDist, float(3.4), float(2.6));
+        const dofNode = dof(composed, main.getViewZNode(), uFocusDist, float(3.4), float(2.6));
         composed = mix(composed, dofNode as unknown as Node<'vec4'>, uDofStrength);
       } else if (quality !== 'lite') {
         const blurNode = gaussianBlur(composed, vec2(1.45, 1.45), 3, { resolutionScale: 0.5 });
@@ -164,6 +169,9 @@ export function createPostPipeline(opts: {
   }
 
   return {
+    async prepare() {
+      if (pipeline && scenePass) await scenePass.compileAsync(renderer);
+    },
     render() {
       if (fallbackToDirect || !pipeline) {
         renderer.render(scene, camera);

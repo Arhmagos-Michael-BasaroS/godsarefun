@@ -1,6 +1,7 @@
-import { AutoGraphics, readMachine } from './autoGraphics';
+import { RoomLoading } from '../components/RoomLoading';
+import { AutoGraphics, askMachine } from './autoGraphics';
 import type { FloorMode, HeroChoice } from './hero';
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, use, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type {
   AltarSceneProps,
   CameraPresetId,
@@ -73,6 +74,8 @@ export interface ShrineWebGPUSceneExtraProps {
   brightness?: number;
 }
 
+const PREPARING: Record<SpaceKind, string> = { temple: 'Preparing the sanctuary', shrine: 'Preparing the Shrine', altar: 'Preparing the Altar' };
+
 export const ShrineScene = forwardRef<
   ShrineWebGPUHandle,
   ShrineSceneProps & ShrineWebGPUSceneExtraProps
@@ -80,8 +83,16 @@ export const ShrineScene = forwardRef<
   const hostRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<WebGPUShrineEngine | null>(null);
   const [initError, setInitError] = useState<string | null>(null);
+  const [room, setRoom] = useState({ share: 0, leaving: false, shown: true });
+  // The curtain opens when the room says it is ready. The minute is for a machine that never says anything.
+  useEffect(() => {
+    if (!room.shown) return undefined;
+    const timer = window.setTimeout(() => setRoom((r) => (r.leaving ? { ...r, shown: false } : { ...r, leaving: true })), room.leaving ? 800 : 60_000);
+    return () => window.clearTimeout(timer);
+  }, [room.leaving, room.shown]);
   // Automatic graphics: what the machine looks like first, then how fast it really is.
-  const [auto] = useState(() => new AutoGraphics(readMachine()));
+  const machine = use(askMachine()); // the page shows its loading ring until the answer is here
+  const [auto] = useState(() => new AutoGraphics(machine));
   const [autoLevel, setAutoLevel] = useState(auto.current);
   const isAuto = (props.quality ?? 'auto') === 'auto';
   const quality: QualityTier = props.quality && props.quality !== 'auto' ? props.quality : autoLevel.quality;
@@ -193,6 +204,7 @@ export const ShrineScene = forwardRef<
           if (document.hidden || loading) auto.settle(now);
           else if (isAutoRef.current && auto.feed(snap.fps, now)) setAutoLevel(auto.current);
         },
+        onRoomProgress: (share, ready) => setRoom((r) => ({ ...r, share: Math.max(r.share, share), leaving: r.leaving || ready })),
         onHoverChange: (h) => onHoverRef.current?.(h),
         onToast: (m) => onToastRef.current?.(m),
         onFocusChange: props.onFocusChange,
@@ -295,7 +307,9 @@ export const ShrineScene = forwardRef<
         ref={hostRef}
         className="scene-viewport"
         aria-label={`${props.symbol} WebGPU 3D Sanctuary`}
-      />
+      >
+        {room.shown && <RoomLoading name={PREPARING[props.spaceKind ?? 'shrine']} share={room.share} leaving={room.leaving} />}
+      </div>
     </SceneErrorBoundary>
   );
 });

@@ -91,12 +91,21 @@ export async function fetchGlbBufferCached(
   return raw.slice(0);
 }
 
+/** Hears of every model that is asked for: a room counts them to know when all of it is here. */
+export const glbWatchers = new Set<(load: Promise<unknown>) => void>();
+
 /** Load and parse a glTF/GLB asset using the shared ArrayBuffer LRU cache when possible. */
-export async function loadGlbSceneCached(
+export function loadGlbSceneCached(uri: string, loader: GLTFLoader, fetcher: typeof fetch = fetch, cache: GlbBufferCache = sharedGlbCache): Promise<GLTF> {
+  const load = loadAndParse(uri, loader, fetcher, cache);
+  for (const hear of glbWatchers) hear(load);
+  return load;
+}
+
+async function loadAndParse(
   uri: string,
   loader: GLTFLoader,
-  fetcher: typeof fetch = fetch,
-  cache: GlbBufferCache = sharedGlbCache,
+  fetcher: typeof fetch,
+  cache: GlbBufferCache,
 ): Promise<GLTF> {
   if (isEphemeralUri(uri)) {
     return loader.loadAsync(uri);

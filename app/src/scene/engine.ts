@@ -57,6 +57,7 @@ import {
   createWaterNormalTexture,
   isLoadableUri,
   resolvePublicAssetUrl,
+  type PbrTextureSet,
 } from './pbrTextures';
 import { createGrassField, type GrassHandle } from './tsl/grassNode';
 import { heroChoice, type FloorMode, type HeroChoice } from './hero';
@@ -79,7 +80,8 @@ import {
   createDefaultLightingGroups,
   type LightingGroupsConfig,
 } from './lightingGroups';
-import { loadGlbSceneCached } from './glbCache';
+import { glbWatchers, loadGlbSceneCached } from './glbCache';
+import { RoomProgress } from './roomProgress';
 import { FpsMeter } from './fpsMeter';
 import {
   OFFERING_CATALOG,
@@ -169,6 +171,8 @@ export interface EngineCallbacks {
   onSelectedNftChange?: (selectedId: string | null) => void;
   /** A click on a card, an offering or a piece of decor; null when the visitor clicks away. */
   onInspect?: (info: InspectInfo | null) => void;
+  /** How much of the room is here (0 to 1); `ready` comes once, after a frame with all of it was drawn. */
+  onRoomProgress?: (share: number, ready: boolean) => void;
 }
 
 export interface EngineConfigState {
@@ -256,7 +260,8 @@ export class WebGPUShrineEngine {
   private readonly floorPoint = new THREE.Vector3();
   private readonly floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.1);
   private waterNormalTex: THREE.Texture | null = null;
-  private floorPbr = createProceduralPbrSet('moss_cobble', 4);
+  /** Of the present style; there once the room is being built. */
+  private floorPbr?: PbrTextureSet;
   private fx: EffectsHandle | null = null;
   private tierPortals: TierPortalsHandle | null = null;
   private godrays: GodraysHandle | null = null;
@@ -308,6 +313,14 @@ export class WebGPUShrineEngine {
   private pressOnOffering: { x: number; y: number; ref: OfferingRef } | null = null;
   private reducedMotion = false;
   private worldBuildGen = 0;
+  private readonly progress = new RoomProgress((share, ready) => this.callbacks.onRoomProgress?.(share, ready));
+  private readonly countModel = (load: Promise<unknown>): void => {
+    this.progress.wait(load).catch(() => {}); // whoever asked for it handles the failure
+  };
+  /** While the graphics card learns the room, nothing in it may be exchanged or thrown away: three.js would wait for it forever. */
+  private learning: Promise<void> | null = null;
+  /** What the page asked for in that time. */
+  private configMeanwhile: Partial<EngineConfigState> | null = null;
   private readonly askedOfferings = new Set<string>();
   private readonly offeringLoader = new GLTFLoader();
 
@@ -412,19 +425,59 @@ export class WebGPUShrineEngine {
       );
       this.scene.add(this.sky.group);
 
+      glbWatchers.add(this.countModel);
       for (const tier of Object.values(this.ringBuffer.tiers)) {
         const seen = sampleVisibleTierSlots(tier, this.state.renderAppearance, this.state.compatibilityMode);
         for (const item of [...seen.map((s) => s.item), ...nextInLine(tier)]) this.askOfferingModel(item.catalogId);
       }
-      await this.rebuildSpaceWorld();
+      await this.progress.wait(this.rebuildSpaceWorld());
       this.rebuildPipeline();
       this.bindEvents(renderer.domElement);
+      await this.prepareRoom(renderer);
+      if (this.aborted) return;
 
       this.callbacks.onBackendReady?.(this.isWebGPUBackend ? 'webgpu' : 'webgl2');
       this.startLoop();
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
       this.callbacks.onError?.(error);
+    }
+  }
+
+  /**
+   * Before the first picture: waits for the pieces, puts everything in its place, and lets the graphics card learn to draw
+   * it all in the background. Drawn right away, a new room froze the whole page for 7 to 13 seconds.
+   */
+  private async prepareRoom(renderer: THREE.WebGPURenderer): Promise<void> {
+    await this.progress.pieces(8_000);
+    if (this.aborted) return;
+    this.moveRoom(performance.now());
+    // Should the card never answer, the room is drawn directly after 20 s.
+    this.learning = Promise.race([this.learnRoom(renderer), new Promise<void>((r) => setTimeout(r, 20_000))]);
+    await this.learning;
+    this.learning = null;
+    if (this.aborted) return;
+    this.applyFloorMode();
+    if (this.configMeanwhile) this.updateConfig(this.configMeanwhile);
+    this.configMeanwhile = null;
+    this.progress.learning(1);
+  }
+
+  private async learnRoom(renderer: THREE.WebGPURenderer): Promise<void> {
+    // Also what stands outside the first view: turning the camera must not freeze the page either.
+    const culled: THREE.Object3D[] = [];
+    this.scene.traverse((o) => {
+      if (o.frustumCulled) culled.push(o);
+      o.frustumCulled = false;
+    });
+    try {
+      await this.water?.prepare(renderer, this.scene, this.camera);
+      this.progress.learning(0.45);
+      if (!this.aborted) await this.pipeline?.prepare();
+    } catch (err) {
+      if (!this.aborted) console.warn('The room could not be prepared ahead, drawing it directly:', err);
+    } finally {
+      for (const o of culled) o.frustumCulled = true;
     }
   }
 
@@ -437,7 +490,8 @@ export class WebGPUShrineEngine {
     if (!o || this.askedOfferings.has(o.id)) return;
     this.askedOfferings.add(o.id);
     loadGlbSceneCached(resolvePublicAssetUrl(o.glbUri), this.offeringLoader)
-      .then((gltf) => {
+      .then(async (gltf) => {
+        await this.learning;
         if (this.aborted) return;
         this.offeringField.setTemplate(templateFromScene(o.id, gltf.scene, { fit: o.fit, glowColor: o.tint }));
       })
@@ -593,6 +647,8 @@ export class WebGPUShrineEngine {
 
   /** Lays the water (or nothing, on the desk of an Altar); replaces the old one. */
   private buildFloor(): void {
+    const pbr = this.floorPbr;
+    if (!pbr) return;
     if (this.water) {
       this.scene.remove(this.water.mesh);
       this.water.dispose();
@@ -610,11 +666,11 @@ export class WebGPUShrineEngine {
         styleId: this.state.styleId,
         appearance: this.state.renderAppearance,
         quality: this.state.quality,
-        albedoMap: this.floorPbr.albedo,
-        normalMap: this.floorPbr.normal,
-        roughnessMap: this.floorPbr.roughness,
-        puddleMap: this.floorPbr.puddle,
-        waterNormalMap: this.waterNormalTex ?? this.floorPbr.normal,
+        albedoMap: pbr.albedo,
+        normalMap: pbr.normal,
+        roughnessMap: pbr.roughness,
+        puddleMap: pbr.puddle,
+        waterNormalMap: this.waterNormalTex ?? pbr.normal,
         repeat: isRotunda ? 3 : 4,
       });
       this.scene.add(this.water.mesh);
@@ -636,7 +692,7 @@ export class WebGPUShrineEngine {
       this.grass.dispose();
       this.grass = null;
     }
-    if (wanted && !this.grass) {
+    if (wanted && !this.grass && this.floorPbr) {
       this.grass = createGrassField({ styleId: this.state.styleId, quality: this.state.quality, groundMap: this.floorPbr.albedo });
       this.scene.add(this.grass.group);
     }
@@ -713,7 +769,7 @@ export class WebGPUShrineEngine {
     if (this.state.tierDisplay) {
       applyTierDisplayConfig(this.ringBuffer, this.state.tierDisplay);
     }
-    this.floorPbr.dispose();
+    this.floorPbr?.dispose();
     const st = STYLES[this.state.styleId];
     this.floorPbr = createProceduralPbrSet(st.pbrPrefix, this.state.spaceKind === 'altar' ? 2 : 4);
 
@@ -1411,6 +1467,10 @@ export class WebGPUShrineEngine {
   }
 
   public updateConfig(next: Partial<EngineConfigState>): void {
+    if (this.learning) {
+      this.configMeanwhile = { ...this.configMeanwhile, ...next };
+      return;
+    }
     const prev = this.state;
     this.state = { ...prev, ...next };
 
@@ -1962,89 +2022,96 @@ export class WebGPUShrineEngine {
 
   private cleanupEvents: (() => void) | null = null;
 
+  /** Everything that moves in the room, up to the moment before it is drawn. Gives the seconds since the last time. */
+  private moveRoom(nowMs: number): number {
+    const rawDt = Math.max(0.001, (nowMs - this.lastFrameMs) / 1000);
+    const dt = Math.min(0.05, rawDt);
+    this.lastFrameMs = nowMs;
+    const nowSec = (nowMs - this.startTimeMs) / 1000;
+
+    const motionPaused = this.state.stillMode || this.reducedMotion;
+    stepRingBuffer(
+      this.ringBuffer,
+      motionPaused ? 0 : dt,
+      motionPaused,
+      this.state.renderAppearance,
+      this.state.compatibilityMode,
+    );
+
+    this.syncStaticAndShelfCards();
+    this.updateFocusedCardPose(rawDt);
+    const tierActive = this.renderTierOfferings(nowSec);
+    this.activeRenderedCount =
+      tierActive +
+      SPACE_CONFIGS[this.state.spaceKind].activeShelfSlots +
+      Object.keys(this.ringBuffer.pedestals).length +
+      Object.keys(this.ringBuffer.decor).length;
+    this.publishSceneInventory(false);
+
+    this.sky?.update(nowSec, this.state.weather, this.state.styleId, this.state.atmosphereOn);
+    this.arch?.update(nowSec, this.state.weather.liquidityDepth, motionPaused);
+    this.water?.updateUniforms(nowSec, this.state.styleId, this.state.renderAppearance);
+    this.grass?.update(nowSec, motionPaused);
+    this.godrays?.update(nowSec, this.state.styleId, this.state.atmosphereOn);
+    this.fx?.update(
+      dt,
+      nowSec,
+      this.state.weather,
+      this.state.atmosphereOn,
+      motionPaused,
+      (rx, rz) => this.water?.addRipple(rx, rz, nowSec, 0.45),
+    );
+
+    if (this.cameraFlight) {
+      const rawT = (nowMs - this.cameraFlight.startMs) / this.cameraFlight.durationMs;
+      if (rawT >= 1) {
+        this.camera.position.copy(this.cameraFlight.toPos);
+        this.controls?.target.copy(this.cameraFlight.toTarget);
+        this.cameraFlight = null;
+      } else {
+        const t = 1 - Math.pow(1 - Math.max(0, rawT), 3);
+        this.camera.position.lerpVectors(this.cameraFlight.fromPos, this.cameraFlight.toPos, t);
+        this.controls?.target.lerpVectors(this.cameraFlight.fromTarget, this.cameraFlight.toTarget, t);
+      }
+    } else if (this.turntableOn && !motionPaused && !this.focusedCardId && this.controls) {
+      this.turntablePhase += dt;
+      const kind = this.state.spaceKind;
+      const maxSwing = kind === 'shrine' ? 0.34 : kind === 'temple' ? 0.30 : 0.22;
+      const nextAngle = Math.sin(this.turntablePhase * 0.38) * maxSwing;
+      const deltaAngle = nextAngle - this.turntableAngle;
+      this.turntableAngle = nextAngle;
+      if (Math.abs(deltaAngle) > 1e-6) {
+        const offset = this.camera.position.clone().sub(this.controls.target);
+        offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), deltaAngle);
+        this.camera.position.copy(this.controls.target).add(offset);
+      }
+    }
+
+    if (this.pipeline) {
+      if (this.focusedCardId) {
+        this.pipeline.setShowcaseDof(true, 0.72, 1.88);
+      } else if (this.showcaseDofOn) {
+        const focusDist = this.controls
+          ? this.camera.position.distanceTo(this.controls.target)
+          : 5.5;
+        this.pipeline.setShowcaseDof(true, 1.0, focusDist);
+      } else {
+        this.pipeline.setShowcaseDof(false, 0.0, 5.5);
+      }
+    }
+
+    this.controls?.update();
+    return rawDt;
+  }
+
   private startLoop(): void {
     const tick = (nowMs: number) => {
       if (this.aborted || !this.renderer) return;
       this.rafId = requestAnimationFrame(tick);
 
-      const rawDt = Math.max(0.001, (nowMs - this.lastFrameMs) / 1000);
-      const dt = Math.min(0.05, rawDt);
-      this.lastFrameMs = nowMs;
-      const nowSec = (nowMs - this.startTimeMs) / 1000;
-
-      const motionPaused = this.state.stillMode || this.reducedMotion;
-      stepRingBuffer(
-        this.ringBuffer,
-        motionPaused ? 0 : dt,
-        motionPaused,
-        this.state.renderAppearance,
-        this.state.compatibilityMode,
-      );
-
-      this.syncStaticAndShelfCards();
-      this.updateFocusedCardPose(rawDt);
-      const tierActive = this.renderTierOfferings(nowSec);
-      this.activeRenderedCount =
-        tierActive +
-        SPACE_CONFIGS[this.state.spaceKind].activeShelfSlots +
-        Object.keys(this.ringBuffer.pedestals).length +
-        Object.keys(this.ringBuffer.decor).length;
-      this.publishSceneInventory(false);
-
-      this.sky?.update(nowSec, this.state.weather, this.state.styleId, this.state.atmosphereOn);
-      this.arch?.update(nowSec, this.state.weather.liquidityDepth, motionPaused);
-      this.water?.updateUniforms(nowSec, this.state.styleId, this.state.renderAppearance);
-      this.grass?.update(nowSec, motionPaused);
-      this.godrays?.update(nowSec, this.state.styleId, this.state.atmosphereOn);
-      this.fx?.update(
-        dt,
-        nowSec,
-        this.state.weather,
-        this.state.atmosphereOn,
-        motionPaused,
-        (rx, rz) => this.water?.addRipple(rx, rz, nowSec, 0.45),
-      );
-
-      if (this.cameraFlight) {
-        const rawT = (nowMs - this.cameraFlight.startMs) / this.cameraFlight.durationMs;
-        if (rawT >= 1) {
-          this.camera.position.copy(this.cameraFlight.toPos);
-          this.controls?.target.copy(this.cameraFlight.toTarget);
-          this.cameraFlight = null;
-        } else {
-          const t = 1 - Math.pow(1 - Math.max(0, rawT), 3);
-          this.camera.position.lerpVectors(this.cameraFlight.fromPos, this.cameraFlight.toPos, t);
-          this.controls?.target.lerpVectors(this.cameraFlight.fromTarget, this.cameraFlight.toTarget, t);
-        }
-      } else if (this.turntableOn && !motionPaused && !this.focusedCardId && this.controls) {
-        this.turntablePhase += dt;
-        const kind = this.state.spaceKind;
-        const maxSwing = kind === 'shrine' ? 0.34 : kind === 'temple' ? 0.30 : 0.22;
-        const nextAngle = Math.sin(this.turntablePhase * 0.38) * maxSwing;
-        const deltaAngle = nextAngle - this.turntableAngle;
-        this.turntableAngle = nextAngle;
-        if (Math.abs(deltaAngle) > 1e-6) {
-          const offset = this.camera.position.clone().sub(this.controls.target);
-          offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), deltaAngle);
-          this.camera.position.copy(this.controls.target).add(offset);
-        }
-      }
-
-      if (this.pipeline) {
-        if (this.focusedCardId) {
-          this.pipeline.setShowcaseDof(true, 0.72, 1.88);
-        } else if (this.showcaseDofOn) {
-          const focusDist = this.controls
-            ? this.camera.position.distanceTo(this.controls.target)
-            : 5.5;
-          this.pipeline.setShowcaseDof(true, 1.0, focusDist);
-        } else {
-          this.pipeline.setShowcaseDof(false, 0.0, 5.5);
-        }
-      }
-
-      this.controls?.update();
+      const rawDt = this.moveRoom(nowMs);
       this.pipeline?.render();
+      this.progress.drawn(nowMs);
 
       if (this.pendingSnapshotResolvers.length > 0) {
         const resolvers = this.pendingSnapshotResolvers.splice(0);
@@ -2094,6 +2161,13 @@ export class WebGPUShrineEngine {
     if (this.rafId) cancelAnimationFrame(this.rafId);
     this.cleanupEvents?.();
     this.controls?.dispose();
+    glbWatchers.delete(this.countModel);
+    this.renderer?.domElement.remove();
+    if (this.learning) void this.learning.then(() => this.throwAway());
+    else this.throwAway();
+  }
+
+  private throwAway(): void {
     this.pipeline?.dispose();
     this.clearDynamicCards();
     this.offeringPool.clear();
@@ -2102,18 +2176,13 @@ export class WebGPUShrineEngine {
     this.arch?.dispose();
     this.water?.dispose();
     this.waterNormalTex?.dispose();
-    this.floorPbr.dispose();
+    this.floorPbr?.dispose();
     this.fx?.dispose();
     this.tierPortals?.dispose();
     this.godrays?.dispose();
     this.focusVeil.geometry.dispose();
     (this.focusVeil.material as THREE.Material).dispose();
-    if (this.renderer) {
-      if (this.renderer.domElement.parentNode === this.container) {
-        this.container.removeChild(this.renderer.domElement);
-      }
-      this.renderer.dispose();
-      this.renderer = null;
-    }
+    this.renderer?.dispose();
+    this.renderer = null;
   }
 }

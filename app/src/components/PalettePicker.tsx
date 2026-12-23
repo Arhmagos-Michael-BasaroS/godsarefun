@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { EFFECTS, setEffect, useEffects } from '../lib/effects';
 import { PALETTES, PALETTE_CHANGED, PALETTE_KEY, applyPalette, currentPalette, readPalette, type PaletteId } from '../lib/palettes';
 
 /** One choice for the whole site, wherever it is made: the button in the header and the list in the phone menu agree. */
 export function PaletteList() {
   const name = useId();
   const [chosen, setChosen] = useState<PaletteId>(currentPalette);
+  const on = useEffects();
   useEffect(() => {
     const sync = () => setChosen(currentPalette());
     window.addEventListener(PALETTE_CHANGED, sync);
@@ -13,7 +15,7 @@ export function PaletteList() {
 
   return (
     <fieldset className="palette">
-      <legend>Palette</legend>
+      <legend>Colors of the site</legend>
       <div className="palette__list">
         {PALETTES.map((p) => (
           <label key={p.id} className="palette__choice">
@@ -35,11 +37,19 @@ export function PaletteList() {
           </label>
         ))}
       </div>
+      <div className="palette__effects">
+        {EFFECTS.map((e) => (
+          <label key={e.id} className="palette__switch">
+            {e.name}
+            <input type="checkbox" role="switch" checked={on[e.id]} onChange={(ev) => setEffect(e.id, ev.target.checked)} />
+          </label>
+        ))}
+      </div>
     </fieldset>
   );
 }
 
-/** The round button in the header; the list opens under it. */
+/** The button in the header, with the present colours on it; the list opens under it. */
 export function PaletteButton() {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -73,8 +83,6 @@ export function PaletteButton() {
         ref={button}
         type="button"
         className="palette-menu__button"
-        aria-label="Palette"
-        title="Palette"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
@@ -84,6 +92,7 @@ export function PaletteButton() {
           <circle cx="10.6" cy="7.6" r="1.1" fill="currentColor" stroke="none" />
           <circle cx="15.3" cy="8.1" r="1.1" fill="currentColor" stroke="none" />
         </svg>
+        <span className="palette-menu__word">Colors</span>
       </button>
       {open && (
         <div className="palette-menu__panel">

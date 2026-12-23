@@ -1,3 +1,4 @@
+import { graphicsCardName } from './graphicsCard';
 import type { QualityTier } from './types';
 
 /** What we can learn about a visitor's machine without asking. */
@@ -153,24 +154,40 @@ export class AutoGraphics {
   }
 }
 
-/** Asks the browser about the machine. Any answer may be missing. */
-export function readMachine(): MachineSpecs {
-  const nav = navigator as Navigator & { deviceMemory?: number; userAgentData?: { mobile?: boolean } };
-  let gpu = '';
-  try {
-    const gl = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' });
-    if (gl) {
-      const ext = gl.getExtension('WEBGL_debug_renderer_info');
-      gpu = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? '');
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
-    }
-  } catch {
-    // A browser that hides its graphics card is simply "unknown".
-  }
-  return {
-    gpu,
-    mobile: nav.userAgentData?.mobile ?? /android|iphone|ipad|mobile/i.test(nav.userAgent),
-    cores: nav.hardwareConcurrency || 4,
-    memory: nav.deviceMemory ?? 0,
-  };
+/** What this page has already learnt about the machine; one question for the whole visit. */
+let asked: Promise<MachineSpecs> | undefined;
+
+/**
+ * Asks the browser about the machine. Any answer may be missing.
+ * The graphics card is asked in a worker: on Windows its answer takes over a second, and asked here the page would stand still.
+ */
+export function askMachine(): Promise<MachineSpecs> {
+  asked ??= graphicsCardFromWorker()
+    .catch(() => graphicsCardName(document.createElement('canvas')))
+    .catch(() => '') // a browser that hides its graphics card is simply "unknown"
+    .then((gpu) => {
+      const nav = navigator as Navigator & { deviceMemory?: number; userAgentData?: { mobile?: boolean } };
+      return {
+        gpu: gpu ?? '',
+        mobile: nav.userAgentData?.mobile ?? /android|iphone|ipad|mobile/i.test(nav.userAgent),
+        cores: nav.hardwareConcurrency || 4,
+        memory: nav.deviceMemory ?? 0,
+      };
+    });
+  return asked;
+}
+
+function graphicsCardFromWorker(patienceMs = 5000): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('./graphicsCard.worker.ts', import.meta.url), { type: 'module' });
+    const end = (say: () => void) => {
+      clearTimeout(timer);
+      worker.terminate();
+      say();
+    };
+    // No answer for so long: better a room for an unknown machine than a page that waits.
+    const timer = setTimeout(() => end(() => resolve('')), patienceMs);
+    worker.onmessage = (e: MessageEvent<string | null>) => end(() => (e.data === null ? reject(new Error('not here')) : resolve(e.data)));
+    worker.onerror = () => end(() => reject(new Error('no worker')));
+  });
 }

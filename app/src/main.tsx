@@ -12,3 +12,6 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>
 );
+
+// Ask about the graphics card while the visitor still looks around, so the first room they open needn't wait for it.
+setTimeout(() => void import('./scene/autoGraphics').then((m) => m.askMachine()), 1200);

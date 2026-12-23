@@ -320,7 +320,7 @@ export function MomentsPage() {
           </div>
         </div>
 
-        <div className={`shrine-grid${visibleMoments.length === 5 ? ' cards-in-one-row' : ''}`}>
+        <div className="shrine-grid">
           {visibleMoments.map((entry) => {
             const lit = candles?.[entry.slug] ?? 0;
             return (

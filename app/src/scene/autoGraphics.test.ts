@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AutoGraphics, classifyGpu, startLevel, type MachineSpecs } from './autoGraphics';
 
 const machine = (gpu: string, more: Partial<MachineSpecs> = {}): MachineSpecs => ({ gpu, mobile: false, cores: 8, memory: 8, ...more });
@@ -44,6 +44,48 @@ describe('reading the machine', () => {
     expect(new AutoGraphics(machine('Google SwiftShader')).current.label).toBe('Saver');
     expect(startLevel(machine('Apple GPU', { mobile: true }))).toBe(1);
     expect(startLevel(machine('', { memory: 0 }))).toBe(2);
+  });
+});
+
+describe('asking about the machine', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  /** A fresh page: the answer is kept for the whole visit. */
+  const freshPage = async (answer: string | null | 'broken' | 'no workers', direct: () => unknown = () => null) => {
+    vi.resetModules();
+    const made: Array<{ terminated: boolean }> = [];
+    class FakeWorker {
+      terminated = false;
+      onmessage?: (e: { data: string | null }) => void;
+      onerror?: () => void;
+      constructor() {
+        if (answer === 'no workers') throw new Error('blocked');
+        made.push(this);
+        setTimeout(() => (answer === 'broken' ? this.onerror?.() : this.onmessage?.({ data: answer })));
+      }
+      terminate() {
+        this.terminated = true;
+      }
+    }
+    vi.stubGlobal('Worker', FakeWorker);
+    vi.stubGlobal('document', { createElement: () => ({ getContext: direct }) });
+    return { made, ask: (await import('./autoGraphics')).askMachine };
+  };
+  const card = (name: string) => () => ({ RENDERER: 1, getExtension: () => null, getParameter: () => name });
+
+  it('asks the graphics card in a worker, once for the whole visit', async () => {
+    const { made, ask } = await freshPage('NVIDIA GeForce RTX 4070 Ti', () => expect.fail('asked on the page'));
+    expect((await ask()).gpu).toBe('NVIDIA GeForce RTX 4070 Ti');
+    await ask();
+    expect(made).toHaveLength(1);
+    expect(made[0].terminated).toBe(true);
+  });
+  it.each(['broken', 'no workers', null] as const)('asks on the page when the worker can’t (%s)', async (answer) => {
+    const { ask } = await freshPage(answer, card('Apple GPU'));
+    expect((await ask()).gpu).toBe('Apple GPU');
+  });
+  it('takes a machine without an answer as unknown', async () => {
+    const { ask } = await freshPage('broken');
+    expect(classifyGpu((await ask()).gpu)).toBe('unknown');
   });
 });
 
