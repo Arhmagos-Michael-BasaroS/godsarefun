@@ -15,7 +15,8 @@ import { loadGlbSceneCached } from '../glbCache';
 import { createLivingCircuitMaterial } from '../tsl/livingCircuit';
 import { dressShell } from './shellDressing';
 import { createLibertyDecor } from './liberty';
-import { animateFloater, makeFloating, type Floater } from './floatingArtifact';
+import { addReach, lampZ, nothing, wayOut } from './clearance';
+import { FLOATER_EXTREMES, animateFloater, makeFloating, type Floater } from './floatingArtifact';
 import type { HeroChoice } from '../hero';
 import {
   createContactShadowTexture,
@@ -108,6 +109,9 @@ function makeSymbolEmblemCanvas(symbol: string, accent: string, bg: string): HTM
   ctx.fillText(symbol.slice(0, 6).toUpperCase(), 128, 132);
   return c;
 }
+
+/** The centre of a space sways this far to each side (radians). */
+const HERO_SWAY = 0.14;
 
 /**
  * Builds the multi-part beveled 3D architectural sanctuary matching the canonical slot chassis
@@ -848,6 +852,40 @@ export function createSanctuaryArchitecture(
   /** True while the centre shows a picture (a token icon or an NFT), which keeps its own light. */
   let pictureShown = false;
   let heroSeq = 0;
+  const STATUE_Z = 0.1;
+  const APSE_FILL_Z = -4.4;
+  let apseFill: THREE.PointLight | null = null;
+  /**
+   * Statues are as deep as they like, and they sway: a deep one reached back through the light ring behind it. This brings
+   * it forward just as far as it needs. Called when the statue or the ring has arrived.
+   */
+  const standClear = () => {
+    if (!statue) return;
+    statue.position.z = STATUE_Z;
+    if (!heroFrameGroup.visible) return;
+    iconMedallion.position.y = iconSlot.position[1] / overlayScale;
+    iconMedallion.rotation.y = 0;
+    overlayGroup.updateWorldMatrix(true, true);
+    const toRing = new THREE.Matrix4().makeTranslation(heroFrameGroup.position.clone().negate()).multiply(overlayGroup.matrixWorld.clone().invert());
+    const ring = addReach(nothing(), heroFrameGroup, toRing, 1);
+    const body = nothing();
+    const floater = floaters.get('hero');
+    for (const sway of [-HERO_SWAY, 0, HERO_SWAY]) {
+      iconMedallion.rotation.y = sway;
+      for (const [x, y, z] of floater ? FLOATER_EXTREMES : [[0, 0, 0]]) {
+        floater?.pivot.rotation.set(x, y, z);
+        addReach(body, statue, toRing, -1);
+      }
+    }
+    iconMedallion.rotation.y = 0;
+    const way = wayOut(ring, body);
+    statue.position.z = STATUE_Z + way / iconMedallion.scale.z;
+    if (!apseFill) return;
+    // Its light goes with it, or its face would lie in the dark; and it keeps away from the statue's skin.
+    const lamp = apseFill.position.clone().sub(heroFrameGroup.position);
+    lamp.z += APSE_FILL_Z + way - apseFill.position.z;
+    apseFill.position.z = heroFrameGroup.position.z + lampZ(lamp, statue, toRing);
+  };
   const showMedallion = (on: boolean) => {
     for (const part of [rimMesh, discEdgeMesh, discMesh, discBackMesh]) part.visible = on;
     if (statue) iconMedallion.remove(statue);
@@ -1071,8 +1109,8 @@ export function createSanctuaryArchitecture(
       1.6,
     );
     oculusFill.position.set(0, 7.6, -0.2);
-    const apseFill = new THREE.PointLight('#fff0dc', isLightStone ? 1.4 : 2.2, 8.5, 1.6);
-    apseFill.position.set(0, 3.2, -4.4);
+    apseFill = new THREE.PointLight('#fff0dc', isLightStone ? 1.4 : 2.2, 8.5, 1.6);
+    apseFill.position.set(0, 3.2, APSE_FILL_Z);
     overlayGroup.add(oculusFill, apseFill);
   } else if (isAltar) {
     const isLightStone = styleId === 's2_ivory' || styleId === 's5_lagoon';
@@ -1522,7 +1560,7 @@ export function createSanctuaryArchitecture(
             const size = box.getSize(new THREE.Vector3());
             const k = 1.5 / Math.max(size.x, size.y);
             gltf.scene.scale.setScalar(k);
-            gltf.scene.position.set((-(box.min.x + box.max.x) / 2) * k, (-(box.min.y + box.max.y) / 2) * k, 0.1);
+            gltf.scene.position.set((-(box.min.x + box.max.x) / 2) * k, (-(box.min.y + box.max.y) / 2) * k, STATUE_Z);
             let body: THREE.Mesh | null = null;
             gltf.scene.traverse((o) => {
               if ((o as THREE.Mesh).isMesh && !body) body = o as THREE.Mesh;
@@ -1532,6 +1570,7 @@ export function createSanctuaryArchitecture(
             iconMedallion.add(statue);
             const f = body ? makeFloating(body, 1, st.accentGlow) : null;
             if (f) floaters.set('hero', f);
+            standClear();
           })
           .catch((e) => console.warn('hero statue failed, showing the name:', e));
         return;
@@ -1942,6 +1981,7 @@ export function createSanctuaryArchitecture(
         });
         anchor.add(cloned);
         registerGlbSpinners(cloned, slot);
+        if (slot === 'heroFrame') standClear();
         if (artifactGroups[slot]) {
           let body: THREE.Mesh | null = null;
           cloned.traverse((o) => {
@@ -1956,7 +1996,7 @@ export function createSanctuaryArchitecture(
       const motion = reducedMotion ? 0 : 1;
       iconMedallion.position.y =
         iconSlot.position[1] / overlayScale + Math.sin(nowSec * 1.4) * (isAltar ? 0.015 : 0.035) * motion;
-      iconMedallion.rotation.y = Math.sin(nowSec * 0.55) * 0.14 * motion;
+      iconMedallion.rotation.y = Math.sin(nowSec * 0.55) * HERO_SWAY * motion;
       if (statue && statueSpin) statue.rotation.y = nowSec * 0.5 * motion;
       if (!pictureShown) discMat.emissiveIntensity = 0.08 + liquidityDepth * 0.14;
 

@@ -9,6 +9,7 @@ test.describe('The Open Magic Shop: one item on the stage', () => {
   });
 
   test('a link opens its item; a click and the arrow keys reach the others', async ({ page }) => {
+    test.slow(); // the stage draws rich models, here on a CPU: 27 s alone, over 45 s beside other work
     const violations = attachNetworkGuards(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(CANDLE);

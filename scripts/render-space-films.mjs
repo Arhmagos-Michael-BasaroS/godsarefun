@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Photographs and films the spaces for their cards: node scripts/render-space-films.mjs [first letters of the names]
+// Photographs and films the spaces for their cards: node scripts/render-space-films.mjs [first letters of the names]...
 // Without letters: all of them. Needs a fresh app/dist (npm run build), the dependencies of app/ and e2e/, and ffmpeg.
 // Writes app/public/previews/<name>.webp (the card's picture) and app/public/previews/loops/<name>.mp4 (played on hover).
 // Each film goes out and back, so it has no seam, and its picture is its first frame, so nothing jumps when it starts.
@@ -47,10 +47,13 @@ const groups = [
   // MEW has no statue of its own yet, so its card shows its style.
   spaces.filter((s) => s.kind === 'Shrine' && s.symbol !== 'mew').map((s) => ({ name: `space_${s.symbol}`, to: `/s/${s.id}`, cut: CLOSE, statue: true })),
   ['nihilist-penguin', 'tariff-penguins', 'moo-deng', 'pesto'].map((m) => ({ name: `moment_${m}`, to: `/m/${m}`, cut: MOMENT, statue: true })),
+  // A memorial is a quiet place: a picture, no film.
+  [{ name: 'moment_punch-vigil', to: '/m/punch-vigil', cut: MOMENT, statue: true, still: true }],
   STYLES.map((s) => ({ name: `altar_${s}`, to: '/a/demo', cut: WHOLE, storage: look('altar:demo', s) })),
   STYLES.map((s) => ({ name: `shrine_${s}`, to: `/s/${ANY_TOKEN}`, cut: WHOLE, storage: look(ANY_TOKEN, s) })),
 ];
-const jobs = groups.flatMap((group, g) => group.map((job, i) => ({ ...job, move: ORDER[(i + g) % ORDER.length] }))).filter((j) => j.name.startsWith(process.argv[2] ?? ''));
+const wanted = process.argv.slice(2);
+const jobs = groups.flatMap((group, g) => group.map((job, i) => ({ ...job, move: ORDER[(i + g) % ORDER.length] }))).filter((j) => wanted.length === 0 || wanted.some((w) => j.name.startsWith(w)));
 
 const port = await new Promise((resolve) => {
   const probe = createServer().listen(0, '127.0.0.1', () => {
@@ -164,6 +167,9 @@ async function film(browser, job) {
     await page.waitForTimeout(250);
   }
 
+  // The loading curtain lies over the room and would catch the mouse.
+  await page.locator('.room-loading').waitFor({ state: 'detached', timeout: 90_000 });
+
   const [x, y] = [200, 60]; // the sky: nothing to pick there
   await page.mouse.move(x, y);
   await page.mouse.down();
@@ -174,6 +180,12 @@ async function film(browser, job) {
   const [first, picture, ...rest] = await page.evaluate(shoot, { path: track, cut: job.cut, coin: job.name === 'space_mchlm' });
   await context.close();
 
+  writeFileSync(path.join(out, `${job.name}.webp`), Buffer.from(picture, 'base64'));
+  if (job.still) {
+    console.log(`${job.name}  a picture`);
+    return;
+  }
+
   const frames = [first, ...rest];
   const roll = mkdtempSync(path.join(work, 'roll-'));
   frames.forEach((png, i) => writeFileSync(path.join(roll, `${String(i).padStart(3, '0')}.png`), Buffer.from(png, 'base64')));
@@ -183,7 +195,6 @@ async function film(browser, job) {
     '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '28', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-movflags', '+faststart', loop]);
   const long = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', loop], { encoding: 'utf8' }));
   if (Math.abs(long - (frames.length * 2) / 25) > 0.1) throw new Error(`the film is ${long} s long, not ${(frames.length * 2) / 25}`);
-  writeFileSync(path.join(out, `${job.name}.webp`), Buffer.from(picture, 'base64'));
   rmSync(roll, { recursive: true, force: true });
   console.log(`${job.name}  ${job.move}  ${Math.round(statSync(loop).size / 1024)} KB`);
 }
@@ -209,7 +220,7 @@ try {
       });
     }
   };
-  await Promise.all([worker(), worker()]);
+  await Promise.all([worker(), worker(), worker()]);
   console.log(`${jobs.length - failed} of ${jobs.length} filmed`);
 } finally {
   await browser?.close();

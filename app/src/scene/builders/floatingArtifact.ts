@@ -92,3 +92,12 @@ export function animateFloater(f: Floater, t: number, motion: number): void {
   f.pivot.position.y = f.restY + Math.sin(s * 1.25) * f.height * 0.045 * motion;
   f.pivot.rotation.set(Math.sin(s * 0.9) * 0.05 * motion, Math.sin(s * 0.55) * 0.34 * motion, 0.05 + Math.sin(s * 0.75 + 1) * 0.07 * motion);
 }
+
+/** The turns of `animateFloater` at their widest, for whoever must know how much room a floating thing needs. */
+export const FLOATER_EXTREMES: ReadonlyArray<readonly [number, number, number]> = [
+  [0, 0, 0.05],
+  [0.05, 0.34, 0.12],
+  [0.05, -0.34, -0.02],
+  [-0.05, 0.34, -0.02],
+  [-0.05, -0.34, 0.12],
+];

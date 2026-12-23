@@ -232,6 +232,11 @@ function realItemsKey(s: EngineConfigState): string {
   return [s.offerings?.map((o) => o.id).join(), s.giftedRelics?.map((r) => r.id).join(), s.showcaseFill].join('|');
 }
 
+/** The centre by its content: a page may hand over a new object with the same statue on every render. */
+function heroKey(h: HeroChoice | undefined): string {
+  return h ? [h.kind, h.uri, h.spin === true].join('|') : '';
+}
+
 interface OfferingRef {
   tierKey: TierKey;
   offering: OfferingDesign;
@@ -1546,7 +1551,7 @@ export class WebGPUShrineEngine {
     if (next.lanternCount !== undefined) {
       this.fx?.setLanternCount(next.lanternCount);
     }
-    if (this.state.hero !== prev.hero || this.state.emblemUri !== prev.emblemUri || this.state.symbol !== prev.symbol) {
+    if (heroKey(this.state.hero) !== heroKey(prev.hero) || this.state.emblemUri !== prev.emblemUri || this.state.symbol !== prev.symbol) {
       this.applyHero();
     }
     if (this.state.floorMode !== prev.floorMode || needQualityRebuild) this.applyFloorMode(needQualityRebuild);
