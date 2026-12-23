@@ -64,6 +64,24 @@ pub fn fee_on(value: u64, fee_bps: u16) -> u64 {
     ((value as u128) * (fee_bps as u128) / BPS) as u64
 }
 
+/// Of every purchase We get 5%, and everyone else shares the rest equally (freeze v1.16).
+pub const US_BPS: u128 = 500;
+
+/// One purchase, in lamports. `parties × each + us` is always exactly the price.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Split {
+    pub each: u64,
+    pub us: u64,
+}
+
+/// `parties` = the roles that share: the artist and the keeper, and later whoever claims the name. Everything is floored and
+/// We get the dust.
+pub fn split_price(price: u64, parties: u64) -> Split {
+    let (p, n) = (price as u128, parties.max(1));
+    let each = ((p - p * US_BPS / BPS) / n as u128) as u64;
+    Split { each, us: price - each * n }
+}
+
 /// Creator bands on platform-wide lifetime USD-at-sale (cents): [from, to, creator_bps].
 /// Freeze §8 / St1: I 0–$10k 55% · II $10k–$100k 70% · III $100k–$1M 80% · IV > $1M 90%.
 pub const CREATOR_BANDS: [(u64, u64, u16); 4] = [

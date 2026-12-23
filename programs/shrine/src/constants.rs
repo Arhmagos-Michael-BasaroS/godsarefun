@@ -53,15 +53,20 @@ pub const MAX_SYMBOL_LEN: usize = 10;
 pub const MAX_NAME_LEN: usize = 32;
 pub const MAX_URI_LEN: usize = 200;
 
-/// The one G1 curve (St1, Stilgariel 2026-12-04): 1B Grace (6 decimals) = 800M on the curve +
-/// 200M Effort Reserve; virtual reserves 30 SOL / 1.1B; 1% fee on top.
+/// Where a new coin's price starts: the curve behaves as if this much SOL were already in it. More = a calmer coin.
+pub const V_SOL0: u64 = 300_000_000_000;
+
+/// The one curve (Stilgariel, 2026-12-22): 1B Grace (6 decimals) = 800M on the curve + 200M Effort Reserve. The curve
+/// starts with exactly the coins it can sell, so it never sells out. `fee_bps` is what a sale of Grace leaves in the curve.
+/// Every new space takes this constant at its opening; the spaces opened before keep the curve stored in them (30 SOL,
+/// 1.1B), and the copy in `Config` is not used any more.
 pub const CURVE: CurveConfig = CurveConfig {
     supply_raw: 1_000_000_000_000_000,
     reserve_bps: 2_000,
     curve_tokens: 800_000_000_000_000,
     reserve_tokens: 200_000_000_000_000,
-    v_sol0: 30_000_000_000,
-    v_tok0: 1_100_000_000_000_000,
+    v_sol0: V_SOL0,
+    v_tok0: 800_000_000_000_000,
     fee_bps: 100,
 };
 
@@ -81,7 +86,7 @@ pub const MAX_RESERVE_BPS: u16 = 3_000;
 
 // The invariants, asserted at COMPILE TIME so a future edit can't drift (Stilgariel, 2026-12-04).
 const _: () = assert!(CURVE.curve_tokens + CURVE.reserve_tokens == CURVE.supply_raw);
-const _: () = assert!(CURVE.v_tok0 > CURVE.curve_tokens);
+const _: () = assert!(CURVE.v_tok0 >= CURVE.curve_tokens);
 const _: () = assert!(CURVE.reserve_bps <= MAX_RESERVE_BPS);
 const _: () = assert!(CURVE.reserve_tokens as u128 * 10_000 == CURVE.supply_raw as u128 * CURVE.reserve_bps as u128);
 const _: () = assert!(DEFAULT_PARAMS.burn_bps >= MIN_BURN_BPS);

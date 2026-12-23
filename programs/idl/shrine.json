@@ -1585,6 +1585,207 @@
       "args": []
     },
     {
+      "name": "purchase",
+      "discriminator": [
+        21,
+        93,
+        113,
+        154,
+        193,
+        160,
+        242,
+        168
+      ],
+      "accounts": [
+        {
+          "name": "buyer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "space_state",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  112,
+                  97,
+                  99,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "space_state.space_id",
+                "account": "SpaceState"
+              }
+            ]
+          }
+        },
+        {
+          "name": "item",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  116,
+                  101,
+                  109
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "space_state"
+              },
+              {
+                "kind": "arg",
+                "path": "item_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "worshipper",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  119,
+                  111,
+                  114,
+                  115,
+                  104,
+                  105,
+                  112,
+                  112,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "space_state"
+              },
+              {
+                "kind": "account",
+                "path": "buyer"
+              }
+            ]
+          }
+        },
+        {
+          "name": "artist",
+          "writable": true
+        },
+        {
+          "name": "keeper",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "treasury",
+          "writable": true
+        },
+        {
+          "name": "asset",
+          "docs": [
+            "The new Core asset (a fresh keypair that signs its own creation)."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "collection",
+          "writable": true
+        },
+        {
+          "name": "authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "instructions",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "mpl_core_program",
+          "address": "CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d"
+        }
+      ],
+      "args": [
+        {
+          "name": "item_id",
+          "type": "u64"
+        },
+        {
+          "name": "destination",
+          "type": {
+            "defined": {
+              "name": "Destination"
+            }
+          }
+        },
+        {
+          "name": "sol_usd_micro",
+          "type": "u64"
+        },
+        {
+          "name": "quote_expires_at",
+          "type": "i64"
+        },
+        {
+          "name": "max_lamports",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "refund_offering",
       "discriminator": [
         193,
@@ -1898,24 +2099,6 @@
           "signer": true
         },
         {
-          "name": "config",
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  99,
-                  111,
-                  110,
-                  102,
-                  105,
-                  103
-                ]
-              }
-            ]
-          }
-        },
-        {
           "name": "space_state",
           "writable": true,
           "pda": {
@@ -1971,10 +2154,6 @@
         },
         {
           "name": "seller_grace",
-          "writable": true
-        },
-        {
-          "name": "treasury",
           "writable": true
         },
         {
@@ -2685,6 +2864,19 @@
       ]
     },
     {
+      "name": "Purchased",
+      "discriminator": [
+        20,
+        112,
+        33,
+        232,
+        177,
+        248,
+        215,
+        233
+      ]
+    },
+    {
       "name": "SpaceOpened",
       "discriminator": [
         123,
@@ -2868,6 +3060,11 @@
       "code": 6033,
       "name": "NothingToClaim",
       "msg": "Nothing to collect yet"
+    },
+    {
+      "code": 6034,
+      "name": "WalletCannotReceive",
+      "msg": "A wallet that shares in this sale can't receive its part yet"
     }
   ],
   "types": [
@@ -3035,6 +3232,9 @@
           },
           {
             "name": "fee_lamports",
+            "docs": [
+              "Stays in the curve, behind the coin."
+            ],
             "type": "u64"
           }
         ]
@@ -3860,6 +4060,61 @@
           {
             "name": "prayers_total",
             "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Purchased",
+      "docs": [
+        "One per `purchase` (freeze v1.16). `each_lamports` went to the artist, and as much again to the keeper: that is Us in a",
+        "space that names no keeper."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "space",
+            "type": "pubkey"
+          },
+          {
+            "name": "item_id",
+            "type": "u64"
+          },
+          {
+            "name": "buyer",
+            "type": "pubkey"
+          },
+          {
+            "name": "asset",
+            "type": "pubkey"
+          },
+          {
+            "name": "usd_cents",
+            "type": "u64"
+          },
+          {
+            "name": "lamports_paid",
+            "type": "u64"
+          },
+          {
+            "name": "each_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "us_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "destination",
+            "docs": [
+              "0 = Keep, 1 = Offer, 2 = Gift"
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "self_purchase",
+            "type": "bool"
           }
         ]
       }

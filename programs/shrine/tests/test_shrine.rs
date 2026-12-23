@@ -340,19 +340,17 @@ fn buy_ixs(env: &Env, buyer: &Pubkey, asset: &Pubkey, a: &BuyArgs, quote_signer:
     ixs
 }
 
-fn sell_ix(seller: &Pubkey, space: Pubkey, treasury: Pubkey, grace_in: u64, min_lamports: u64) -> Instruction {
+fn sell_ix(seller: &Pubkey, space: Pubkey, grace_in: u64, min_lamports: u64) -> Instruction {
     let grace = grace_pda(&space);
     Instruction::new_with_bytes(
         shrine::ID,
         &shrine::instruction::Sell { grace_in, min_lamports }.data(),
         shrine::accounts::Sell {
             seller: *seller,
-            config: config_pda(),
             space_state: space,
             grace_mint: grace,
             curve_vault: vault(SEED_CURVE_VAULT, &space),
             seller_grace: get_associated_token_address(seller, &grace),
-            treasury,
             token_program: tok(),
             system_program: sys(),
         }
@@ -772,13 +770,13 @@ fn sell_returns_sol_minus_the_fee_within_slippage() {
     let gross = math::curve_sell_out(s.v_sol, s.v_tok, CURVE.v_tok0, held).unwrap();
     let net = gross - math::fee_on(gross, CURVE.fee_bps);
 
-    let err = env.send(&[sell_ix(&keeper.pubkey(), t.space, env.treasury.pubkey(), held, net + 1)], &keeper, &[]).unwrap_err();
+    let err = env.send(&[sell_ix(&keeper.pubkey(), t.space, held, net + 1)], &keeper, &[]).unwrap_err();
     assert!(err.contains(&code(ShrineError::SlippageExceeded)), "{err}");
     let before = env.lamports(&keeper.pubkey());
-    env.send(&[sell_ix(&keeper.pubkey(), t.space, env.treasury.pubkey(), held, net)], &keeper, &[]).expect("sell");
+    env.send(&[sell_ix(&keeper.pubkey(), t.space, held, net)], &keeper, &[]).expect("sell");
     assert_eq!(env.lamports(&keeper.pubkey()) + 5_000, before + net, "net SOL received (minus the tx fee)");
     let after: SpaceState = env.state(&t.space);
-    assert_eq!(after.sol_reserve, s.sol_reserve - gross);
+    assert_eq!(after.sol_reserve, s.sol_reserve - net, "the 1% stays in the curve");
     assert_eq!(after.v_tok, s.v_tok + held);
     assert!(after.v_tok <= CURVE.v_tok0, "F1 holds");
 }
@@ -993,3 +991,4 @@ fn p1_4_list_item_refuses_control_characters() {
 }
 
 mod memorial;
+mod purchase;

@@ -173,7 +173,7 @@ if [ "$MODE" = localnet ]; then
     solana program deploy -u "$URL" --keypair "$ADMIN_KP" --fee-payer "$ADMIN_KP" --upgrade-authority "$ADMIN_KP" \
       --program-id "$PROGRAM_KP" "$LOCALNET_PREDEPLOY_SO" >"$BUILD/predeploy.log" 2>&1 || fail "the pre-deploy failed (see $BUILD/predeploy.log)"
     await_callable || fail "the slot did not advance after the pre-deploy"
-    SHRINE_ALLOW_LOCALNET=1 "$INIT_BIN" "$URL" "$ADMIN_KP" "$QUOTE" "$TREASURY" >"$BUILD/predeploy-init.log" 2>&1 || fail "the pre-deploy bootstrap failed"
+    SHRINE_FIRST_CURVE=1 SHRINE_ALLOW_LOCALNET=1 "$INIT_BIN" "$URL" "$ADMIN_KP" "$QUOTE" "$TREASURY" >"$BUILD/predeploy-init.log" 2>&1 || fail "the pre-deploy bootstrap failed (see $BUILD/predeploy-init.log)"
     pass "pre-deployed + bootstrapped the previous build (sha256 $(sha256sum "$LOCALNET_PREDEPLOY_SO" | cut -c1-16)…): the deploy below is an UPGRADE"
   fi
 else

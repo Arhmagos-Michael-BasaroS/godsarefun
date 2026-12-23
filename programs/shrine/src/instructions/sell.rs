@@ -7,15 +7,14 @@ use crate::events::GraceSold;
 use crate::math::{curve_sell_out, fee_on};
 use crate::state::*;
 
-/// Sell Grace back to the space's demo curve for SOL (minus the 1% fee), with a slippage floor.
+/// Sell Grace back to the space's demo curve for SOL, with a slippage floor. The 1% fee is nobody's income: it stays in the
+/// curve, behind the coins that are still held (freeze v1.16).
 /// St1-F1: the curve only buys back what it sold (`v_tok + grace_in ≤ v_tok0`), so reserve Grace
 /// can never drain the SOL vault. Anchor-tested; G1 has no trading-terminal UI.
 #[derive(Accounts)]
 pub struct Sell<'info> {
     #[account(mut)]
     pub seller: Signer<'info>,
-    #[account(seeds = [SEED_CONFIG], bump = config.bump)]
-    pub config: Box<Account<'info, Config>>,
     #[account(
         mut,
         seeds = [SEED_SPACE, space_state.space_id.as_ref()],
@@ -29,9 +28,6 @@ pub struct Sell<'info> {
     pub curve_vault: Box<Account<'info, TokenAccount>>,
     #[account(mut, token::mint = grace_mint, token::authority = seller)]
     pub seller_grace: Box<Account<'info, TokenAccount>>,
-    /// CHECK: receives the SOL fee; pinned to the config.
-    #[account(mut, address = config.treasury)]
-    pub treasury: UncheckedAccount<'info>,
     pub token_program: Program<'info, Token>,
     pub system_program: Program<'info, System>,
 }
@@ -63,18 +59,15 @@ pub fn handle_sell(ctx: Context<Sell>, grace_in: u64, min_lamports: u64) -> Resu
     // SOL out of the space account (program-owned): direct lamport moves.
     let space_ai = ctx.accounts.space_state.to_account_info();
     let rent_floor = Rent::get()?.minimum_balance(space_ai.data_len());
-    require!(space_ai.lamports().saturating_sub(sol_out) >= rent_floor, ShrineError::InsufficientCurveSol);
-    space_ai.sub_lamports(sol_out)?;
+    require!(space_ai.lamports().saturating_sub(net) >= rent_floor, ShrineError::InsufficientCurveSol);
+    space_ai.sub_lamports(net)?;
     ctx.accounts.seller.to_account_info().add_lamports(net)?;
-    if fee > 0 {
-        ctx.accounts.treasury.to_account_info().add_lamports(fee)?;
-    }
 
     let space_key = space_ai.key();
     let s = &mut ctx.accounts.space_state;
-    s.v_sol = s.v_sol.checked_sub(sol_out).ok_or(ShrineError::MathOverflow)?;
+    s.v_sol = s.v_sol.checked_sub(net).ok_or(ShrineError::MathOverflow)?;
     s.v_tok = s.v_tok.checked_add(grace_in).ok_or(ShrineError::MathOverflow)?;
-    s.sol_reserve -= sol_out;
+    s.sol_reserve = s.sol_reserve.checked_sub(net).ok_or(ShrineError::MathOverflow)?;
     s.tokens_sold = s.tokens_sold.checked_sub(grace_in).ok_or(ShrineError::SellExceedsSold)?;
 
     emit!(GraceSold { space: space_key, seller: ctx.accounts.seller.key(), grace_in, lamports_out: net, fee_lamports: fee });

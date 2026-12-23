@@ -72,6 +72,8 @@ pub enum ShrineError {
     KeeperShareInvalid,
     #[msg("Nothing to collect yet")]
     NothingToClaim,
+    #[msg("A wallet that shares in this sale can't receive its part yet")]
+    WalletCannotReceive,
 }
 
 impl From<MathError> for ShrineError {

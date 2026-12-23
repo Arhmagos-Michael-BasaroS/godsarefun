@@ -45,12 +45,30 @@ pub struct Offered {
     pub self_purchase: bool,
 }
 
+/// One per `purchase` (freeze v1.16). `each_lamports` went to the artist, and as much again to the keeper: that is Us in a
+/// space that names no keeper.
+#[event]
+pub struct Purchased {
+    pub space: Pubkey,
+    pub item_id: u64,
+    pub buyer: Pubkey,
+    pub asset: Pubkey,
+    pub usd_cents: u64,
+    pub lamports_paid: u64,
+    pub each_lamports: u64,
+    pub us_lamports: u64,
+    /// 0 = Keep, 1 = Offer, 2 = Gift
+    pub destination: u8,
+    pub self_purchase: bool,
+}
+
 #[event]
 pub struct GraceSold {
     pub space: Pubkey,
     pub seller: Pubkey,
     pub grace_in: u64,
     pub lamports_out: u64,
+    /// Stays in the curve, behind the coin.
     pub fee_lamports: u64,
 }
 

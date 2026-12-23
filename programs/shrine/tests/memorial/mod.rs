@@ -452,7 +452,7 @@ fn the_shop_and_prayer_refuse_a_memorial_by_its_type() {
     let mut b = bench();
     let u = b.env.user(5);
     let list = list_item_ix(&u.pubkey(), b.m, 0, ItemKind::Relic, 100, "Souvenir", "https://x.y/z.json");
-    for ix in [pray_ix(&u.pubkey(), b.m), list, sell_ix(&u.pubkey(), b.m, b.env.treasury.pubkey(), 1, 0)] {
+    for ix in [pray_ix(&u.pubkey(), b.m), list, sell_ix(&u.pubkey(), b.m, 1, 0)] {
         let e = b.env.send(&[ix], &u, &[]).unwrap_err();
         assert!(e.contains("Custom(3002)"), "AccountDiscriminatorMismatch, got {e}");
     }

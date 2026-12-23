@@ -71,6 +71,17 @@ pub mod shrine {
         instructions::pray::handle_pray(ctx)
     }
 
+    pub fn purchase(
+        ctx: Context<Purchase>,
+        item_id: u64,
+        destination: Destination,
+        sol_usd_micro: u64,
+        quote_expires_at: i64,
+        max_lamports: u64,
+    ) -> Result<()> {
+        instructions::purchase::handle_purchase(ctx, item_id, destination, sol_usd_micro, quote_expires_at, max_lamports)
+    }
+
     pub fn set_item_active(ctx: Context<SetItemActive>, active: bool) -> Result<()> {
         instructions::list_item::handle_set_item_active(ctx, active)
     }

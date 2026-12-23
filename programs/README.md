@@ -13,7 +13,7 @@ Files on `/mnt/g` get mtimes **~84 s behind the WSL clock**, so cargo silently r
 cd ~/.cache/godsarefun-build/p1-src && export CARGO_TARGET_DIR=~/.cache/godsarefun-target/p1
 cargo build-sbf --arch v0 --manifest-path shrine/Cargo.toml --sbf-out-dir $CARGO_TARGET_DIR/deploy   # the twin for LiteSVM
 solana program dump CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d shrine/tests/fixtures/mpl_core.so --url devnet   # once; git-ignored
-cargo test -p shrine          # 16 unit (St1 vectors, quote cross-language) + 44 LiteSVM (real mpl-core + ed25519), 26 of them memorials
+cargo test -p shrine          # 16 unit (St1 vectors, quote cross-language) + 3 vector tests (freeze v1.16) + 61 LiteSVM (real mpl-core + ed25519), 26 of them memorials and 17 purchases
 ```
 
 **What is deployed is SBPF v3.** Devnet refuses new v0, v1 and v2 programs (SIMD-0500, December 2026). LiteSVM 0.10 can't load v3, so the logic tests run on a v0 twin of the same source, and `scripts/deploy-devnet.sh` checks the v3 build itself on a real validator (`--localnet`) before any deploy.
@@ -32,7 +32,8 @@ The SBF build reports three mpl-core functions over the 4 KB stack frame (`hooke
 | `list_item(kind, usd_cents, name, uri)` | anyone | an offering or relic at `item_id = space.next_item_id`; https/ar/ipfs URIs only |
 | `set_item_active(active)` | admin | the takedown: an item off sale, or back on. What was sold stays with its owners |
 | `buy(item_id, destination, sol_usd_micro, quote_expires_at, max_lamports)` | worshipper | see "The buy transaction" |
-| `sell(grace_in, min_lamports)` | Grace holder | back to the curve; **F1**: never more than the curve sold |
+| `purchase(item_id, destination, sol_usd_micro, quote_expires_at, max_lamports)` | worshipper | freeze v1.16: everyone paid in SOL at once, see "The purchase transaction". Replaces `buy` once the app has switched |
+| `sell(grace_in, min_lamports)` | Grace holder | back to the curve; **F1**: never more than the curve sold. The 1% stays in the curve |
 | `pray()` | anyone | once per UTC day per space: Effort (daily cap, never beyond the reserve) + Astral + a `Prayed` event |
 | `set_memorial_goods(candle, incense)` | admin | the only two things a memorial sells: name, URI, USD price |
 | `open_memorial(memorial_id, mode, record_hash, keeper, keeper_bps)` | admin | an event or a public figure, after two sources are checked off-chain; on sale from the first day. The keeper and the share (at most 5,000) are fixed for good; no keeper = the default address and 0 |
@@ -71,6 +72,23 @@ Signers: the buyer, and a fresh `asset` keypair. Price: `ceil(usd_cents · 10^13
 
 **Destinations:** offerings → `Keep` | `Offer`; relics → `Keep` | `Gift`. The NFT owner is derived on-chain (Keep → buyer; Offer/Gift → the space PDA), never passed by the client (S0-2).
 
+## The purchase transaction (`purchase`, freeze v1.16)
+
+Compute budget (it measures about 54,000 CU) → optional rent top-up of the visitor's record → the Ed25519 quote → `purchase`. No coin accounts and no preparation step: with a top-up it is about 945 bytes. Signers: the buyer and a fresh `asset` keypair.
+
+| Of the price | Who |
+|---|---|
+| 5% + the dust | We |
+| the rest, in two equal parts | the artist and the keeper: 47.50 / 47.50 of 100, in every Temple and every Shrine |
+
+- **Every space has a keeper.** A space that names none on-chain is looked after by Us, so the keeper's part goes to the treasury. For Our own items We are the artist.
+- **The price is the whole price.** `max_lamports` = the price; no fee on top. The stored `fee_bps` is only what `sell` leaves in the curve.
+- **No coin part.** A purchase never reads or writes the space's coin, its curve or its vaults, whatever state they are in.
+- **All or nobody.** The parts are added up per wallet. If a wallet would end below today's rent minimum, the purchase is refused (`WalletCannotReceive`) and nobody is paid. It takes an empty wallet and an item under about 4 cents. A missing or wrong address refuses it too.
+- The artist or the keeper buying earns no Power, and it doesn't count in `paid_cents_total`. The wallets that are paid decide: where We are the keeper or the artist, that is the treasury.
+- `keeper` is optional: pass the program id when the space names none.
+- `paid_cents_total` and `prayers` in the visitor's record keep counting: Grace for visitors will be given from them later. Nothing gives out Grace today.
+
 ## Memorials
 
 A memorial has no Grace coin, no curve and no ranking. It is its own account type, not a kind of Space, so `buy`, `sell`, `pray` and `list_item` refuse it by type. No name or title is stored on-chain, only `record_hash`: a family can ask for a page to be taken down, and the chain forgets nothing. **Salt the record before hashing it:** add a long random value, keep it with the record off-chain and never put it on-chain. Without it, anyone can hash a known title and its two links and match `record_hash`, even after a takedown, because the event stays.
@@ -98,6 +116,7 @@ A memorial has no Grace coin, no curve and no ranking. It is its own account typ
 ## Economics in the code
 
 - **The curve:** `CURVE` const in `constants.rs` with compile-time asserts (`curve + reserve = supply`, `v_tok0 > curve`, reserve ≤ 30%, burn ≥ 5%).
+- **The split (freeze v1.16, `purchase`):** `math::split_price`; every vector of `one_rule_vectors.json` (Stilgariel, 23 Dec 2026) is a test: the sales, the edge prices and the old curve in `shrine/tests/v116_vectors.rs`, the six wallet cases in `shrine/tests/purchase`. New spaces still take `CURVE` at their opening, but no purchase uses it; `sell` stays, so that the test coins of the older spaces keep their way out.
 - **The waterfall:** `math::waterfall` (burn → tithe or Shrine-burn → charity → keeper (burns if no keeper) → owner → creator by marginal band → platform). Every St1 vector is a unit test.
 - **Self-purchases:** ONE function, `math::apply_self_purchase`. The policy is the one-line switch `SELF_PURCHASE_POLICY`:
   - **F2** (shipping): no TP, no Blessing base, no band progress; shares unchanged.

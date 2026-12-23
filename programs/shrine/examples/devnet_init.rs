@@ -83,9 +83,12 @@ fn main() {
     let config_key = Pubkey::find_program_address(&[SEED_CONFIG], &shrine::ID).0;
     let authority_pda = Pubkey::find_program_address(&[SEED_AUTHORITY], &shrine::ID).0;
     if rpc.get_account(&config_key).is_err() {
+        // A rehearsal first bootstraps the program that is live today, which only knows the first curve, as on devnet.
+        let first = localnet_ok && std::env::var("SHRINE_FIRST_CURVE").as_deref() == Ok("1");
+        let curve = if first { shrine::state::CurveConfig { v_sol0: 30_000_000_000, v_tok0: 1_100_000_000_000_000, ..CURVE } } else { CURVE };
         let ix = Instruction::new_with_bytes(
             shrine::ID,
-            &shrine::instruction::InitConfig { treasury, quote_signer, curve: CURVE, params: DEFAULT_PARAMS }.data(),
+            &shrine::instruction::InitConfig { treasury, quote_signer, curve, params: DEFAULT_PARAMS }.data(),
             shrine::accounts::InitConfig {
                 admin: admin.pubkey(),
                 config: config_key,
@@ -131,7 +134,8 @@ fn main() {
     check("config.admin", c.admin == admin.pubkey(), &c.admin.to_string());
     check("config.treasury", c.treasury == treasury, &c.treasury.to_string());
     check("config.quote_signer", c.quote_signer == quote_signer, &c.quote_signer.to_string());
-    check("config.curve = the one whitelisted CURVE", c.curve == CURVE, "");
+    // Stored at the first init and never changed; no space uses it since freeze v1.16 (new spaces take CURVE itself).
+    println!("  NOTE  config.curve {}", if c.curve == CURVE { "= CURVE" } else { "is the first one, from before v1.16" });
     check("config.params = St1 defaults", c.params == DEFAULT_PARAMS, "");
     check("config.collection set", c.collection != Pubkey::default(), &c.collection.to_string());
     let col = rpc.get_account(&c.collection).unwrap_or_else(|_| fail("collection account missing"));
