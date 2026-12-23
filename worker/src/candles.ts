@@ -36,8 +36,9 @@ export class CandleBook {
 
   /** Only the Worker below calls this; the object has no public address. */
   async fetch(req: Request): Promise<Response> {
-    if (new URL(req.url).pathname === '/proposals') {
-      if (req.method === 'GET') return Response.json(listProposals(this.sql));
+    const url = new URL(req.url);
+    if (url.pathname === '/proposals') {
+      if (req.method === 'GET') return Response.json(listProposals(this.sql, Number(url.searchParams.get('after') ?? 0)));
       const p = (await req.json()) as { proposal: Proposal; keys: string[]; ip: string; day: string; now: number };
       const today = this.dayAt(p.day);
       return Response.json(keepProposal(this.sql, p.proposal, p.keys, await this.addressOf(p.ip, today), today, p.now));
