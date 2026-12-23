@@ -79,7 +79,7 @@ Every path was verified live on 2026-12-04 with the Analyst key (12/12 → 200).
 - `POST` `{ mode, title, summary, sources, wallet, symbol }` keeps a proposal → 201 `{ received, first }`. `first` is true when nobody sent one of these articles before; the time is ours. Same origin rule as the candles; at most 5 a day per network address (429), 200 a day from everyone together (503 `queue_full`) and 4 KB (413).
 - `symbol` is the sign the visitor wishes for a memorial, an id from `app/src/lib/memorialSymbols.ts`. Only its shape is checked: a wish We can't read becomes `null` and never costs the proposal.
 - A memorial needs two articles from two different sites. The server checks this itself; the app checks it before sending.
-- `GET …/inbox` with `Authorization: Bearer <PROPOSALS_READ_KEY>` lists them, oldest first. Without the right key it answers 404. Set the key once: `wrangler secret put PROPOSALS_READ_KEY` (32+ characters). Read them with `node scripts/read-proposals.mjs`.
+- `GET …/inbox` with `Authorization: Bearer <PROPOSALS_READ_KEY>` lists them, oldest first, 200 at a time (`?after=<the last id>` for the next ones; the script below reads them all). Without the right key it answers 404. Set the key once: `wrangler secret put PROPOSALS_READ_KEY` (32+ characters). Read them with `node scripts/read-proposals.mjs`.
 - **They are private.** A proposal may name someone it shouldn't, so nothing here is shown on the site before a person has checked it. After 180 days a proposal is deleted.
 - They live in the same Durable Object class as the candles, in an object of their own, so no new migration is needed.
 - `GET /api/memorials/proposals` (without `/inbox`) is still the public list of our own pages.

@@ -2,7 +2,7 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { describe, expect, it, vi } from 'vitest';
 import { CandleBook, type CandleStorage } from '../src/candles';
 import worker, { type Env } from '../src/index';
-import { MAX_PROPOSALS_PER_ADDRESS_AND_DAY, MAX_PROPOSALS_PER_DAY } from '../src/proposals';
+import { INBOX_PAGE, MAX_PROPOSALS_PER_ADDRESS_AND_DAY, MAX_PROPOSALS_PER_DAY } from '../src/proposals';
 
 const ORIGIN = 'https://godsare.fun';
 const READ_KEY = 'a-long-test-key-that-is-not-a-real-secret-0123456789';
@@ -243,6 +243,28 @@ describe('proposing a memorial', () => {
 });
 
 describe('reading the proposals', () => {
+  it('is read in pages, so its size never stops us from reading it', async () => {
+    const { env, ctx, db } = setup();
+    const row = db.prepare("INSERT INTO proposals (received_at, mode, title, summary, sources) VALUES (1, 'moment', 'One of many', 'Sent by a script, again and again.', '[]')");
+    for (let i = 0; i < INBOX_PAGE + 5; i += 1) row.all();
+    const page = async (query: string) => {
+      const res = await worker.fetch(new Request(`https://worker.test${PATH}/inbox${query}`, { headers: { Authorization: `Bearer ${READ_KEY}` } }) as never, env, ctx);
+      return ((await res.json()) as { proposals: Array<{ id: number }> }).proposals.map((p) => p.id);
+    };
+    const first = await page('');
+    expect([first.length, first[0], first.at(-1)]).toEqual([INBOX_PAGE, 1, INBOX_PAGE]);
+    expect(await page(`?after=${INBOX_PAGE}`)).toEqual([201, 202, 203, 204, 205]);
+    expect(await page('?after=205')).toEqual([]);
+    for (const odd of ['-1', '1 OR 1=1', 'x', '9'.repeat(40)]) expect((await page(`?after=${encodeURIComponent(odd)}`))[0]).toBe(1);
+  });
+
+  it('takes a link in Ukrainian letters, but not one that grows without end', async () => {
+    const { send } = setup();
+    const link = (n: number) => [`https://uk.example/стаття/${'а'.repeat(n)}`, 'https://paper.example/2026/12/x'];
+    expect((await send(event({ sources: link(150) }))).status).toBe(201);
+    expect((await send(event({ sources: link(400) }))).status).toBe(400);
+  });
+
   it('needs the key, and hides itself without one', async () => {
     const { send, read } = setup();
     await send(event());

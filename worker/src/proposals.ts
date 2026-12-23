@@ -20,6 +20,10 @@ const KEEP_DAYS = 180;
 const KEEP_MS = KEEP_DAYS * 86_400_000;
 const MAX_BODY_BYTES = 4_096;
 const MAX_LINK = 500;
+/** As it is stored: a link in Ukrainian or Japanese letters grows when they are written as %XX. */
+const MAX_STORED_LINK = 1_500;
+/** The inbox is read in pages, so reading it costs the same however much is stored. */
+export const INBOX_PAGE = 200;
 const MIN_READ_KEY = 32;
 
 export interface Proposal {
@@ -55,7 +59,7 @@ function article(value: unknown): { link: string; host: string; key: string } | 
   }
   const host = u.hostname.toLowerCase().replace(/^www\./, '');
   const path = u.pathname.replace(/\/+$/, '');
-  if (u.protocol !== 'https:' || u.username || u.password || !host.includes('.') || path === '') return null;
+  if (u.protocol !== 'https:' || u.username || u.password || !host.includes('.') || path === '' || u.href.length > MAX_STORED_LINK) return null;
   // The same article shared twice often differs only in tracking parameters.
   const query = [...u.searchParams].filter(([k]) => !/^(utm_|fbclid$|gclid$|igshid$|mc_)/i.test(k)).map(([k, v]) => `${k}=${v}`).sort().join('&');
   return { link: u.href, host, key: `${host}${path}?${query}` };
@@ -118,8 +122,9 @@ export function keepProposal(sql: Sql, p: Proposal, keys: string[], address: str
   return { received: true, first };
 }
 
-export function listProposals(sql: Sql): Array<Record<string, unknown>> {
-  return sql.exec('SELECT * FROM proposals ORDER BY id').toArray().map((r) => ({
+/** One page: what came after the proposal with this id, oldest first. */
+export function listProposals(sql: Sql, after: number): Array<Record<string, unknown>> {
+  return sql.exec('SELECT * FROM proposals WHERE id > ? ORDER BY id LIMIT ?', after, INBOX_PAGE).toArray().map((r) => ({
     id: Number(r.id), receivedAt: new Date(Number(r.received_at)).toISOString(), mode: r.mode, title: r.title, summary: r.summary,
     sources: JSON.parse(String(r.sources)) as string[], wallet: r.wallet ?? null, symbol: r.symbol ?? null,
   }));
@@ -142,7 +147,8 @@ export async function handleProposals(
   cors: Record<string, string>,
   clock: () => number
 ): Promise<Response> {
-  const inbox = new URL(req.url).pathname === PROPOSALS_INBOX_PATH;
+  const url = new URL(req.url);
+  const inbox = url.pathname === PROPOSALS_INBOX_PATH;
   if (inbox) {
     const given = /^Bearer (.+)$/.exec(req.headers.get('Authorization') ?? '')?.[1] ?? '';
     // A 404, not a 403: nobody needs to know that there is something to read.
@@ -154,7 +160,10 @@ export async function handleProposals(
 
   const stub = book.get(book.idFromName('proposals'));
   try {
-    if (inbox) return json(200, { proposals: await (await stub.fetch('https://candles/proposals')).json() });
+    if (inbox) {
+      const after = /^\d{1,12}$/.exec(url.searchParams.get('after') ?? '')?.[0] ?? '0';
+      return json(200, { proposals: await (await stub.fetch(`https://candles/proposals?after=${after}`)).json() });
+    }
 
     const raw = await readUpTo(req, MAX_BODY_BYTES);
     if (raw === null) return json(413, { error: 'too_large' }, cors);
