@@ -74,6 +74,15 @@ Every path was verified live on 2026-12-04 with the Analyst key (12/12 → 200).
 - **Keep Cloudflare's "Pseudo IPv4" off, or on "Add header" only.** On "Overwrite headers", `CF-Connecting-IP` becomes a made-up IPv4 address, and the /64 rule can no longer see IPv6.
 - **Rollback:** the first deploy with this store runs a migration, and `wrangler rollback` can't go back past it. To undo, deploy older app code with the `CANDLE_BOOK` binding and the migration kept.
 
+### `/api/memorials/proposals` (what visitors propose on `/m`)
+
+- `POST` `{ mode, title, summary, sources, wallet }` keeps a proposal → 201 `{ received, first }`. `first` is true when nobody sent one of these articles before; the time is ours. Same origin rule as the candles; at most 5 a day per network address (429) and 4 KB (413).
+- A memorial needs two articles from two different sites. The server checks this itself; the app checks it before sending.
+- `GET …/inbox` with `Authorization: Bearer <PROPOSALS_READ_KEY>` lists them, oldest first. Without the right key it answers 404. Set the key once: `wrangler secret put PROPOSALS_READ_KEY` (32+ characters). Read them with `node scripts/read-proposals.mjs`.
+- **They are private.** A proposal may name someone it shouldn't, so nothing here is shown on the site before a person has checked it. After 180 days a proposal is deleted.
+- They live in the same Durable Object class as the candles, in an object of their own, so no new migration is needed.
+- `GET /api/memorials/proposals` (without `/inbox`) is still the public list of our own pages.
+
 ### `GET /api/quote` (I1: the signed SOL/USD quote for `shrine::buy`)
 
 ```json

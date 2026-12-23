@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useWallet } from '@solana/wallet-adapter-react';
 import { Link } from 'react-router-dom';
 import { SpacePreview } from '../components/SpacePreview';
 import { fetchCandles } from '../lib/candles';
@@ -8,6 +9,7 @@ import {
   verifyMemorialProposal,
   type MomentMode,
 } from '../lib/moments';
+import { proposalNote, sendProposal } from '../lib/proposals';
 
 interface ProposalRecord {
   title: string;
@@ -17,7 +19,8 @@ interface ProposalRecord {
   createdAt: string;
 }
 
-const PROPOSALS_KEY = 'gaf.moment.proposals.v1';
+/** What this device has sent. The proposals of v1 were kept here only and never reached us, so they aren't shown as sent. */
+const PROPOSALS_KEY = 'gaf.moment.proposals.v2';
 
 export function MomentsPage() {
   const [filter, setFilter] = useState<'all' | MomentMode>('all');
@@ -29,6 +32,8 @@ export function MomentsPage() {
   const [src1, setSrc1] = useState('');
   const [src2, setSrc2] = useState('');
   const [propNote, setPropNote] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const { publicKey } = useWallet();
   const [proposals, setProposals] = useState<ProposalRecord[]>([]);
 
   /** Everyone's candles, page by page; `null` while they aren't known, and then no number is shown. */
@@ -69,12 +74,26 @@ export function MomentsPage() {
     [propTitle, propSummary, propMode, src1, src2]
   );
 
-  const handleSubmitProposal = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmitProposal = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (sending) return;
     if (!validation.valid) {
       setPropNote(validation.errors[0] ?? 'Please review the verification requirements below.');
       return;
     }
+
+    setSending(true);
+    setPropNote(null);
+    const result = await sendProposal({
+      mode: propMode,
+      title: propTitle.trim(),
+      summary: propSummary.trim(),
+      sources: propMode === 'memorial' ? [src1.trim(), src2.trim()] : [],
+      wallet: publicKey?.toBase58() ?? null,
+    });
+    setSending(false);
+    setPropNote(proposalNote(result, propMode));
+    if (result !== 'first' && result !== 'later') return; // the form keeps its text
 
     const next: ProposalRecord = {
       title: propTitle.trim(),
@@ -92,11 +111,8 @@ export function MomentsPage() {
     }
     setPropTitle('');
     setPropSummary('');
-    setPropNote(
-      propMode === 'memorial'
-        ? 'Saved on this device. A person checks both sources before a memorial opens.'
-        : 'Saved on this device.'
-    );
+    setSrc1('');
+    setSrc2('');
   };
 
   return (
@@ -143,11 +159,11 @@ export function MomentsPage() {
             </button>
           </div>
 
-          <form className="shop-drawer__fields moments-proposal-form" onSubmit={handleSubmitProposal}>
+          <form className="shop-drawer__fields moments-proposal-form" onSubmit={(e) => void handleSubmitProposal(e)}>
             <div className="shop-form-row">
               <div className="shop-field">
                 <label htmlFor="moment-title-input" className="field-label">
-                  Title (3–48 chars)
+                  Title (3–48 characters)
                 </label>
                 <input
                   id="moment-title-input"
@@ -162,7 +178,7 @@ export function MomentsPage() {
 
               <div className="shop-field">
                 <label htmlFor="moment-mode-select" className="field-label">
-                  Space Classification
+                  What kind of page?
                 </label>
                 <select
                   id="moment-mode-select"
@@ -171,7 +187,7 @@ export function MomentsPage() {
                   onChange={(e) => setPropMode(e.target.value as MomentMode)}
                 >
                   <option value="moment">Moment (light-hearted)</option>
-                  <option value="memorial">Quiet memorial (two sources)</option>
+                  <option value="memorial">Quiet memorial (two articles)</option>
                 </select>
               </div>
             </div>
@@ -180,7 +196,7 @@ export function MomentsPage() {
               <div className="shop-form-row">
                 <div className="shop-field">
                   <label htmlFor="moment-src1" className="field-label">
-                    Verification Source #1 (https://)
+                    First article (link)
                   </label>
                   <input
                     id="moment-src1"
@@ -192,7 +208,7 @@ export function MomentsPage() {
                 </div>
                 <div className="shop-field">
                   <label htmlFor="moment-src2" className="field-label">
-                    Verification Source #2 (Distinct Domain)
+                    Second article, from another site (link)
                   </label>
                   <input
                     id="moment-src2"
@@ -207,7 +223,7 @@ export function MomentsPage() {
 
             <div className="shop-field">
               <label htmlFor="moment-summary-input" className="field-label">
-                Context &amp; Community Meaning (16–260 chars)
+                What happened, and why it matters (16–260 characters)
               </label>
               <textarea
                 id="moment-summary-input"
@@ -216,23 +232,26 @@ export function MomentsPage() {
                 className="text-input"
                 value={propSummary}
                 onChange={(e) => setPropSummary(e.target.value)}
-                placeholder="Describe why this story or quiet vigil belongs in the sanctuary archive..."
+                placeholder="A few plain sentences are enough."
               />
             </div>
 
-            <div className={`unbranded-check ${validation.valid ? 'is-ok' : 'is-warn'}`} role="status">
-              {validation.valid ? (
-                <span>
-                  {propMode === 'memorial' ? 'Two different sites given. A person still checks them.' : 'Looks complete.'}
-                </span>
-              ) : (
-                <ul>
-                  {validation.errors.map((err) => (
-                    <li key={err}>{err}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
+            {/* An empty form isn't a mistake: nothing is listed before someone types, nor right after sending. */}
+            {(propTitle || propSummary || src1 || src2) && (
+              <div className={`unbranded-check ${validation.valid ? 'is-ok' : 'is-warn'}`} role="status">
+                {validation.valid ? (
+                  <span>
+                    {propMode === 'memorial' ? 'Two different sites given. A person still checks them.' : 'Looks complete.'}
+                  </span>
+                ) : (
+                  <ul>
+                    {validation.errors.map((err) => (
+                      <li key={err}>{err}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
 
             {propNote && (
               <p className="tx-banner" role="status">
@@ -240,14 +259,19 @@ export function MomentsPage() {
               </p>
             )}
 
-            <button type="submit" className="btn btn--primary" disabled={!validation.valid}>
-              Submit Community Proposal
+            <p className="quiet-hint">
+              {publicKey
+                ? "Your wallet address goes with it, so We know who was first."
+                : 'You can send it without a wallet. With one connected, We know who was first.'}
+            </p>
+            <button type="submit" className="btn btn--primary" disabled={!validation.valid || sending}>
+              {sending ? 'Sending…' : 'Send it to Us'}
             </button>
           </form>
 
           {proposals.length > 0 && (
             <div className="moments-submitted-list">
-              <h3>Your Submitted Queue ({proposals.length})</h3>
+              <h3>Sent from this device ({proposals.length})</h3>
               <ul>
                 {proposals.map((p, idx) => (
                   <li key={`${p.title}-${idx}`}>

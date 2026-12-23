@@ -8,7 +8,8 @@
 
 import { clientKey } from './clientKey';
 import { WAVE_1_MEMORIALS_AND_MOMENTS } from './eternal';
-import { json } from './http';
+import { fromItsOwnSite, json } from './http';
+import { createProposalTables, keepProposal, listProposals, type Proposal } from './proposals';
 
 export const CANDLES_PATH = '/api/candles';
 export const MAX_PER_ADDRESS_AND_DAY = 20;
@@ -30,16 +31,24 @@ export class CandleBook {
     this.sql.exec(
       'CREATE TABLE IF NOT EXISTS today (day TEXT, slug TEXT, address TEXT, candles INTEGER NOT NULL, PRIMARY KEY (day, slug, address))'
     );
+    createProposalTables(this.sql);
   }
 
   /** Only the Worker below calls this; the object has no public address. */
   async fetch(req: Request): Promise<Response> {
+    if (new URL(req.url).pathname === '/proposals') {
+      if (req.method === 'GET') return Response.json(listProposals(this.sql));
+      const p = (await req.json()) as { proposal: Proposal; keys: string[]; ip: string; day: string; now: number };
+      return Response.json(keepProposal(this.sql, p.proposal, p.keys, await this.addressOf(p.ip, p.day), p.day, p.now));
+    }
     if (req.method === 'GET') return Response.json(this.totals());
     const { slug, ip, day } = (await req.json()) as { slug: string; ip: string; day: string };
-    const salt = this.saltOf(day);
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}|${ip}`));
-    const address = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
-    return Response.json(this.light(slug, address, day));
+    return Response.json(this.light(slug, await this.addressOf(ip, day), day));
+  }
+
+  private async addressOf(ip: string, day: string): Promise<string> {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${this.saltOf(day)}|${ip}`));
+    return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
   }
 
   totals(): Record<string, number> {
@@ -70,18 +79,6 @@ export class CandleBook {
     this.sql.exec('DELETE FROM today');
     this.sql.exec('INSERT INTO salts VALUES (?, ?)', day, salt);
     return salt;
-  }
-}
-
-/**
- * Only Our own pages may light a candle: a page on another site must not do it in a visitor's name. "Our own" is a
- * page served from this very address (godsare.fun, or the workers.dev one), or an origin on the allowed list.
- */
-function fromItsOwnSite(req: Request): boolean {
-  try {
-    return new URL(req.headers.get('Origin') ?? '').host === new URL(req.url).host;
-  } catch {
-    return false; // no origin, or the opaque "null"
   }
 }
 

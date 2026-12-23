@@ -53,3 +53,16 @@ export function json(status: number, payload: unknown, extra: Record<string, str
     headers: { ...baseHeaders(), 'Cache-Control': 'no-store', ...extra },
   });
 }
+
+/**
+ * Only Our own pages may light a candle or send a proposal: a page on another site must not do it in a visitor's name.
+ * "Our own" is a page served from this very address (godsare.fun, or the workers.dev one), or an origin on the allowed
+ * list, which the caller checks through the CORS headers.
+ */
+export function fromItsOwnSite(req: Request): boolean {
+  try {
+    return new URL(req.headers.get('Origin') ?? '').host === new URL(req.url).host;
+  } catch {
+    return false; // no origin, or the opaque "null"
+  }
+}

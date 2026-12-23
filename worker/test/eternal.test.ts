@@ -45,7 +45,7 @@ describe('Eternal Day 3 Worker endpoints', () => {
   });
 
   it('rejects POST on read-only Eternal endpoints with 405 Method Not Allowed', async () => {
-    const { res } = await callEndpoint('/api/memorials/proposals', 'POST');
+    const { res } = await callEndpoint('/api/omens/welcome', 'POST');
     expect(res.status).toBe(405);
   });
 });

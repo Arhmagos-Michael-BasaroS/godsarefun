@@ -88,6 +88,9 @@ test.describe('Freeze v1.10 Public Copy & Network Hygiene DOM Sweep', () => {
   test('rendered DOM across /, /s/:mint, /a/demo, and drawer contains zero forbidden terms or leaked secrets', async ({
     page,
   }) => {
+    // Four pages, their 3D drawn in software: 25 to 39 s on a quiet machine (Cuserob, 22 Dec 2026). With the suite's
+    // 45 s a busy machine turned it red without a forbidden word.
+    test.setTimeout(120_000);
     const violations = attachNetworkGuards(page);
 
     for (const route of ROUTES_TO_AUDIT) {

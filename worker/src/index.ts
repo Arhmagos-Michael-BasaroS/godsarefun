@@ -11,6 +11,7 @@ import { ConfigError, upstreamConfig } from './coingecko';
 import { handleMemorialProposals, handleWelcomeShrines } from './eternal';
 import { corsHeaders, json, respond } from './http';
 import { createW1OutcomeFetcher, handleOmensRequest, type CoingeckoJsonFetcher } from './omens';
+import { handleProposals, PROPOSALS_INBOX_PATH, PROPOSALS_PATH } from './proposals';
 import { buildQuote } from './quote';
 import { BadRequest, resolveRoute } from './routes';
 
@@ -22,7 +23,8 @@ export interface Env {
   COINGECKO_API_BASE?: string;
   ALLOWED_ORIGINS?: string; // comma-separated exact origins
   RATE_LIMITER?: RateLimit; // optional [[ratelimits]] binding
-  CANDLE_BOOK?: DurableObjectNamespace; // the shared candles; without it /api/candles answers 503
+  CANDLE_BOOK?: DurableObjectNamespace; // the shared candles and the proposals; without it both answer 503
+  PROPOSALS_READ_KEY?: string; // Worker secret, 32+ characters: reads the proposals. Without it nobody can.
   QUOTE_SIGNER_KEYPAIR?: string; // Worker secret: the devnet quote key (Solana keypair JSON); never a [var]
   HELIUS_API_KEY?: string; // Worker secret: the keyed Solana RPC for /api/omens (public RPCs refuse Workers)
   SOLANA_RPC_URL?: string; // optional overrides of the two RPC endpoints
@@ -64,10 +66,16 @@ export default {
     if (req.method === 'OPTIONS') {
       return new Response(null, {
         status: 204,
-        headers: { ...cors, 'Access-Control-Allow-Methods': isCandles ? 'GET, POST, OPTIONS' : 'GET, OPTIONS', 'Access-Control-Max-Age': '86400' },
+        headers: {
+          ...cors,
+          'Access-Control-Allow-Methods': isCandles || url.pathname === PROPOSALS_PATH ? 'GET, POST, OPTIONS' : 'GET, OPTIONS',
+          ...(url.pathname === PROPOSALS_PATH ? { 'Access-Control-Allow-Headers': 'Content-Type' } : {}), // it sends JSON
+          'Access-Control-Max-Age': '86400',
+        },
       });
     }
-    if (req.method !== 'GET' && !isCandles) return json(405, { error: 'method_not_allowed' }, { ...cors, Allow: 'GET, OPTIONS' });
+    const isProposing = (url.pathname === PROPOSALS_PATH && req.method === 'POST') || url.pathname === PROPOSALS_INBOX_PATH;
+    if (req.method !== 'GET' && !isCandles && !isProposing) return json(405, { error: 'method_not_allowed' }, { ...cors, Allow: 'GET, OPTIONS' });
 
     if (url.pathname === '/api/health') {
       let upstream = 'misconfigured';
@@ -79,12 +87,12 @@ export default {
       return json(200, { ok: upstream !== 'misconfigured', upstream, cache: Boolean(env.CG_CACHE) }, cors);
     }
 
-    if (url.pathname === '/api/memorials/proposals') {
+    if (url.pathname === PROPOSALS_PATH && !isProposing) {
       return handleMemorialProposals(cors);
     }
 
     const isQuote = url.pathname === '/api/quote';
-    if (!isQuote && !isCandles && !url.pathname.startsWith(CG_PREFIX)) return json(404, { error: 'not_found' }, cors);
+    if (!isQuote && !isCandles && !isProposing && !url.pathname.startsWith(CG_PREFIX)) return json(404, { error: 'not_found' }, cors);
 
     if (env.RATE_LIMITER) {
       const ip = clientKey(req.headers.get('CF-Connecting-IP'));
@@ -99,6 +107,7 @@ export default {
     }
 
     if (isCandles) return handleCandles(req, env.CANDLE_BOOK, cors, Date.now());
+    if (isProposing) return handleProposals(req, env.CANDLE_BOOK, env.PROPOSALS_READ_KEY, cors, Date.now());
 
     if (isQuote) {
       let qcfg;
