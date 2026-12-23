@@ -6,6 +6,7 @@
 //!
 //! Since G3 §6.3 it also asserts on v3: the EXACT waterfall shares + the tithe delta, Keep / Gift /
 //! Offer destinations, a Token Shrine buy (the keeper share burns), and `update_config`.
+//! Since 20 Dec 2026 also a memorial: the free candle, the escrow, an early release refused, a refund, voiding.
 use {
     anchor_lang::{
         prelude::Pubkey,
@@ -14,6 +15,7 @@ use {
     },
     anchor_spl::associated_token::{get_associated_token_address, spl_associated_token_account},
     shrine::{
+        error::ShrineError,
         math::{self, SpaceKindMath, WaterfallArgs},
         quote::quote_message,
         state::*,
@@ -201,6 +203,127 @@ fn asset_owner_and_collection(ctx: &Ctx, asset: &Pubkey) -> (Pubkey, bool) {
     let acc = ctx.rpc.get_account(asset).unwrap_or_else(|_| fail("asset missing"));
     let owner = Pubkey::new_from_array(acc.data[1..33].try_into().unwrap());
     (owner, acc.owner.to_bytes() == MPL_CORE_ID.to_bytes() && acc.data[33] == 2)
+}
+
+/// 11. A memorial (freeze v1.15) on the real runtime: everything except waiting. It ends voided, so a smoke
+/// never leaves an open memorial behind.
+fn memorial_smoke(ctx: &Ctx, config_key: &Pubkey, config: &Config, admin: &Keypair, quote: &Keypair, buyer: &Keypair) {
+    let has = |e: &str, want: ShrineError| e.contains(&format!("{:#x}", u32::from(want))) || e.contains(&u32::from(want).to_string());
+    let goods_key = pda(&[shrine::SEED_MEMORIAL_CONFIG]);
+    let goods_acc = ctx.rpc.get_account_with_commitment(&goods_key, CommitmentConfig::confirmed()).unwrap_or_else(|e| fail(&format!("goods: {e}")));
+    if goods_acc.value.is_none() {
+        // The real goods, as in the Temples. A smoke never changes goods that exist.
+        let good = |name: &str, usd_cents: u64, file: &str| MemorialGood { usd_cents, name: name.into(), uri: format!("https://godsare.fun/relics/{file}.json") };
+        let ix = Instruction::new_with_bytes(
+            shrine::ID,
+            &shrine::instruction::SetMemorialGoods { candle: good("Vigil Wax Candle", 100, "vigil-candle"), incense: good("Cedar & Lotus Incense", 300, "lotus-incense") }.data(),
+            shrine::accounts::SetMemorialGoods { admin: admin.pubkey(), config: *config_key, memorial_config: goods_key, system_program: sys() }.to_account_metas(None),
+        );
+        ctx.send(&[ix], &[admin], "set_memorial_goods");
+    }
+    let goods: MemorialConfig = ctx.state(&goods_key);
+    let id = Keypair::new().pubkey();
+    let memorial = pda(&[shrine::SEED_MEMORIAL, id.as_ref()]);
+    let escrow = pda(&[shrine::SEED_MEMORIAL_ESCROW, memorial.as_ref()]);
+    let ix = Instruction::new_with_bytes(
+        shrine::ID,
+        &shrine::instruction::OpenMemorial { memorial_id: id, mode: MemorialMode::Event, record_hash: [0; 32], keeper: buyer.pubkey(), keeper_bps: 4_750 }.data(),
+        shrine::accounts::OpenMemorial { admin: admin.pubkey(), config: *config_key, memorial, escrow, system_program: sys() }.to_account_metas(None),
+    );
+    ctx.send(&[ix], &[admin], "open_memorial");
+    let held = || ctx.rpc.get_balance(&escrow).unwrap_or_else(|e| fail(&format!("escrow: {e}")));
+    check("memorial open, on sale, its own base in the escrow", ctx.state::<Memorial>(&memorial).sales_open && held() == shrine::MEMORIAL_ESCROW_BASE, &memorial.to_string());
+
+    let light = Instruction::new_with_bytes(
+        shrine::ID,
+        &shrine::instruction::LightCandle {}.data(),
+        shrine::accounts::LightCandle {
+            payer: buyer.pubkey(), wallet: buyer.pubkey(), memorial, vigil: pda(&[shrine::SEED_VIGIL, memorial.as_ref(), buyer.pubkey().as_ref()]), system_program: sys(),
+        }
+        .to_account_metas(None),
+    );
+    ctx.send(&[light.clone()], &[buyer], "light_candle");
+    let e = ctx.expect_err(&[light], &[buyer]);
+    check("the free candle: once a day", ctx.state::<Memorial>(&memorial).candles_free == 1 && has(&e, ShrineError::AlreadyLitToday), "");
+
+    let offer = |asset: &Pubkey| {
+        let expires = ctx.now() + 120;
+        let msg = quote_message(RATE, expires);
+        let sig: [u8; 64] = quote.sign_message(&msg).as_ref().try_into().unwrap();
+        vec![
+            cu_limit(200_000),
+            solana_ed25519_program::new_ed25519_instruction_with_signature(&msg, &sig, &quote.pubkey().to_bytes()),
+            Instruction::new_with_bytes(
+                shrine::ID,
+                &shrine::instruction::OfferAtMemorial { kind: MemorialOffering::Candle, sol_usd_micro: RATE, quote_expires_at: expires, max_lamports: u64::MAX }.data(),
+                shrine::accounts::OfferAtMemorial {
+                    buyer: buyer.pubkey(), config: *config_key, memorial_config: goods_key, memorial, escrow,
+                    receipt: pda(&[shrine::SEED_MEMORIAL_RECEIPT, asset.as_ref()]), asset: *asset, collection: config.collection,
+                    authority: pda(&[SEED_AUTHORITY]), instructions: INSTRUCTIONS_SYSVAR_ID, system_program: sys(), mpl_core_program: MPL_CORE_ID,
+                }
+                .to_account_metas(None),
+            ),
+        ]
+    };
+    let asset = Keypair::new();
+    ctx.send(&offer(&asset.pubkey()), &[buyer, &asset], "offer_at_memorial");
+    let price = math::usd_cents_to_lamports(goods.candle.usd_cents, RATE).unwrap();
+    let (owner, in_collection) = asset_owner_and_collection(ctx, &asset.pubkey());
+    let receipt = pda(&[shrine::SEED_MEMORIAL_RECEIPT, asset.pubkey().as_ref()]);
+    let r: MemorialReceipt = ctx.state(&receipt);
+    check(
+        "offering: the exact price in escrow, the NFT owned by the memorial, 7 days on a new memorial's receipt",
+        held() == shrine::MEMORIAL_ESCROW_BASE + price && in_collection && owner == memorial && r.lamports == price && r.release_from == ctx.state::<Memorial>(&memorial).opened_at + 7 * 86_400,
+        &format!("{price} lamports"),
+    );
+
+    let release = Instruction::new_with_bytes(
+        shrine::ID,
+        &shrine::instruction::ReleaseOffering {}.data(),
+        shrine::accounts::ReleaseOffering { config: *config_key, memorial, escrow, receipt, buyer: buyer.pubkey(), treasury: config.treasury }.to_account_metas(None),
+    );
+    let e = ctx.expect_err(&[release], &[admin]);
+    check("no release before its time, not even by the admin", has(&e, ShrineError::ReleaseTooEarly), "");
+    let claim = Instruction::new_with_bytes(
+        shrine::ID,
+        &shrine::instruction::ClaimKeeperShare {}.data(),
+        shrine::accounts::ClaimKeeperShare { keeper: buyer.pubkey(), memorial, escrow }.to_account_metas(None),
+    );
+    let e = ctx.expect_err(&[claim], &[buyer]);
+    check("nothing for the keeper before a release", has(&e, ShrineError::NothingToClaim), "");
+
+    let refund = Instruction::new_with_bytes(
+        shrine::ID,
+        &shrine::instruction::RefundOffering {}.data(),
+        shrine::accounts::RefundOffering {
+            buyer: buyer.pubkey(), config: *config_key, memorial, escrow, receipt, asset: asset.pubkey(), collection: config.collection, system_program: sys(), mpl_core_program: MPL_CORE_ID,
+        }
+        .to_account_metas(None),
+    );
+    let e = ctx.expect_err(&[refund.clone()], &[buyer]);
+    check("a sale is final while the memorial is open", has(&e, ShrineError::RefundOnlyWhenClosed), "");
+
+    let ix = Instruction::new_with_bytes(
+        shrine::ID,
+        &shrine::instruction::VoidMemorial { reason: VoidReason::Other }.data(),
+        shrine::accounts::ManageMemorial { admin: admin.pubkey(), config: *config_key, memorial }.to_account_metas(None),
+    );
+    ctx.send(&[ix], &[admin], "void_memorial");
+    let late = Keypair::new();
+    let e = ctx.expect_err(&offer(&late.pubkey()), &[buyer, &late]);
+    check("voided: no more offerings", has(&e, ShrineError::MemorialIsVoided), "");
+
+    let before = ctx.rpc.get_balance(&buyer.pubkey()).unwrap();
+    ctx.send(&[refund], &[buyer], "refund_offering");
+    let back = ctx.rpc.get_balance(&buyer.pubkey()).unwrap() - before;
+    let left = ctx.rpc.get_account(&asset.pubkey()).map(|a| a.data.len()).unwrap_or(0);
+    let m: Memorial = ctx.state(&memorial);
+    check("refund after the closing: the exact price left the escrow for the buyer, the NFT is burned", held() == shrine::MEMORIAL_ESCROW_BASE && back >= price && left <= 1 && m.held_lamports == 0 && m.offerings_held == 0, &format!("{back} lamports back"));
+
+    // Why release_offering never insists on paying the receipt's rent to the buyer: LiteSVM doesn't enforce this rule.
+    let tiny = anchor_lang::solana_program::system_instruction::transfer(&buyer.pubkey(), &Keypair::new().pubkey(), 1_000);
+    let e = ctx.expect_err(&[tiny], &[buyer]);
+    check("the network refuses to leave an empty wallet under its rent minimum", e.contains("InsufficientFundsForRent"), "");
 }
 
 fn main() {
@@ -435,5 +558,6 @@ fn main() {
         c2.treasury == config.treasury && c2.quote_signer == config.quote_signer && c2.params == config.params && c2.curve == config.curve && c2.collection == config.collection,
         "",
     );
+    memorial_smoke(&ctx, &config_key, &config, &admin, &quote, &buyer);
     println!("DONE  smoke passed on {}", a[1]);
 }

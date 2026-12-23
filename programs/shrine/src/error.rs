@@ -54,6 +54,24 @@ pub enum ShrineError {
     CollectionNotSet,
     #[msg("The relics collection is already set")]
     CollectionAlreadySet,
+    #[msg("This kind of memorial can't be opened yet")]
+    MemorialModeNotReady,
+    #[msg("This memorial was closed; offerings still in escrow can be refunded at any time")]
+    MemorialIsVoided,
+    #[msg("Offerings are not on sale at this memorial")]
+    MemorialSalesClosed,
+    #[msg("You already lit a candle here today")]
+    AlreadyLitToday,
+    #[msg("An offering is final; it goes back only when this memorial is closed")]
+    RefundOnlyWhenClosed,
+    #[msg("This payment is still waiting: 3 days from the sale, and the memorial's first week")]
+    ReleaseTooEarly,
+    #[msg("The escrow holds less than it owes")]
+    EscrowShort,
+    #[msg("A keeper needs a share of at most half, and a share needs a keeper")]
+    KeeperShareInvalid,
+    #[msg("Nothing to collect yet")]
+    NothingToClaim,
 }
 
 impl From<MathError> for ShrineError {

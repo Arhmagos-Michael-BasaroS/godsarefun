@@ -1,5 +1,7 @@
 use anchor_lang::prelude::*;
 
+use crate::state::{MemorialMode, MemorialOffering, VoidReason};
+
 #[event]
 pub struct SpaceOpened {
     pub space: Pubkey,
@@ -54,4 +56,72 @@ pub struct Prayed {
     pub effort_granted: u64,
     pub astral_milli: u64,
     pub prayers_total: u64,
+}
+
+#[event]
+pub struct MemorialOpened {
+    pub memorial: Pubkey,
+    pub memorial_id: Pubkey,
+    pub mode: MemorialMode,
+    pub record_hash: [u8; 32],
+    pub keeper: Pubkey,
+    pub keeper_bps: u16,
+}
+
+#[event]
+pub struct MemorialChanged {
+    pub memorial: Pubkey,
+    pub sales_open: bool,
+    pub record_hash: [u8; 32],
+}
+
+/// Offerings released before this stay released; the rest can only be refunded.
+#[event]
+pub struct MemorialVoided {
+    pub memorial: Pubkey,
+    pub reason: VoidReason,
+    pub held_lamports: u64,
+    pub offerings_held: u64,
+}
+
+#[event]
+pub struct MemorialCandleLit {
+    pub memorial: Pubkey,
+    pub wallet: Pubkey,
+    pub day: i64,
+    pub candles_free: u64,
+}
+
+#[event]
+pub struct MemorialOffered {
+    pub memorial: Pubkey,
+    pub buyer: Pubkey,
+    pub asset: Pubkey,
+    pub kind: MemorialOffering,
+    pub lamports: u64,
+    pub release_from: i64,
+}
+
+#[event]
+pub struct MemorialRefunded {
+    pub memorial: Pubkey,
+    pub buyer: Pubkey,
+    pub asset: Pubkey,
+    pub lamports: u64,
+}
+
+#[event]
+pub struct MemorialReleased {
+    pub memorial: Pubkey,
+    pub asset: Pubkey,
+    pub lamports: u64,
+    /// The part of `lamports` booked for the keeper; the treasury got the rest.
+    pub keeper_lamports: u64,
+}
+
+#[event]
+pub struct MemorialKeeperPaid {
+    pub memorial: Pubkey,
+    pub keeper: Pubkey,
+    pub lamports: u64,
 }

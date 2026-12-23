@@ -539,6 +539,47 @@ fn buy_keep_mints_into_the_collection_and_splits_the_waterfall() {
     assert_eq!(item.sold, 1);
 }
 
+/// Shares belong to roles, not to people (Arhmagos, 22 Dec): an artist who also keeps the space earns both shares, into
+/// the same token account, and someone else's purchase counts in full.
+#[test]
+fn an_artist_who_is_also_the_keeper_earns_both_shares() {
+    let mut env = setup();
+    let (artist, buyer, admin) = (env.user(2), env.user(5), env.admin.insecure_clone());
+    let id = Keypair::new().pubkey();
+    env.send(&[init_space_ix(&admin.pubkey(), id, SpaceKind::Temple, "BOTH", artist.pubkey())], &admin, &[]).expect("init_space");
+    let t = Temple { space: space_pda(&id), keeper: artist.insecure_clone(), creator: artist.insecure_clone() };
+    env.send(&[list_item_ix(&artist.pubkey(), t.space, 0, ItemKind::Relic, 500, "Own Candle", "https://godsare.fun/relics/candle.json")], &artist, &[])
+        .expect("list_item");
+    let (asset, a) = (Keypair::new(), default_buy(&env, &t, Destination::Keep));
+    let ixs = buy_ixs(&env, &buyer.pubkey(), &asset.pubkey(), &a, &env.quote.insecure_clone());
+    env.send(&ixs, &buyer, &[&asset]).expect("buy");
+
+    let grace_out = math::curve_buy_out(CURVE.v_sol0, CURVE.v_tok0, math::usd_cents_to_lamports(500, RATE).unwrap()).unwrap();
+    let expect = waterfall(
+        grace_out,
+        &WaterfallArgs {
+            kind: SpaceKindMath::Temple,
+            burn_bps: 500,
+            tithe_bps: 500,
+            charity_bps: 0,
+            keeper_bps: 500,
+            has_keeper: true,
+            stage_bps: 0,
+            platform_item: false,
+            creator_lifetime_cents: 0,
+            usd_cents: 500,
+        },
+    );
+    let grace = grace_pda(&t.space);
+    assert!(expect.keeper > 0 && expect.creator > 0);
+    assert_eq!(env.token_balance(&get_associated_token_address(&artist.pubkey(), &grace)), expect.keeper + expect.creator);
+    assert_eq!(env.token_balance(&get_associated_token_address(&env.treasury.pubkey(), &grace)), expect.platform);
+    assert_eq!(env.token_balance(&vault(SEED_TITHE_VAULT, &t.space)), expect.tithe);
+    assert_eq!(env.mint_supply(&grace), CURVE.supply_raw - expect.burn);
+    assert_eq!(env.state::<SpaceState>(&t.space).tp_cents, 500, "a real sale: it counts for Temple Power");
+    assert_eq!(env.state::<Creator>(&creator_pda(&artist.pubkey())).lifetime_cents, 500, "and for the artist's band");
+}
+
 #[test]
 fn gift_goes_to_the_space_and_relics_cannot_be_offered() {
     let mut env = setup();
@@ -910,3 +951,5 @@ fn p1_4_list_item_refuses_control_characters() {
         assert!(err.contains(&code(e)), "{name:?}/{uri:?}: {err}");
     }
 }
+
+mod memorial;

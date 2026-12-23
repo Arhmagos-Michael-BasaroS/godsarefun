@@ -13,6 +13,12 @@ pub const SEED_TITHE_VAULT: &[u8] = b"tithe_vault";
 pub const SEED_ITEM: &[u8] = b"item";
 pub const SEED_CREATOR: &[u8] = b"creator";
 pub const SEED_WORSHIPPER: &[u8] = b"worshipper";
+// Memorials (freeze v1.15): their own accounts, never a SpaceState.
+pub const SEED_MEMORIAL_CONFIG: &[u8] = b"memorial_config";
+pub const SEED_MEMORIAL: &[u8] = b"memorial";
+pub const SEED_MEMORIAL_ESCROW: &[u8] = b"memorial_escrow";
+pub const SEED_MEMORIAL_RECEIPT: &[u8] = b"memorial_receipt";
+pub const SEED_VIGIL: &[u8] = b"vigil";
 
 /// S0 rule 2: the Core id written with Anchor's own macro (two solana-pubkey versions coexist).
 pub const MPL_CORE_ID: Pubkey = pubkey!("CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d");
@@ -22,6 +28,17 @@ pub const SPL_TOKEN_2022_ID: Pubkey = pubkey!("TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnB
 
 pub const GRACE_DECIMALS: u8 = 6;
 pub const SECONDS_PER_DAY: i64 = 86_400;
+/// How long the price of an offering at a memorial waits before its release: time to notice a false report, not time to
+/// reconsider (a sale is final). Copied into each receipt as a date.
+pub const MEMORIAL_WAIT_SECONDS: i64 = 3 * SECONDS_PER_DAY;
+/// And nothing at all is released in a memorial's first week, so an invented event found by then pays nobody.
+pub const MEMORIAL_FIRST_WEEK_SECONDS: i64 = 7 * SECONDS_PER_DAY;
+/// A keeper's share can't be more than half.
+pub const MEMORIAL_MAX_KEEPER_BPS: u16 = 5_000;
+/// Ours, put into each memorial's escrow when it opens and never paid out (0.01 SOL). The network refuses any payout
+/// that leaves an account under its CURRENT rent, and rent moves (6,960 lamports per byte until early December 2026,
+/// 2,575 on the 19th). This covers about 56,000 per byte; above that, anyone can add lamports to the escrow.
+pub const MEMORIAL_ESCROW_BASE: u64 = 10_000_000;
 
 // The signed SOL/USD quote: b"godsarefun:solusd:v1" ‖ sol_usd_micro (u64 LE) ‖ expires_at (i64 LE).
 pub const QUOTE_DOMAIN: &[u8; 20] = b"godsarefun:solusd:v1";

@@ -191,3 +191,131 @@ pub struct Worshipper {
     /// Paid offerings at this space, last 30 days: the Blessing base (excludes self-purchases).
     pub paid_30d: Ring30,
 }
+
+// ───────────────────────────────────────────── Memorials (freeze v1.15)
+//
+// Their own account types, NOT a third `SpaceKind`: `buy`, `sell`, `pray` and `list_item` refuse a memorial by its
+// type, so "no Grace, no curve, no tithe, no ranking, no third-party items" needs no guard that someone could forget.
+
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, InitSpace, Debug)]
+pub enum MemorialMode {
+    Event,
+    PublicFigure,
+    /// Reserved: family memorials need their own privacy design first.
+    Family,
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, InitSpace, Debug)]
+pub enum MemorialStatus {
+    Open,
+    /// One way. Offerings still in escrow can only go back to their buyers, with no deadline.
+    Voided,
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, InitSpace, Debug)]
+pub enum VoidReason {
+    FalseReport,
+    FamilyRequest,
+    EstateRequest,
+    LegalRequest,
+    Other,
+}
+
+/// The only two things a memorial sells. Plain goods: nobody's name is on them.
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, InitSpace, Debug)]
+pub enum MemorialOffering {
+    Candle,
+    Incense,
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, PartialEq, Eq, InitSpace, Debug)]
+pub struct MemorialGood {
+    pub usd_cents: u64,
+    #[max_len(32)]
+    pub name: String,
+    #[max_len(200)]
+    pub uri: String,
+}
+
+/// One for the whole program, apart from `Config`, so the live Config account never changes size.
+#[account]
+#[derive(InitSpace)]
+pub struct MemorialConfig {
+    pub bump: u8,
+    pub candle: MemorialGood,
+    pub incense: MemorialGood,
+    pub _reserved: [u8; 64],
+}
+
+#[account]
+#[derive(InitSpace)]
+pub struct Memorial {
+    pub bump: u8,
+    /// The PDA seed.
+    pub memorial_id: Pubkey,
+    pub mode: MemorialMode,
+    pub status: MemorialStatus,
+    pub void_reason: Option<VoidReason>,
+    /// sha256 of the off-chain record (the title and the two sources). No name or title is ever written on-chain: it
+    /// could never be taken back when a family asks.
+    pub record_hash: [u8; 32],
+    pub sales_open: bool,
+    pub opened_at: i64,
+    /// Free candles, not people: one person can use many wallets.
+    pub candles_free: u64,
+    /// Open receipts, and the lamports owed on them.
+    pub offerings_held: u64,
+    pub held_lamports: u64,
+    pub offerings_released: u64,
+    /// Reserved. Always empty and 0, and no instruction can set them: no charity claim until a named charity and the
+    /// transfer path exist (freeze v1.15, guard 3).
+    pub charity: Pubkey,
+    pub charity_bps: u16,
+    /// Who opened the page and looks after it, and that person's part of each release. Set at opening, never changed.
+    /// No keeper = the default address and 0. A lost wallet's share stays in the escrow.
+    pub keeper: Pubkey,
+    pub keeper_bps: u16,
+    /// Booked by releases, not collected yet. It stays the keeper's when the memorial is closed.
+    pub keeper_due: u64,
+    pub _reserved: [u8; 22],
+}
+
+/// Holds the buyers' lamports. Payouts are computed from receipts, NEVER from this balance: anyone can send lamports here.
+#[account]
+#[derive(InitSpace)]
+pub struct MemorialEscrow {
+    pub bump: u8,
+    pub memorial: Pubkey,
+    /// Ours, not the buyers': at least `MEMORIAL_ESCROW_BASE`, so that rent can rise without blocking a payout.
+    pub base_lamports: u64,
+}
+
+/// One per purchase. It is closed by exactly one of `refund_offering` or `release_offering`.
+///
+/// Who shares is fixed at the moment of the sale. This receipt stores no parties, and needs none, because the memorial's
+/// keeper and share are set once at opening. A version in which parties can change (claims) must write a NEW receipt type
+/// that stores them, and must keep releasing these receipts under this rule.
+#[account]
+#[derive(InitSpace)]
+pub struct MemorialReceipt {
+    pub bump: u8,
+    pub memorial: Pubkey,
+    pub asset: Pubkey,
+    pub buyer: Pubkey,
+    pub kind: MemorialOffering,
+    /// The exact price paid. A refund returns this; the network's own costs can't be returned.
+    pub lamports: u64,
+    pub paid_at: i64,
+    /// Released from this second on: the later of the sale + 3 days and the opening + 7 days. Fixed at purchase, never recomputed. A refund needs a closed memorial, not a date.
+    pub release_from: i64,
+}
+
+#[account]
+#[derive(InitSpace)]
+pub struct MemorialVigil {
+    pub bump: u8,
+    pub memorial: Pubkey,
+    pub wallet: Pubkey,
+    pub last_day: i64,
+    pub candles: u64,
+}

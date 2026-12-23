@@ -70,4 +70,55 @@ pub mod shrine {
     pub fn pray(ctx: Context<Pray>) -> Result<()> {
         instructions::pray::handle_pray(ctx)
     }
+
+    // ---- Memorials (freeze v1.15) ----
+
+    pub fn set_memorial_goods(ctx: Context<SetMemorialGoods>, candle: MemorialGood, incense: MemorialGood) -> Result<()> {
+        instructions::memorial::handle_set_memorial_goods(ctx, candle, incense)
+    }
+
+    pub fn open_memorial(
+        ctx: Context<OpenMemorial>,
+        memorial_id: Pubkey,
+        mode: MemorialMode,
+        record_hash: [u8; 32],
+        keeper: Pubkey,
+        keeper_bps: u16,
+    ) -> Result<()> {
+        instructions::memorial::handle_open_memorial(ctx, memorial_id, mode, record_hash, keeper, keeper_bps)
+    }
+
+    pub fn set_memorial(ctx: Context<ManageMemorial>, sales_open: Option<bool>, record_hash: Option<[u8; 32]>) -> Result<()> {
+        instructions::memorial::handle_set_memorial(ctx, sales_open, record_hash)
+    }
+
+    pub fn void_memorial(ctx: Context<ManageMemorial>, reason: VoidReason) -> Result<()> {
+        instructions::memorial::handle_void_memorial(ctx, reason)
+    }
+
+    pub fn light_candle(ctx: Context<LightCandle>) -> Result<()> {
+        instructions::memorial::handle_light_candle(ctx)
+    }
+
+    pub fn offer_at_memorial(
+        ctx: Context<OfferAtMemorial>,
+        kind: MemorialOffering,
+        sol_usd_micro: u64,
+        quote_expires_at: i64,
+        max_lamports: u64,
+    ) -> Result<()> {
+        instructions::memorial::handle_offer_at_memorial(ctx, kind, sol_usd_micro, quote_expires_at, max_lamports)
+    }
+
+    pub fn refund_offering(ctx: Context<RefundOffering>) -> Result<()> {
+        instructions::memorial::handle_refund_offering(ctx)
+    }
+
+    pub fn release_offering(ctx: Context<ReleaseOffering>) -> Result<()> {
+        instructions::memorial::handle_release_offering(ctx)
+    }
+
+    pub fn claim_keeper_share(ctx: Context<ClaimKeeperShare>) -> Result<()> {
+        instructions::memorial::handle_claim_keeper_share(ctx)
+    }
 }

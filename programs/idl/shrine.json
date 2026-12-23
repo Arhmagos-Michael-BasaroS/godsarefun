@@ -289,6 +289,91 @@
       ]
     },
     {
+      "name": "claim_keeper_share",
+      "discriminator": [
+        190,
+        219,
+        254,
+        134,
+        58,
+        250,
+        234,
+        16
+      ],
+      "accounts": [
+        {
+          "name": "keeper",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "memorial"
+          ]
+        },
+        {
+          "name": "memorial",
+          "docs": [
+            "Open or closed: what was booked stays the keeper's."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  111,
+                  114,
+                  105,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "memorial.memorial_id",
+                "account": "Memorial"
+              }
+            ]
+          }
+        },
+        {
+          "name": "escrow",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  111,
+                  114,
+                  105,
+                  97,
+                  108,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "memorial"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "init_collection",
       "discriminator": [
         244,
@@ -681,6 +766,91 @@
       ]
     },
     {
+      "name": "light_candle",
+      "discriminator": [
+        241,
+        152,
+        130,
+        71,
+        178,
+        34,
+        128,
+        25
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "docs": [
+            "Pays the network cost. Usually the visitor; apart from `wallet`, so it could be us one day. BEFORE we ever",
+            "sponsor it, the sponsor needs its own limit: a script with new wallets could drain it one candle at a time."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "wallet",
+          "signer": true
+        },
+        {
+          "name": "memorial",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  111,
+                  114,
+                  105,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "memorial.memorial_id",
+                "account": "Memorial"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vigil",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  105,
+                  103,
+                  105,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "memorial"
+              },
+              {
+                "kind": "account",
+                "path": "wallet"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "list_item",
       "discriminator": [
         174,
@@ -796,6 +966,362 @@
         {
           "name": "uri",
           "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "offer_at_memorial",
+      "discriminator": [
+        3,
+        114,
+        137,
+        183,
+        148,
+        88,
+        35,
+        122
+      ],
+      "accounts": [
+        {
+          "name": "buyer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "memorial_config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  111,
+                  114,
+                  105,
+                  97,
+                  108,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "memorial",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  111,
+                  114,
+                  105,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "memorial.memorial_id",
+                "account": "Memorial"
+              }
+            ]
+          }
+        },
+        {
+          "name": "escrow",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  111,
+                  114,
+                  105,
+                  97,
+                  108,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "memorial"
+              }
+            ]
+          }
+        },
+        {
+          "name": "receipt",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  111,
+                  114,
+                  105,
+                  97,
+                  108,
+                  95,
+                  114,
+                  101,
+                  99,
+                  101,
+                  105,
+                  112,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "asset"
+              }
+            ]
+          }
+        },
+        {
+          "name": "asset",
+          "docs": [
+            "The new Core asset (a fresh keypair that signs its own creation)."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "collection",
+          "writable": true
+        },
+        {
+          "name": "authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "instructions",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "mpl_core_program",
+          "address": "CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d"
+        }
+      ],
+      "args": [
+        {
+          "name": "kind",
+          "type": {
+            "defined": {
+              "name": "MemorialOffering"
+            }
+          }
+        },
+        {
+          "name": "sol_usd_micro",
+          "type": "u64"
+        },
+        {
+          "name": "quote_expires_at",
+          "type": "i64"
+        },
+        {
+          "name": "max_lamports",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "open_memorial",
+      "discriminator": [
+        4,
+        45,
+        174,
+        18,
+        17,
+        1,
+        6,
+        254
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "memorial",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  111,
+                  114,
+                  105,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "memorial_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "escrow",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  111,
+                  114,
+                  105,
+                  97,
+                  108,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "memorial"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "memorial_id",
+          "type": "pubkey"
+        },
+        {
+          "name": "mode",
+          "type": {
+            "defined": {
+              "name": "MemorialMode"
+            }
+          }
+        },
+        {
+          "name": "record_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "keeper",
+          "type": "pubkey"
+        },
+        {
+          "name": "keeper_bps",
+          "type": "u16"
         }
       ]
     },
@@ -1059,6 +1585,301 @@
       "args": []
     },
     {
+      "name": "refund_offering",
+      "discriminator": [
+        193,
+        10,
+        246,
+        199,
+        165,
+        15,
+        34,
+        166
+      ],
+      "accounts": [
+        {
+          "name": "buyer",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "receipt"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "memorial",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  111,
+                  114,
+                  105,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "memorial.memorial_id",
+                "account": "Memorial"
+              }
+            ]
+          },
+          "relations": [
+            "receipt"
+          ]
+        },
+        {
+          "name": "escrow",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  111,
+                  114,
+                  105,
+                  97,
+                  108,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "memorial"
+              }
+            ]
+          }
+        },
+        {
+          "name": "receipt",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  111,
+                  114,
+                  105,
+                  97,
+                  108,
+                  95,
+                  114,
+                  101,
+                  99,
+                  101,
+                  105,
+                  112,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "asset"
+              }
+            ]
+          }
+        },
+        {
+          "name": "asset",
+          "writable": true
+        },
+        {
+          "name": "collection",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "mpl_core_program",
+          "address": "CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "release_offering",
+      "discriminator": [
+        1,
+        10,
+        177,
+        189,
+        11,
+        98,
+        82,
+        163
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "memorial",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  111,
+                  114,
+                  105,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "memorial.memorial_id",
+                "account": "Memorial"
+              }
+            ]
+          },
+          "relations": [
+            "receipt"
+          ]
+        },
+        {
+          "name": "escrow",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  111,
+                  114,
+                  105,
+                  97,
+                  108,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "memorial"
+              }
+            ]
+          }
+        },
+        {
+          "name": "receipt",
+          "docs": [
+            "Closed by hand in the handler, so that the buyer's wallet can never block the payout."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  111,
+                  114,
+                  105,
+                  97,
+                  108,
+                  95,
+                  114,
+                  101,
+                  99,
+                  101,
+                  105,
+                  112,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "receipt.asset",
+                "account": "MemorialReceipt"
+              }
+            ]
+          }
+        },
+        {
+          "name": "buyer",
+          "writable": true,
+          "relations": [
+            "receipt"
+          ]
+        },
+        {
+          "name": "treasury",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "sell",
       "discriminator": [
         51,
@@ -1177,6 +1998,182 @@
       ]
     },
     {
+      "name": "set_memorial",
+      "discriminator": [
+        179,
+        177,
+        220,
+        144,
+        167,
+        230,
+        184,
+        84
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "memorial",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  111,
+                  114,
+                  105,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "memorial.memorial_id",
+                "account": "Memorial"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "sales_open",
+          "type": {
+            "option": "bool"
+          }
+        },
+        {
+          "name": "record_hash",
+          "type": {
+            "option": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "set_memorial_goods",
+      "discriminator": [
+        106,
+        212,
+        127,
+        207,
+        77,
+        16,
+        78,
+        151
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "memorial_config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  111,
+                  114,
+                  105,
+                  97,
+                  108,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "candle",
+          "type": {
+            "defined": {
+              "name": "MemorialGood"
+            }
+          }
+        },
+        {
+          "name": "incense",
+          "type": {
+            "defined": {
+              "name": "MemorialGood"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "update_config",
       "discriminator": [
         29,
@@ -1234,6 +2231,82 @@
           }
         }
       ]
+    },
+    {
+      "name": "void_memorial",
+      "discriminator": [
+        219,
+        212,
+        166,
+        59,
+        51,
+        165,
+        14,
+        192
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "memorial",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  111,
+                  114,
+                  105,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "memorial.memorial_id",
+                "account": "Memorial"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "reason",
+          "type": {
+            "defined": {
+              "name": "VoidReason"
+            }
+          }
+        }
+      ]
     }
   ],
   "accounts": [
@@ -1274,6 +2347,71 @@
         254,
         86,
         216
+      ]
+    },
+    {
+      "name": "Memorial",
+      "discriminator": [
+        134,
+        156,
+        52,
+        135,
+        103,
+        21,
+        93,
+        66
+      ]
+    },
+    {
+      "name": "MemorialConfig",
+      "discriminator": [
+        84,
+        222,
+        168,
+        225,
+        131,
+        96,
+        134,
+        174
+      ]
+    },
+    {
+      "name": "MemorialEscrow",
+      "discriminator": [
+        214,
+        207,
+        105,
+        69,
+        145,
+        169,
+        29,
+        30
+      ]
+    },
+    {
+      "name": "MemorialReceipt",
+      "discriminator": [
+        188,
+        131,
+        78,
+        191,
+        36,
+        240,
+        162,
+        198
+      ]
+    },
+    {
+      "name": "MemorialVigil",
+      "discriminator": [
+        249,
+        101,
+        95,
+        253,
+        225,
+        239,
+        155,
+        253
       ]
     },
     {
@@ -1328,6 +2466,110 @@
         26,
         211,
         113
+      ]
+    },
+    {
+      "name": "MemorialCandleLit",
+      "discriminator": [
+        249,
+        56,
+        69,
+        142,
+        30,
+        237,
+        117,
+        71
+      ]
+    },
+    {
+      "name": "MemorialChanged",
+      "discriminator": [
+        172,
+        227,
+        29,
+        72,
+        250,
+        150,
+        137,
+        200
+      ]
+    },
+    {
+      "name": "MemorialKeeperPaid",
+      "discriminator": [
+        147,
+        94,
+        107,
+        118,
+        149,
+        3,
+        33,
+        160
+      ]
+    },
+    {
+      "name": "MemorialOffered",
+      "discriminator": [
+        25,
+        179,
+        24,
+        172,
+        74,
+        156,
+        181,
+        59
+      ]
+    },
+    {
+      "name": "MemorialOpened",
+      "discriminator": [
+        140,
+        158,
+        213,
+        67,
+        87,
+        73,
+        239,
+        122
+      ]
+    },
+    {
+      "name": "MemorialRefunded",
+      "discriminator": [
+        65,
+        214,
+        18,
+        193,
+        132,
+        41,
+        82,
+        5
+      ]
+    },
+    {
+      "name": "MemorialReleased",
+      "discriminator": [
+        50,
+        52,
+        68,
+        200,
+        207,
+        96,
+        12,
+        94
+      ]
+    },
+    {
+      "name": "MemorialVoided",
+      "discriminator": [
+        101,
+        203,
+        217,
+        170,
+        121,
+        18,
+        171,
+        110
       ]
     },
     {
@@ -1495,6 +2737,51 @@
       "code": 6024,
       "name": "CollectionAlreadySet",
       "msg": "The relics collection is already set"
+    },
+    {
+      "code": 6025,
+      "name": "MemorialModeNotReady",
+      "msg": "This kind of memorial can't be opened yet"
+    },
+    {
+      "code": 6026,
+      "name": "MemorialIsVoided",
+      "msg": "This memorial was closed; offerings still in escrow can be refunded at any time"
+    },
+    {
+      "code": 6027,
+      "name": "MemorialSalesClosed",
+      "msg": "Offerings are not on sale at this memorial"
+    },
+    {
+      "code": 6028,
+      "name": "AlreadyLitToday",
+      "msg": "You already lit a candle here today"
+    },
+    {
+      "code": 6029,
+      "name": "RefundOnlyWhenClosed",
+      "msg": "An offering is final; it goes back only when this memorial is closed"
+    },
+    {
+      "code": 6030,
+      "name": "ReleaseTooEarly",
+      "msg": "This payment is still waiting: 3 days from the sale, and the memorial's first week"
+    },
+    {
+      "code": 6031,
+      "name": "EscrowShort",
+      "msg": "The escrow holds less than it owes"
+    },
+    {
+      "code": 6032,
+      "name": "KeeperShareInvalid",
+      "msg": "A keeper needs a share of at most half, and a share needs a keeper"
+    },
+    {
+      "code": 6033,
+      "name": "NothingToClaim",
+      "msg": "Nothing to collect yet"
     }
   ],
   "types": [
@@ -1757,6 +3044,581 @@
           {
             "name": "is_relic",
             "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Memorial",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "memorial_id",
+            "docs": [
+              "The PDA seed."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "mode",
+            "type": {
+              "defined": {
+                "name": "MemorialMode"
+              }
+            }
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "MemorialStatus"
+              }
+            }
+          },
+          {
+            "name": "void_reason",
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "VoidReason"
+                }
+              }
+            }
+          },
+          {
+            "name": "record_hash",
+            "docs": [
+              "sha256 of the off-chain record (the title and the two sources). No name or title is ever written on-chain: it",
+              "could never be taken back when a family asks."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "sales_open",
+            "type": "bool"
+          },
+          {
+            "name": "opened_at",
+            "type": "i64"
+          },
+          {
+            "name": "candles_free",
+            "docs": [
+              "Free candles, not people: one person can use many wallets."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "offerings_held",
+            "docs": [
+              "Open receipts, and the lamports owed on them."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "held_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "offerings_released",
+            "type": "u64"
+          },
+          {
+            "name": "charity",
+            "docs": [
+              "Reserved. Always empty and 0, and no instruction can set them: no charity claim until a named charity and the",
+              "transfer path exist (freeze v1.15, guard 3)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "charity_bps",
+            "type": "u16"
+          },
+          {
+            "name": "keeper",
+            "docs": [
+              "Who opened the page and looks after it, and that person's part of each release. Set at opening, never changed.",
+              "No keeper = the default address and 0. A lost wallet's share stays in the escrow."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "keeper_bps",
+            "type": "u16"
+          },
+          {
+            "name": "keeper_due",
+            "docs": [
+              "Booked by releases, not collected yet. It stays the keeper's when the memorial is closed."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "_reserved",
+            "type": {
+              "array": [
+                "u8",
+                22
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MemorialCandleLit",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "memorial",
+            "type": "pubkey"
+          },
+          {
+            "name": "wallet",
+            "type": "pubkey"
+          },
+          {
+            "name": "day",
+            "type": "i64"
+          },
+          {
+            "name": "candles_free",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MemorialChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "memorial",
+            "type": "pubkey"
+          },
+          {
+            "name": "sales_open",
+            "type": "bool"
+          },
+          {
+            "name": "record_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MemorialConfig",
+      "docs": [
+        "One for the whole program, apart from `Config`, so the live Config account never changes size."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "candle",
+            "type": {
+              "defined": {
+                "name": "MemorialGood"
+              }
+            }
+          },
+          {
+            "name": "incense",
+            "type": {
+              "defined": {
+                "name": "MemorialGood"
+              }
+            }
+          },
+          {
+            "name": "_reserved",
+            "type": {
+              "array": [
+                "u8",
+                64
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MemorialEscrow",
+      "docs": [
+        "Holds the buyers' lamports. Payouts are computed from receipts, NEVER from this balance: anyone can send lamports here."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "memorial",
+            "type": "pubkey"
+          },
+          {
+            "name": "base_lamports",
+            "docs": [
+              "Ours, not the buyers': at least `MEMORIAL_ESCROW_BASE`, so that rent can rise without blocking a payout."
+            ],
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MemorialGood",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "usd_cents",
+            "type": "u64"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "uri",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MemorialKeeperPaid",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "memorial",
+            "type": "pubkey"
+          },
+          {
+            "name": "keeper",
+            "type": "pubkey"
+          },
+          {
+            "name": "lamports",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MemorialMode",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Event"
+          },
+          {
+            "name": "PublicFigure"
+          },
+          {
+            "name": "Family"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MemorialOffered",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "memorial",
+            "type": "pubkey"
+          },
+          {
+            "name": "buyer",
+            "type": "pubkey"
+          },
+          {
+            "name": "asset",
+            "type": "pubkey"
+          },
+          {
+            "name": "kind",
+            "type": {
+              "defined": {
+                "name": "MemorialOffering"
+              }
+            }
+          },
+          {
+            "name": "lamports",
+            "type": "u64"
+          },
+          {
+            "name": "release_from",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MemorialOffering",
+      "docs": [
+        "The only two things a memorial sells. Plain goods: nobody's name is on them."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Candle"
+          },
+          {
+            "name": "Incense"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MemorialOpened",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "memorial",
+            "type": "pubkey"
+          },
+          {
+            "name": "memorial_id",
+            "type": "pubkey"
+          },
+          {
+            "name": "mode",
+            "type": {
+              "defined": {
+                "name": "MemorialMode"
+              }
+            }
+          },
+          {
+            "name": "record_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "keeper",
+            "type": "pubkey"
+          },
+          {
+            "name": "keeper_bps",
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MemorialReceipt",
+      "docs": [
+        "One per purchase. It is closed by exactly one of `refund_offering` or `release_offering`.",
+        "",
+        "Who shares is fixed at the moment of the sale. This receipt stores no parties, and needs none, because the memorial's",
+        "keeper and share are set once at opening. A version in which parties can change (claims) must write a NEW receipt type",
+        "that stores them, and must keep releasing these receipts under this rule."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "memorial",
+            "type": "pubkey"
+          },
+          {
+            "name": "asset",
+            "type": "pubkey"
+          },
+          {
+            "name": "buyer",
+            "type": "pubkey"
+          },
+          {
+            "name": "kind",
+            "type": {
+              "defined": {
+                "name": "MemorialOffering"
+              }
+            }
+          },
+          {
+            "name": "lamports",
+            "docs": [
+              "The exact price paid. A refund returns this; the network's own costs can't be returned."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "paid_at",
+            "type": "i64"
+          },
+          {
+            "name": "release_from",
+            "docs": [
+              "Released from this second on: the later of the sale + 3 days and the opening + 7 days. Fixed at purchase, never recomputed. A refund needs a closed memorial, not a date."
+            ],
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MemorialRefunded",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "memorial",
+            "type": "pubkey"
+          },
+          {
+            "name": "buyer",
+            "type": "pubkey"
+          },
+          {
+            "name": "asset",
+            "type": "pubkey"
+          },
+          {
+            "name": "lamports",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MemorialReleased",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "memorial",
+            "type": "pubkey"
+          },
+          {
+            "name": "asset",
+            "type": "pubkey"
+          },
+          {
+            "name": "lamports",
+            "type": "u64"
+          },
+          {
+            "name": "keeper_lamports",
+            "docs": [
+              "The part of `lamports` booked for the keeper; the treasury got the rest."
+            ],
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MemorialStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Open"
+          },
+          {
+            "name": "Voided"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MemorialVigil",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "memorial",
+            "type": "pubkey"
+          },
+          {
+            "name": "wallet",
+            "type": "pubkey"
+          },
+          {
+            "name": "last_day",
+            "type": "i64"
+          },
+          {
+            "name": "candles",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MemorialVoided",
+      "docs": [
+        "Offerings released before this stay released; the rest can only be refunded."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "memorial",
+            "type": "pubkey"
+          },
+          {
+            "name": "reason",
+            "type": {
+              "defined": {
+                "name": "VoidReason"
+              }
+            }
+          },
+          {
+            "name": "held_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "offerings_held",
+            "type": "u64"
           }
         ]
       }
@@ -2084,6 +3946,29 @@
                 "name": "Ring30"
               }
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "VoidReason",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "FalseReport"
+          },
+          {
+            "name": "FamilyRequest"
+          },
+          {
+            "name": "EstateRequest"
+          },
+          {
+            "name": "LegalRequest"
+          },
+          {
+            "name": "Other"
           }
         ]
       }
