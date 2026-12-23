@@ -7,15 +7,12 @@ import { DEVNET_LIVE_SPACES, DEVNET_QUOTE_SIGNER } from '../config/shrine';
 import {
   buildLiveShopItems,
   buildStaticShopCatalog,
-  computeArtistSplitPreview,
   findShopItem,
   listingPicture,
   matchesShopFilter,
-  resolveArtistTier,
   shopCostLabel,
   validateUnbrandedListing,
   type LiveRecord,
-  type SpaceOwnerStageId,
 } from './magicShop';
 import type { DecodedConfig, DecodedSpaceState } from './shrineClient';
 
@@ -232,51 +229,6 @@ describe('validateUnbrandedListing', () => {
         'http://insecure.example.com/item.png'
       ).valid
     ).toBe(false);
-  });
-});
-
-describe('computeArtistSplitPreview (the artist-first split)', () => {
-  it('pays Initiate artists 55% of remainder first and takes Sovereign 90% owner share only from platform cut', () => {
-    const split = computeArtistSplitPreview(1000, 0, 'sovereign', false);
-    // 100% - 5% burn - 5% tithe = 90% remainder
-    expect(split.burnPct).toBe(5);
-    expect(split.tithePct).toBe(5);
-    expect(split.keeperPct).toBe(0);
-    expect(split.remainderPct).toBe(90);
-    // 90% * 55% = 49.5% artist; remaining platform pool = 40.5%; 40.5% * 90% = 36.45% owner; platform = 4.05%
-    expect(split.artistPct).toBe(49.5);
-    expect(split.ownerPct).toBe(36.45);
-    expect(split.platformPct).toBe(4.05);
-    expect(
-      split.burnCents + split.titheCents + split.keeperCents + split.artistCents + split.ownerCents + split.platformCents
-    ).toBe(1000);
-  });
-
-  it('never reduces the artist share as space owner stage increases from unclaimed to sovereign', () => {
-    const stages: SpaceOwnerStageId[] = ['unclaimed', 'claimed', 'partner', 'sovereign'];
-    const artistShares = stages.map((stage) => computeArtistSplitPreview(2500, 50_000, stage, false).artistPct);
-    expect(new Set(artistShares).size).toBe(1);
-    expect(artistShares[0]).toBe(63); // 90% * 70% Adept band = 63%
-  });
-
-  it('resolves all four artist lifetime tiers (55 / 70 / 80 / 90%) and keeper mode', () => {
-    expect(resolveArtistTier(0).id).toBe('initiate');
-    expect(resolveArtistTier(10_000).id).toBe('adept');
-    expect(resolveArtistTier(100_000).id).toBe('master');
-    expect(resolveArtistTier(1_000_000).id).toBe('archon');
-
-    const archonWithKeeper = computeArtistSplitPreview(10_000, 2_000_000, 'partner', true);
-    expect(archonWithKeeper.keeperPct).toBe(4.5);
-    expect(archonWithKeeper.remainderPct).toBe(85.5);
-    expect(archonWithKeeper.artistPct).toBe(76.95); // 85.5% * 90%
-    expect(
-      archonWithKeeper.burnCents +
-        archonWithKeeper.titheCents +
-        archonWithKeeper.keeperCents +
-        archonWithKeeper.artistCents +
-        archonWithKeeper.ownerCents +
-        archonWithKeeper.platformCents
-    ).toBe(10_000);
   });
 });
 

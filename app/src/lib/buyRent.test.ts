@@ -1,8 +1,8 @@
 import { Keypair, PublicKey, SystemInstruction, SystemProgram, type AccountInfo, type Transaction } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
-import { ASSOCIATED_TOKEN_PROGRAM_ID, SHRINE_PROGRAM_ID } from '../config/shrine';
+import { SHRINE_PROGRAM_ID } from '../config/shrine';
 import {
-  buildBuyTx,
+  buildPurchaseTx,
   buildRentTopUpIx,
   deriveCreatorPda,
   deriveSpacePda,
@@ -10,7 +10,6 @@ import {
   formatShrineError,
   prepareListItemTx,
   preparePrayTx,
-  recipientAtaKeys,
   type DecodedConfig,
   type DecodedItem,
   type DecodedSpaceState,
@@ -29,15 +28,11 @@ const space = { address, keeper, graceMint: key(), curve: { feeBps: 100 } } as D
 const item = { address: key(), itemId: 0n, kind: 'Relic', usdCents: 100n, creator } as DecodedItem;
 const quote = { solUsdMicro: 200_000_000n, expiresAt: 1_800_000_000n, signature: new Uint8Array(64).fill(9), quoteSigner: quoteSigner.toBase58() };
 const topUp = SystemProgram.transfer({ fromPubkey: buyer, toPubkey: record, lamports: 2_144_265 });
-const atas = recipientAtaKeys(config, space, item).map((k) => k.toBase58());
-
-const buy = (rentTopUp: typeof topUp | null, existing: number) =>
-  buildBuyTx({ buyer, config, space, item, destination: 'Keep', quote, rentTopUp, existingAtas: new Set(atas.slice(0, existing)) });
+const buy = (rentTopUp: typeof topUp | null) => buildPurchaseTx({ buyer, config, space, item, destination: 'Keep', quote, rentTopUp }).transaction;
 
 const NAMES: Record<string, string> = {
   ComputeBudget111111111111111111111111111111: 'compute',
   [SystemProgram.programId.toBase58()]: 'top-up',
-  [ASSOCIATED_TOKEN_PROGRAM_ID.toBase58()]: 'account',
   Ed25519SigVerify111111111111111111111111111: 'price',
   [SHRINE_PROGRAM_ID.toBase58()]: 'program',
 };
@@ -48,28 +43,14 @@ function bytes(tx: Transaction): number {
 }
 
 describe("Buying after Solana's rent has gone up", () => {
-  it('tops the record up first and keeps the signed price directly before the purchase', () => {
-    const { prepTransaction, transaction } = buy(topUp, 3);
-    expect(prepTransaction).toBeNull();
-    expect(steps(transaction)).toEqual(['compute', 'top-up', 'price', 'program']);
-  });
-
-  it('still fits in one transaction when two token accounts are missing', () => {
-    const { prepTransaction, transaction } = buy(topUp, 1);
-    expect(prepTransaction).toBeNull();
-    expect(steps(transaction)).toEqual(['compute', 'top-up', 'account', 'account', 'price', 'program']);
-    expect(bytes(transaction)).toBeLessThanOrEqual(1232);
-  });
-
-  it('pays the top-up with the purchase, never in the preparation step', () => {
-    const { prepTransaction, transaction } = buy(topUp, 0);
-    expect(steps(prepTransaction!)).toEqual(['account', 'account', 'account']);
-    expect(steps(transaction)).toEqual(['compute', 'top-up', 'price', 'program']);
-    expect(bytes(transaction)).toBeLessThanOrEqual(1232);
+  it('tops the record up first, keeps the signed price directly before the purchase, and fits in one transaction', () => {
+    const tx = buy(topUp);
+    expect(steps(tx)).toEqual(['compute', 'top-up', 'price', 'program']);
+    expect(bytes(tx)).toBeLessThanOrEqual(1232);
   });
 
   it('changes nothing when no top-up is needed', () => {
-    expect(steps(buy(null, 3).transaction)).toEqual(['compute', 'price', 'program']);
+    expect(steps(buy(null))).toEqual(['compute', 'price', 'program']);
   });
 });
 

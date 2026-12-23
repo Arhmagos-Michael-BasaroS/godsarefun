@@ -19,14 +19,12 @@ import {
   shortenAddress,
 } from '../config/solana';
 import {
-  buildBuyTx,
+  buildPurchaseTx,
   buildRentTopUpIx,
   currentUtcDay,
   deriveWorshipperPda,
-  fetchExistingRecipientAtas,
   fetchOnChainSpaceBundle,
   fetchSpaceState,
-  recipientAtaKeys,
   formatShrineError,
   prepareListItemTx,
   preparePrayTx,
@@ -389,42 +387,21 @@ export function ShrinePage() {
     setTxLink(null);
 
     try {
-      const getQuote = async () => {
-        try {
-          return await fetchSignedSolUsdQuote();
-        } catch (quoteErr) {
-          const msg = quoteErr instanceof Error ? quoteErr.message : '';
-          throw new Error(
-            `Signed SOL/USD quote endpoint (/api/quote) is unavailable right now${msg ? ` (${msg})` : ''}.`
-          );
-        }
-      };
-      const quote = await getQuote();
-
-      const existingAtas = await fetchExistingRecipientAtas(
-        connection,
-        onChain.config,
-        onChain.space,
-        item
-      ).catch(() => new Set<string>());
-
-      const destination =
-        disposition === 'keep' ? 'Keep' : item.kind === 'Offering' ? 'Offer' : 'Gift';
-
+      const quote = await fetchSignedSolUsdQuote().catch((quoteErr: unknown) => {
+        const msg = quoteErr instanceof Error ? quoteErr.message : '';
+        throw new Error(`Signed SOL/USD quote endpoint (/api/quote) is unavailable right now${msg ? ` (${msg})` : ''}.`);
+      });
+      const destination = disposition === 'keep' ? 'Keep' : item.kind === 'Offering' ? 'Offer' : 'Gift';
       const record = deriveWorshipperPda(onChain.space.address, publicKey);
-      const rentTopUp = await buildRentTopUpIx(connection, publicKey, record);
-      const buyArgs = { buyer: publicKey, config: onChain.config, space: onChain.space, item, destination, rentTopUp } as const;
-      let { prepTransaction, transaction, assetKeypair } = buildBuyTx({ ...buyArgs, quote, existingAtas });
-
-      if (prepTransaction) {
-        setStatusNote('Initializing recipient Grace token accounts (step 1 of 2)...');
-        await sendAndConfirm(sendTransaction, connection, prepTransaction);
-        // The quote lives 120 s and step 1 took a wallet approval + a confirmation: sign the buy with a FRESH quote.
-        // The recipients' accounts exist now, so the rebuilt buy carries no account-creation step.
-        const created = new Set(recipientAtaKeys(onChain.config, onChain.space, item).map((k) => k.toBase58()));
-        ({ prepTransaction, transaction, assetKeypair } = buildBuyTx({ ...buyArgs, quote: await getQuote(), existingAtas: created }));
-        setStatusNote('Confirming Relics & Grace purchase (step 2 of 2)...');
-      }
+      const { transaction, assetKeypair } = buildPurchaseTx({
+        buyer: publicKey,
+        config: onChain.config,
+        space: onChain.space,
+        item,
+        destination,
+        quote,
+        rentTopUp: await buildRentTopUpIx(connection, publicKey, record),
+      });
 
       const signature = await sendAndConfirm(sendTransaction, connection, transaction, { signers: [assetKeypair] });
 
@@ -738,12 +715,6 @@ export function ShrinePage() {
                   <div className="stat-tile">
                     <span className="stat-tile__label">Prayers Lit</span>
                     <span className="stat-tile__value">{onChain.space.prayersTotal.toString()}</span>
-                  </div>
-                  <div className="stat-tile">
-                    <span className="stat-tile__label">Grace Burned</span>
-                    <span className="stat-tile__value">
-                      {formatGraceTokens(onChain.space.burnedRaw)}
-                    </span>
                   </div>
                 </div>
               )}

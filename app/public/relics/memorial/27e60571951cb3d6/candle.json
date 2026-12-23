@@ -1,0 +1,34 @@
+{
+  "name": "In memory of Punch",
+  "symbol": "RELIC",
+  "description": "A candle given at Punch's memorial on godsare.fun, for the young macaque who held on to his plush friend. It stays with the giver and can't be sold or passed on. Solana devnet, no real money.",
+  "image": "https://godsare.fun/relics/memorial/27e60571951cb3d6/candle.jpg",
+  "external_url": "https://godsare.fun",
+  "attributes": [
+    {
+      "trait_type": "tier",
+      "value": "common"
+    },
+    {
+      "trait_type": "foil",
+      "value": "none"
+    },
+    {
+      "trait_type": "kind",
+      "value": "offering"
+    },
+    {
+      "trait_type": "network",
+      "value": "Solana devnet"
+    }
+  ],
+  "properties": {
+    "category": "image",
+    "files": [
+      {
+        "uri": "https://godsare.fun/relics/memorial/27e60571951cb3d6/candle.jpg",
+        "type": "image/jpeg"
+      }
+    ]
+  }
+}

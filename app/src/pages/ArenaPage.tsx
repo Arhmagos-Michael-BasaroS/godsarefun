@@ -15,11 +15,6 @@ import {
 } from '../lib/arena';
 import { SpacePreview } from '../components/SpacePreview';
 
-function formatGraceBurned(raw: bigint): string {
-  const whole = raw / 1_000_000n;
-  return whole.toLocaleString('en-US');
-}
-
 export function ArenaPage() {
   const { connection } = useConnection();
   const [board, setBoard] = useState<ArenaBoardKind>('power');
@@ -199,10 +194,6 @@ export function ArenaPage() {
                 <div className="stat-tile">
                   <span className="stat-tile__label">Lanterns Lit</span>
                   <span className="stat-tile__value">{entry.prayersTotal.toString()}</span>
-                </div>
-                <div className="stat-tile">
-                  <span className="stat-tile__label">Grace Burned</span>
-                  <span className="stat-tile__value">{formatGraceBurned(entry.burnedRaw)}</span>
                 </div>
               </div>
 

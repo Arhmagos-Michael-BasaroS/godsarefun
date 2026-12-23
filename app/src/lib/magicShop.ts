@@ -20,8 +20,6 @@ import {
   type DecodedSpaceState,
 } from './shrineClient';
 
-export type ArtistTierId = 'initiate' | 'adept' | 'master' | 'archon';
-export type SpaceOwnerStageId = 'unclaimed' | 'claimed' | 'partner' | 'sovereign';
 
 export interface CrafterProfile {
   name: string;
@@ -92,30 +90,6 @@ export function shopCostLabel(item: Pick<ShopItem, 'usdCents' | 'soldElsewhere'>
   if (item.soldElsewhere) return item.soldElsewhere.label;
   if (item.usdCents === null) return NOT_LISTED_LABEL;
   return item.usdCents === 0 ? 'Free' : `$${(item.usdCents / 100).toFixed(2)} USD`;
-}
-
-export interface ArtistSplitPreview {
-  usdCents: number;
-  artistTier: ArtistTierId;
-  artistTierLabel: string;
-  artistRateOnRemainder: number;
-  ownerStage: SpaceOwnerStageId;
-  ownerStageLabel: string;
-  ownerRateOnPlatform: number;
-  hasKeeper: boolean;
-  burnPct: number;
-  tithePct: number;
-  keeperPct: number;
-  remainderPct: number;
-  artistPct: number;
-  ownerPct: number;
-  platformPct: number;
-  burnCents: number;
-  titheCents: number;
-  keeperCents: number;
-  artistCents: number;
-  ownerCents: number;
-  platformCents: number;
 }
 
 const OFFERING_COST_BY_WEIGHT = (weight: number): number => {
@@ -387,93 +361,6 @@ export function validateUnbrandedListing(
   }
 
   return { valid: errors.length === 0, errors };
-}
-
-export function resolveArtistTier(lifetimeSalesUsd: number): {
-  id: ArtistTierId;
-  label: string;
-  rateOnRemainder: number;
-} {
-  if (lifetimeSalesUsd >= 1_000_000) {
-    return { id: 'archon', label: 'Archon ($1M+ · 90%)', rateOnRemainder: 0.90 };
-  }
-  if (lifetimeSalesUsd >= 100_000) {
-    return { id: 'master', label: 'Master ($100k+ · 80%)', rateOnRemainder: 0.80 };
-  }
-  if (lifetimeSalesUsd >= 10_000) {
-    return { id: 'adept', label: 'Adept ($10k+ · 70%)', rateOnRemainder: 0.70 };
-  }
-  return { id: 'initiate', label: 'Initiate ($0–$10k · 55%)', rateOnRemainder: 0.55 };
-}
-
-const OWNER_STAGES: Record<SpaceOwnerStageId, { label: string; rate: number }> = {
-  unclaimed: { label: 'Unclaimed Space (0%)', rate: 0.0 },
-  claimed: { label: 'Verified Owner · Claimed (50% of platform)', rate: 0.50 },
-  partner: { label: 'Verified Partner (75% of platform)', rate: 0.75 },
-  sovereign: { label: 'Verified Sovereign (90% of platform)', rate: 0.90 },
-};
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
-
-/**
- * The artist-first split:
- * Step 1: 5% burn, Step 2: 5% blessing tithe/burn, Step 4: optional 4.5% keeper fee.
- * Artist marginal band (55/70/80/90%) is paid FIRST from the remaining pool.
- * Verified space owner takes 0/50/75/90% strictly from the remaining platform cut,
- * never reducing the artist's Creator Share.
- */
-export function computeArtistSplitPreview(
-  usdCents: number,
-  lifetimeSalesUsd: number,
-  ownerStage: SpaceOwnerStageId,
-  hasKeeper = false
-): ArtistSplitPreview {
-  const safeCents = Math.max(0, Math.round(usdCents));
-  const tier = resolveArtistTier(Math.max(0, lifetimeSalesUsd));
-  const stage = OWNER_STAGES[ownerStage];
-
-  const burnPct = 5;
-  const tithePct = 5;
-  const keeperPct = hasKeeper ? 4.5 : 0;
-  const remainderPct = round2(100 - burnPct - tithePct - keeperPct);
-
-  const artistPct = round2(remainderPct * tier.rateOnRemainder);
-  const afterArtistPct = round2(remainderPct - artistPct);
-  const ownerPct = round2(afterArtistPct * stage.rate);
-  const platformPct = round2(Math.max(0, afterArtistPct - ownerPct));
-
-  const burnCents = Math.round((safeCents * burnPct) / 100);
-  const titheCents = Math.round((safeCents * tithePct) / 100);
-  const keeperCents = Math.round((safeCents * keeperPct) / 100);
-  const artistCents = Math.round((safeCents * artistPct) / 100);
-  const ownerCents = Math.round((safeCents * ownerPct) / 100);
-  const platformCents = Math.max(0, safeCents - burnCents - titheCents - keeperCents - artistCents - ownerCents);
-
-  return {
-    usdCents: safeCents,
-    artistTier: tier.id,
-    artistTierLabel: tier.label,
-    artistRateOnRemainder: tier.rateOnRemainder,
-    ownerStage,
-    ownerStageLabel: stage.label,
-    ownerRateOnPlatform: stage.rate,
-    hasKeeper,
-    burnPct,
-    tithePct,
-    keeperPct,
-    remainderPct,
-    artistPct,
-    ownerPct,
-    platformPct,
-    burnCents,
-    titheCents,
-    keeperCents,
-    artistCents,
-    ownerCents,
-    platformCents,
-  };
 }
 
 type ListingMetadata = Record<string, unknown> | null | undefined;

@@ -1,9 +1,11 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { MechanicsDrawer } from '../components/MechanicsDrawer';
+import { MemorialOfferings } from '../components/MemorialOfferings';
 import { ShareCardModal } from '../components/ShareCardModal';
 import { SpaceLookBar, useBrightness, useQuality, useSpaceLook } from '../components/SpaceLookBar';
 import { SceneHoverLabel, SceneToast, SpaceInspector, useSceneInspector } from '../components/SpaceInspector';
+import { MEMORIALS } from '../config/shrine';
 import { fetchCandles, isLitToday, lightCandle, rememberLit } from '../lib/candles';
 import { findMomentBySlug, readMomentVigilState, saveMomentVigilState } from '../lib/moments';
 import { readVigilStreak, recordVigilDay, type VigilStreakSnapshot } from '../lib/streak';
@@ -79,6 +81,7 @@ export function MomentSpacePage() {
   }
 
   const isQuietMemorial = moment.mode === 'memorial';
+  const memorial = isQuietMemorial ? MEMORIALS[moment.slug] : undefined;
 
   const weather: SkyWeather = {
     momentum: isQuietMemorial ? 0 : 0.14,
@@ -282,6 +285,8 @@ export function MomentSpacePage() {
               {statusMsg}
             </p>
           )}
+
+          {memorial && <MemorialOfferings key={memorial.id} memorialId={memorial.id} inMemoryOf={memorial.inMemoryOf} />}
 
           {moment.sources.length > 0 && (
             <section className="crafter-card" aria-label="Sources">

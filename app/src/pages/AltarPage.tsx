@@ -286,7 +286,7 @@ export function AltarPage() {
                   <div className="catalog-item__body">
                     <div className="catalog-item__title">{entry.asset.name}</div>
                     <div className="catalog-item__meta">
-                      Slot: {entry.item.slot} · {shortenAddress(entry.asset.pubkey.toBase58(), 4, 4)}
+                      {entry.item.keepsake ?? `Slot: ${entry.item.slot}`} · {shortenAddress(entry.asset.pubkey.toBase58(), 4, 4)}
                     </div>
                   </div>
                   <a

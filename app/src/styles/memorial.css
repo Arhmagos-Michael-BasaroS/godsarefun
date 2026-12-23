@@ -1,0 +1,65 @@
+/* Paid offerings on a memorial's page (components/MemorialOfferings.tsx). */
+.memorial-offerings p {
+  margin: 0;
+}
+.memorial-offerings__final {
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+.memorial-offerings__agree {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.35rem 0;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.memorial-offerings__agree input {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0.1rem 0 0;
+  accent-color: var(--accent-gold);
+}
+.memorial-offerings__goods {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.88rem;
+}
+.memorial-offerings__goods li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0;
+}
+.memorial-offerings__goods li + li {
+  border-top: 1px solid var(--border-soft);
+}
+.memorial-offerings__goods li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.memorial-offerings small {
+  display: block;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+.memorial-offerings__goods .btn {
+  flex: none;
+}
+.memorial-offerings__missing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+.memorial-offerings__goods a {
+  color: var(--accent-cyan);
+}

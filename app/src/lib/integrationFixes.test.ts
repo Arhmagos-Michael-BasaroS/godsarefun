@@ -100,7 +100,7 @@ describe('the devnet showcase spaces are the ones opened on-chain (open-devnet-s
 });
 
 // ---- the money-path review, 2026-12-12 ----
-import { itemIdsToScan, recipientAtaKeys } from './shrineClient';
+import { itemIdsToScan } from './shrineClient';
 
 describe('items: the newest are always read (a Shrine past 32 listings hid its new items)', () => {
   it('reads every id while there are at most 100', () => {
@@ -122,17 +122,9 @@ describe('a listing that raced another one reads in plain words', () => {
   });
 });
 
-describe('the recipients of a buy', () => {
-  it('are the keeper (or the treasury when there is none), the creator and the treasury, without duplicates', () => {
-    const treasury = Keypair.generate().publicKey;
-    const creator = Keypair.generate().publicKey;
-    const mint = Keypair.generate().publicKey;
-    const config = { treasury } as never;
-    const noKeeper = { keeper: PublicKey.default, graceMint: mint } as never;
-    const item = { creator } as never;
-    expect(recipientAtaKeys(config, noKeeper, item)).toHaveLength(2); // keeper → treasury, deduplicated
-    const keeper = Keypair.generate().publicKey;
-    expect(recipientAtaKeys(config, { keeper, graceMint: mint } as never, item)).toHaveLength(3);
+describe("a coin that is sold out in the program's old version", () => {
+  it('asks for a reload too', () => {
+    expect(formatShrineError(new Error('failed on-chain: custom program error: 0x1780'))).toMatch(/reload/i);
   });
 });
 

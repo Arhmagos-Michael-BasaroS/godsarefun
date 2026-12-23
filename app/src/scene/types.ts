@@ -122,6 +122,8 @@ export interface AltarRelicItem {
   name: string;
   slot: 'candle' | 'talisman' | 'incense' | 'statue' | 'furniture' | 'cloth' | 'relic';
   tierValue: number;
+  /** A memorial's keepsake, with the words that stand under it. It never counts for Power. */
+  keepsake?: string;
   imageUri?: string;
   design?: OfferingDesign;
   relicType?: 'talisman' | 'artifact' | 'blessing_scroll';

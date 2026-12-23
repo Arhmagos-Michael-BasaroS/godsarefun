@@ -9,21 +9,19 @@ import {
   SHRINE_PROGRAM_ID,
 } from '../config/shrine';
 import {
-  buildBuyTx,
+  buildPurchaseTx,
   buildListItemIx,
   buildOpenAndPrayTx,
   buildQuoteMessage,
-  computeBuyMaxLamports,
   decodeConfigAccount,
   decodeCoreAssetV1,
   decodeItemAccount,
   decodeSpaceStateAccount,
   decodeWorshipperAccount,
-  deriveAssociatedTokenAddress,
   deriveAuthorityPda,
   deriveConfigPda,
   deriveSpacePda,
-  feeOnLamports,
+  purchaseMaxLamports,
   formatShrineError,
   usdCentsToLamports,
   validateListItemInput,
@@ -31,6 +29,9 @@ import {
   type DecodedItem,
   type DecodedSpaceState,
 } from './shrineClient';
+
+/** From the program's own IDL. */
+const PURCHASE_DISCRIMINATOR = [21, 93, 113, 154, 193, 160, 242, 168];
 
 function encodeBorshStr(text: string): Uint8Array {
   const raw = new TextEncoder().encode(text);
@@ -82,13 +83,10 @@ describe('PDA derivations match live devnet deploy record', () => {
 });
 
 describe('St1 curve math & quote layout', () => {
-  it('rounds USD cents -> lamports up and computes floored 1% fee', () => {
-    // $1.00 (100 cents) at $200.00/SOL (200_000_000 micro-USD) = 0.005 SOL = 5_000_000 lamports
-    const val = usdCentsToLamports(100n, 200_000_000n);
-    expect(val).toBe(5_000_000n);
-    expect(feeOnLamports(val, 100)).toBe(50_000n);
-    // 1.5% slippage above 5_050_000 = 5_125_750
-    expect(computeBuyMaxLamports(100n, 200_000_000n, 100, 150)).toBe(5_125_750n);
+  it('rounds USD cents -> lamports up; the most a purchase may cost is the price and 1.5%, no fee on top', () => {
+    expect(usdCentsToLamports(100n, 200_000_000n)).toBe(5_000_000n);
+    expect(usdCentsToLamports(100n, 57_720_000n)).toBe(17_325_018n);
+    expect(purchaseMaxLamports(100n, 200_000_000n)).toBe(5_075_000n);
   });
 
   it('builds exact 36-byte Ed25519 quote message matching quote.rs', () => {
@@ -120,7 +118,7 @@ describe('Instruction & transaction builders', () => {
     expect(openOnlyTx.instructions).toHaveLength(2);
   });
 
-  it('builds ComputeBudget -> unique ATAs -> Ed25519 -> buy in exact order', () => {
+  it('builds ComputeBudget -> Ed25519 -> purchase in exact order, in one transaction', () => {
     const buyer = Keypair.generate().publicKey;
     const keeper = Keypair.generate().publicKey;
     const creator = Keypair.generate().publicKey;
@@ -204,73 +202,37 @@ describe('Instruction & transaction builders', () => {
       quoteSigner: DEVNET_QUOTE_SIGNER.toBase58(),
     };
 
-    // Path 1: At least keeper ATA already exists -> fits inside single 1232-byte legacy transaction
-    const keeperAta = deriveAssociatedTokenAddress(keeper, graceMint);
-    const single = buildBuyTx({
-      buyer,
-      config,
-      space,
-      item,
-      destination: 'Keep',
-      quote: quotePayload,
-      rentTopUp: null,
-      existingAtas: new Set([keeperAta.toBase58()]),
-    });
-
-    expect(single.prepTransaction).toBeNull();
-    // 1 ComputeBudget + 2 remaining ATAs (creator, treasury) + 1 Ed25519 + 1 buy = 5
-    expect(single.transaction.instructions).toHaveLength(5);
-    const edIx = single.transaction.instructions[3];
-    expect(edIx.programId.toBase58()).toBe('Ed25519SigVerify111111111111111111111111111');
+    const args = { buyer, config, space, item, destination: 'Keep', quote: quotePayload, rentTopUp: null } as const;
+    const { transaction, assetKeypair, maxLamports } = buildPurchaseTx(args);
+    expect(maxLamports).toBe(5_075_000n); // $1 at $200, and at most 1.5% more
+    expect(transaction.instructions.map((ix) => ix.programId.toBase58())).toEqual([
+      'ComputeBudget111111111111111111111111111111',
+      'Ed25519SigVerify111111111111111111111111111',
+      SHRINE_PROGRAM_ID.toBase58(),
+    ]);
+    const edIx = transaction.instructions[1];
     const edView = new DataView(edIx.data.buffer, edIx.data.byteOffset, edIx.data.byteLength);
     expect(edView.getUint16(12, true)).toBe(36); // msg_len
     expect(edView.getUint16(14, true)).toBe(65535); // msg_ix = u16::MAX
 
-    const buyIx = single.transaction.instructions[4];
-    expect(buyIx.programId.equals(SHRINE_PROGRAM_ID)).toBe(true);
-    expect(buyIx.keys).toHaveLength(20); // 17 named + 3 remaining_accounts
-    expect(buyIx.keys[10].pubkey.equals(single.assetKeypair.publicKey)).toBe(true);
-    expect(buyIx.keys[10].isSigner).toBe(true);
+    const ix = transaction.instructions[2];
+    expect(Array.from(ix.data.subarray(0, 8))).toEqual(PURCHASE_DISCRIMINATOR);
+    expect(ix.data[16]).toBe(0); // Keep
+    expect(new DataView(ix.data.buffer, ix.data.byteOffset, ix.data.byteLength).getBigUint64(33, true)).toBe(maxLamports);
+    expect(ix.keys).toHaveLength(14);
+    const at = (n: number) => [ix.keys[n].pubkey.toBase58(), ix.keys[n].isWritable, ix.keys[n].isSigner];
+    // Whoever is paid: the artist, the keeper, We. All wallets, and no account of the coin anywhere.
+    expect([at(5), at(6), at(7)]).toEqual([creator, keeper, treasury].map((k) => [k.toBase58(), true, false]));
+    expect(at(8)).toEqual([assetKeypair.publicKey.toBase58(), true, true]);
+    expect(ix.keys.map((k) => k.pubkey.toBase58())).not.toContain(space.graceMint.toBase58());
 
-    single.transaction.recentBlockhash = PublicKey.default.toBase58();
-    const singleBytes = single.transaction.serialize({
-      requireAllSignatures: false,
-      verifySignatures: false,
-    });
-    expect(singleBytes.length).toBeLessThanOrEqual(1232);
+    // A space that names no keeper: the program's own id stands in that place, and it isn't writable.
+    const noKeeper = buildPurchaseTx({ ...args, space: { ...space, keeper: PublicKey.default } }).transaction.instructions[2];
+    expect([noKeeper.keys[6].pubkey.toBase58(), noKeeper.keys[6].isWritable]).toEqual([SHRINE_PROGRAM_ID.toBase58(), false]);
 
-    // Path 2: All 3 distinct non-treasury ATAs uninitialized -> auto-splits prep ATA tx to obey 1232B MTU
-    const split = buildBuyTx({
-      buyer,
-      config,
-      space,
-      item,
-      destination: 'Keep',
-      quote: quotePayload,
-      rentTopUp: null,
-    });
-
-    expect(split.prepTransaction).not.toBeNull();
-    expect(split.prepTransaction!.instructions).toHaveLength(3);
-    split.prepTransaction!.recentBlockhash = PublicKey.default.toBase58();
-    expect(
-      split.prepTransaction!.serialize({
-        requireAllSignatures: false,
-        verifySignatures: false,
-      }).length
-    ).toBeLessThanOrEqual(1232);
-
-    expect(split.transaction.instructions).toHaveLength(3); // ComputeBudget -> Ed25519 -> buy
-    expect(split.transaction.instructions[1].programId.toBase58()).toBe(
-      'Ed25519SigVerify111111111111111111111111111'
-    );
-    split.transaction.recentBlockhash = PublicKey.default.toBase58();
-    expect(
-      split.transaction.serialize({
-        requireAllSignatures: false,
-        verifySignatures: false,
-      }).length
-    ).toBeLessThanOrEqual(1232);
+    transaction.recentBlockhash = PublicKey.default.toBase58();
+    expect(transaction.serialize({ requireAllSignatures: false, verifySignatures: false }).length).toBeLessThanOrEqual(1232);
+    expect(() => buildPurchaseTx({ ...args, quote: { ...quotePayload, quoteSigner: buyer.toBase58() } })).toThrow(/quote signer/i);
   });
 
   it('validates list_item inputs and encodes Borsh args cleanly', () => {

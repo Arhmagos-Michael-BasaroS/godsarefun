@@ -157,7 +157,8 @@ export function computeAltarPowerSummary(
   relics: readonly AltarRelicItem[],
   verificationTier: VerificationTier = 'wallet'
 ): AltarPowerSummary {
-  const ggf = relics.reduce((sum, relic) => {
+  // Nobody climbs by giving at a memorial: a keepsake counts nothing.
+  const ggf = relics.filter((relic) => !relic.keepsake).reduce((sum, relic) => {
     const val = Number.isFinite(relic.tierValue) ? relic.tierValue : 20;
     return sum + Math.max(10, Math.round(val > 0 ? val : 20));
   }, 0);

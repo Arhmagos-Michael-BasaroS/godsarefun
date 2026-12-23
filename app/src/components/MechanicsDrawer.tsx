@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { EACH_PERCENT, US_PERCENT, ofHundred } from '../lib/shares';
 
 interface MechanicsDrawerProps {
   open: boolean;
@@ -72,6 +73,16 @@ export function MechanicsDrawer({ open, onClose }: MechanicsDrawerProps) {
               When making an offering you choose <strong>Keep</strong> (unlit collectible on your
               Altar) or <strong>Offer / Gift</strong> (illuminates the Shrine and remains as a
               commemorative ember).
+            </p>
+          </section>
+
+          <section className="mechanic-card">
+            <h3>Where Your Payment Goes</h3>
+            <p>
+              The cost You see is the whole cost, plus Solana&apos;s network cost. Of every $100, {ofHundred(EACH_PERCENT)} goes
+              to the artist, {ofHundred(EACH_PERCENT)} to the keeper of the space, and {ofHundred(US_PERCENT)} to Us. It&apos;s
+              the same in every Temple, Shrine and memorial. In a Temple or a Shrine, the artist is paid in SOL in the same
+              moment as the sale. Today We keep all open spaces.
             </p>
           </section>
 

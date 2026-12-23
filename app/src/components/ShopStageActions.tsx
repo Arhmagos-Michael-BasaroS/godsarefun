@@ -4,12 +4,10 @@ import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { DEVNET_LIVE_SPACES, devnetExplorerUrl } from '../config/shrine';
 import type { ShopItem } from '../lib/magicShop';
 import {
-  buildBuyTx,
+  buildPurchaseTx,
   buildRentTopUpIx,
   deriveWorshipperPda,
-  fetchExistingRecipientAtas,
   formatShrineError,
-  recipientAtaKeys,
   sendAndConfirm,
   type ShrineDestination,
 } from '../lib/shrineClient';
@@ -69,53 +67,22 @@ export function ShopStageActions({
     setTxResult(null);
 
     try {
-      const getQuote = async () => {
-        try {
-          return await fetchSignedSolUsdQuote();
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : '';
-          throw new Error(`Signed SOL/USD quote is unavailable right now${msg ? ` (${msg})` : ''}.`);
-        }
-      };
-
-      const quote = await getQuote();
-      const existingAtas = await fetchExistingRecipientAtas(
-        connection,
-        live.config,
-        live.space,
-        live.item
-      ).catch(() => new Set<string>());
-
+      const quote = await fetchSignedSolUsdQuote().catch((err: unknown) => {
+        const msg = err instanceof Error ? err.message : '';
+        throw new Error(`Signed SOL/USD quote is unavailable right now${msg ? ` (${msg})` : ''}.`);
+      });
       const destination: ShrineDestination =
         destinationMode === 'altar' ? 'Keep' : live.item.kind === 'Offering' ? 'Offer' : 'Gift';
-
       const record = deriveWorshipperPda(live.space.address, publicKey);
-      const buyArgs = {
-        rentTopUp: await buildRentTopUpIx(connection, publicKey, record),
+      const { transaction, assetKeypair } = buildPurchaseTx({
         buyer: publicKey,
         config: live.config,
         space: live.space,
         item: live.item,
         destination,
-      } as const;
-
-      let { prepTransaction, transaction, assetKeypair } = buildBuyTx({
-        ...buyArgs,
         quote,
-        existingAtas,
+        rentTopUp: await buildRentTopUpIx(connection, publicKey, record),
       });
-
-      if (prepTransaction) {
-        setStatusNote('Initializing recipient Grace token accounts (step 1 of 2)...');
-        await sendAndConfirm(sendTransaction, connection, prepTransaction);
-        const created = new Set(recipientAtaKeys(live.config, live.space, live.item).map((k) => k.toBase58()));
-        ({ prepTransaction, transaction, assetKeypair } = buildBuyTx({
-          ...buyArgs,
-          quote: await getQuote(),
-          existingAtas: created,
-        }));
-        setStatusNote('Confirming Magic Shop Core NFT placement (step 2 of 2)...');
-      }
 
       const signature = await sendAndConfirm(sendTransaction, connection, transaction, {
         signers: [assetKeypair],

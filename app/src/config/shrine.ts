@@ -6,9 +6,6 @@ export const SPL_TOKEN_PROGRAM_ID = new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWu
 export const SPL_TOKEN_2022_PROGRAM_ID = new PublicKey(
   'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'
 );
-export const ASSOCIATED_TOKEN_PROGRAM_ID = new PublicKey(
-  'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL'
-);
 export const INSTRUCTIONS_SYSVAR_ID = new PublicKey(
   'Sysvar1nstructions1111111111111111111111111'
 );
@@ -206,6 +203,15 @@ export const HIDDEN_LISTINGS: readonly { spaceId: string; itemId: bigint; reason
     reason: 'JUP Fan Talisman: a company brand (Jupiter) before it claims its Shrine',
   },
 ];
+
+/**
+ * The memorials that can take paid offerings, by the address of their page (/m/<slug>). The id on the chain is
+ * sha256("godsare.fun/memorial/<slug>"). Being listed here opens nothing: the page asks the chain, and shows offerings
+ * only when We opened that memorial there.
+ */
+export const MEMORIALS: Readonly<Record<string, { id: string; inMemoryOf: string }>> = {
+  'punch-vigil': { id: '3gkLGUGuqDNEqHng2SqXwp226F7xdfCNYcoqWJoCkFoA', inMemoryOf: 'Punch' },
+};
 
 /**
  * Formats a Solana Devnet Explorer URL for a transaction or account address.

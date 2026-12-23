@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { PublicKey } from '@solana/web3.js';
 import { DEVNET_LIVE_SPACES, devnetExplorerUrl } from '../config/shrine';
-import { computeArtistSplitPreview, validateUnbrandedListing, type SpaceOwnerStageId } from '../lib/magicShop';
+import { validateUnbrandedListing } from '../lib/magicShop';
+import { EACH_PERCENT, US_PERCENT, ofHundred } from '../lib/shares';
 import {
   prepareListItemTx,
   fetchSpaceState,
@@ -47,20 +48,6 @@ const STUDIO_PRESETS: readonly DrawerPreset[] = [
   },
 ];
 
-const SALES_TIER_CHOICES: ReadonlyArray<{ label: string; usd: number }> = [
-  { label: 'Initiate (55%)', usd: 0 },
-  { label: 'Adept (70%)', usd: 25_000 },
-  { label: 'Master (80%)', usd: 250_000 },
-  { label: 'Archon (90%)', usd: 1_500_000 },
-];
-
-const OWNER_STAGE_CHOICES: ReadonlyArray<{ id: SpaceOwnerStageId; label: string }> = [
-  { id: 'unclaimed', label: 'Unclaimed (0%)' },
-  { id: 'claimed', label: 'Claimed (50%)' },
-  { id: 'partner', label: 'Partner (75%)' },
-  { id: 'sovereign', label: 'Sovereign (90%)' },
-];
-
 export interface ListingStudioProps {
   open: boolean;
   onClose: () => void;
@@ -80,8 +67,6 @@ export function ListingStudio({ open, onClose, onOpenWalletModal, onListed }: Li
   const [listUri, setListUri] = useState(STUDIO_PRESETS[0].uri);
   const [listUsd, setListUsd] = useState(STUDIO_PRESETS[0].usd);
   const [listIntention, setListIntention] = useState(STUDIO_PRESETS[0].intention);
-  const [simSalesUsd, setSimSalesUsd] = useState<number>(0);
-  const [simOwnerStage, setSimOwnerStage] = useState<SpaceOwnerStageId>('claimed');
   const [listBusy, setListBusy] = useState(false);
   const [listStatus, setListStatus] = useState<string | null>(null);
   const [listTx, setListTx] = useState<{ signature: string; label: string } | null>(null);
@@ -107,11 +92,6 @@ export function ListingStudio({ open, onClose, onOpenWalletModal, onListed }: Li
     const val = Number(listUsd);
     return Number.isFinite(val) && val > 0 ? Math.round(val * 100) : 300;
   }, [listUsd]);
-
-  const splitPreview = useMemo(
-    () => computeArtistSplitPreview(parsedDrawerCents, simSalesUsd, simOwnerStage, false),
-    [parsedDrawerCents, simSalesUsd, simOwnerStage]
-  );
 
   const handleSubmitListing = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -203,7 +183,7 @@ export function ListingStudio({ open, onClose, onOpenWalletModal, onListed }: Li
           ))}
         </div>
 
-        <form className="shop-drawer__grid" onSubmit={(e) => void handleSubmitListing(e)}>
+        <form style={{ marginTop: '1rem' }} onSubmit={(e) => void handleSubmitListing(e)}>
           <div className="shop-drawer__fields">
             <div className="shop-form-row">
               <div className="shop-field">
@@ -328,6 +308,10 @@ export function ListingStudio({ open, onClose, onOpenWalletModal, onListed }: Li
               </div>
             )}
 
+            <p className="quiet-hint">
+              Of every $100, You receive {ofHundred(EACH_PERCENT)} and the keeper of the space {ofHundred(EACH_PERCENT)}. We take{' '}
+              {ofHundred(US_PERCENT)}. Today We keep all open spaces.
+            </p>
             <button
               type="submit"
               className="btn btn--primary btn--full"
@@ -340,84 +324,6 @@ export function ListingStudio({ open, onClose, onOpenWalletModal, onListed }: Li
                   : 'Connect Devnet Wallet to Publish'}
             </button>
           </div>
-
-          <aside className="split-preview" aria-label="Artist-first split calculator">
-            <h3>The artist-first split</h3>
-            <p className="helper-box helper-box--inline">Preview: this split is not in the on-chain program yet.</p>
-            <p className="quiet-hint">
-              Every sale burns 5% Grace and tithes 5% first. From the remaining 90%, your Creator Share is paid FIRST — verified owners split only from the remaining platform slice.
-            </p>
-
-            <span className="field-label">Your Artist Band</span>
-            <div className="split-pills" role="group" aria-label="Artist lifetime band">
-              {SALES_TIER_CHOICES.map((tier) => (
-                <button
-                  key={tier.label}
-                  type="button"
-                  className={`tab-btn tab-btn--sm${simSalesUsd === tier.usd ? ' tab-btn--active' : ''}`}
-                  onClick={() => setSimSalesUsd(tier.usd)}
-                >
-                  {tier.label}
-                </button>
-              ))}
-            </div>
-
-            <span className="field-label">Destination Space Verification</span>
-            <div className="split-pills" role="group" aria-label="Owner stage">
-              {OWNER_STAGE_CHOICES.map((st) => (
-                <button
-                  key={st.id}
-                  type="button"
-                  className={`tab-btn tab-btn--sm${simOwnerStage === st.id ? ' tab-btn--active' : ''}`}
-                  onClick={() => setSimOwnerStage(st.id)}
-                >
-                  {st.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="split-bar" aria-label="Percent split bar">
-              <span
-                className="split-bar__seg split-bar__seg--artist"
-                style={{ width: `${splitPreview.artistPct}%` }}
-                title={`Crafter ${splitPreview.artistPct}%`}
-              />
-              <span
-                className="split-bar__seg split-bar__seg--owner"
-                style={{ width: `${splitPreview.ownerPct}%` }}
-                title={`Space Owner ${splitPreview.ownerPct}%`}
-              />
-              <span
-                className="split-bar__seg split-bar__seg--platform"
-                style={{ width: `${splitPreview.platformPct}%` }}
-                title={`Platform ${splitPreview.platformPct}%`}
-              />
-              <span
-                className="split-bar__seg split-bar__seg--burn"
-                style={{ width: `${splitPreview.burnPct + splitPreview.tithePct}%` }}
-                title="Burn + Tithe 10%"
-              />
-            </div>
-
-            <ul className="split-legend">
-              <li>
-                <span><i className="split-swatch split-swatch--artist" />Crafter ({splitPreview.artistTierLabel})</span>
-                <strong>{splitPreview.artistPct}% (${(splitPreview.artistCents / 100).toFixed(2)})</strong>
-              </li>
-              <li>
-                <span><i className="split-swatch split-swatch--owner" />Verified Owner</span>
-                <strong>{splitPreview.ownerPct}% (${(splitPreview.ownerCents / 100).toFixed(2)})</strong>
-              </li>
-              <li>
-                <span><i className="split-swatch split-swatch--platform" />Open Shop Platform</span>
-                <strong>{splitPreview.platformPct}% (${(splitPreview.platformCents / 100).toFixed(2)})</strong>
-              </li>
-              <li>
-                <span><i className="split-swatch split-swatch--burn" />5% Burn + 5% Tithe</span>
-                <strong>10% (${((splitPreview.burnCents + splitPreview.titheCents) / 100).toFixed(2)})</strong>
-              </li>
-            </ul>
-          </aside>
         </form>
       </section>
     </div>

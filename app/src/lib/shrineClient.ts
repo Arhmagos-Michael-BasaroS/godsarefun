@@ -9,7 +9,6 @@ import {
   type Connection,
 } from '@solana/web3.js';
 import {
-  ASSOCIATED_TOKEN_PROGRAM_ID,
   DEVNET_RELICS_COLLECTION,
   HIDDEN_LISTINGS,
   INSTRUCTIONS_SYSVAR_ID,
@@ -26,6 +25,7 @@ import {
   fetchCoreJsonMetadata,
   normalizeAssetUri,
 } from './cardMetadata';
+import { keepsakeText } from './keepsake';
 import type { SignedSolUsdQuote } from './workerApi';
 
 const textEncoder = new TextEncoder();
@@ -47,7 +47,7 @@ const QUOTE_DOMAIN = textEncoder.encode('godsarefun:solusd:v1');
 const IX_DISC_OPEN_SHRINE = Uint8Array.from([48, 250, 59, 145, 58, 100, 207, 1]);
 const IX_DISC_PRAY = Uint8Array.from([88, 246, 56, 141, 43, 59, 70, 148]);
 const IX_DISC_LIST_ITEM = Uint8Array.from([174, 245, 22, 211, 228, 103, 121, 13]);
-const IX_DISC_BUY = Uint8Array.from([102, 6, 61, 18, 1, 218, 235, 234]);
+const IX_DISC_PURCHASE = Uint8Array.from([21, 93, 113, 154, 193, 160, 242, 168]);
 
 const ACC_DISC_CONFIG = [155, 12, 170, 224, 30, 250, 204, 130];
 const ACC_DISC_SPACE_STATE = [99, 165, 59, 158, 149, 129, 101, 195];
@@ -180,13 +180,13 @@ export interface OnChainSpaceBundle {
 // PDA derivations
 // ---------------------------------------------------------------------------
 
-function u64LeBytes(value: bigint): Uint8Array {
+export function u64LeBytes(value: bigint): Uint8Array {
   const buf = new Uint8Array(8);
   new DataView(buf.buffer).setBigUint64(0, value, true);
   return buf;
 }
 
-function i64LeBytes(value: bigint): Uint8Array {
+export function i64LeBytes(value: bigint): Uint8Array {
   const buf = new Uint8Array(8);
   new DataView(buf.buffer).setBigInt64(0, value, true);
   return buf;
@@ -264,18 +264,11 @@ export function deriveWorshipperPda(
   )[0];
 }
 
-export function deriveAssociatedTokenAddress(owner: PublicKey, mint: PublicKey): PublicKey {
-  return PublicKey.findProgramAddressSync(
-    [owner.toBytes(), SPL_TOKEN_PROGRAM_ID.toBytes(), mint.toBytes()],
-    ASSOCIATED_TOKEN_PROGRAM_ID
-  )[0];
-}
-
 // ---------------------------------------------------------------------------
 // Borsh reader & writer
 // ---------------------------------------------------------------------------
 
-class BorshReader {
+export class BorshReader {
   private readonly view: DataView;
   private readonly bytes: Uint8Array;
   private offset = 0;
@@ -541,23 +534,10 @@ export function usdCentsToLamports(usdCents: bigint, solUsdMicro: bigint): bigin
   return (num + solUsdMicro - 1n) / solUsdMicro;
 }
 
-/**
- * Matches `math.rs::fee_on`: floored curve fee on top of item value.
- */
-export function feeOnLamports(valueLamports: bigint, feeBps: number): bigint {
-  return (valueLamports * BigInt(feeBps)) / BPS;
-}
-
-export function computeBuyMaxLamports(
-  usdCents: bigint,
-  solUsdMicro: bigint,
-  feeBps: number,
-  slippageBps = 100
-): bigint {
-  const value = usdCentsToLamports(usdCents, solUsdMicro);
-  const fee = feeOnLamports(value, feeBps);
-  const total = value + fee;
-  return total + (total * BigInt(slippageBps)) / BPS;
+/** The most a purchase may cost: the price at the signed rate, and a little room if the rate is read again. */
+export function purchaseMaxLamports(usdCents: bigint, solUsdMicro: bigint, slippageBps = 150): bigint {
+  const price = usdCentsToLamports(usdCents, solUsdMicro);
+  return price + (price * BigInt(slippageBps)) / BPS;
 }
 
 export function buildQuoteMessage(solUsdMicro: bigint, expiresAt: bigint): Uint8Array {
@@ -596,7 +576,7 @@ export function validateListItemInput(
   return null;
 }
 
-function concatBytes(chunks: Uint8Array[]): Uint8Array {
+export function concatBytes(chunks: Uint8Array[]): Uint8Array {
   const total = chunks.reduce((acc, c) => acc + c.length, 0);
   const out = new Uint8Array(total);
   let offset = 0;
@@ -620,29 +600,9 @@ function encodeBorshString(value: string): Uint8Array {
 
 type IxData = NonNullable<ConstructorParameters<typeof TransactionInstruction>[0]['data']>;
 
-function toIxData(bytes: Uint8Array): IxData {
+export function toIxData(bytes: Uint8Array): IxData {
   const g = globalThis as { Buffer?: { from(input: Uint8Array): unknown } };
   return (g.Buffer ? g.Buffer.from(bytes) : bytes) as IxData;
-}
-
-export function createAssociatedTokenAccountIdempotentIx(
-  payer: PublicKey,
-  owner: PublicKey,
-  mint: PublicKey
-): TransactionInstruction {
-  const ata = deriveAssociatedTokenAddress(owner, mint);
-  return new TransactionInstruction({
-    programId: ASSOCIATED_TOKEN_PROGRAM_ID,
-    keys: [
-      { pubkey: payer, isSigner: true, isWritable: true },
-      { pubkey: ata, isSigner: false, isWritable: true },
-      { pubkey: owner, isSigner: false, isWritable: false },
-      { pubkey: mint, isSigner: false, isWritable: false },
-      { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
-      { pubkey: SPL_TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
-    ],
-    data: toIxData(Uint8Array.from([1])),
-  });
 }
 
 export function buildOpenShrineIx(
@@ -817,186 +777,78 @@ function destinationByte(kind: ShrineItemKind, destination: ShrineDestination): 
   throw new Error('Offerings can be Kept or Offered; Relics can be Kept or Gifted.');
 }
 
-const MAX_LEGACY_TX_BYTES = 1232;
-
-function fitsLegacyTxMtu(tx: Transaction): boolean {
-  const prevBlockhash = tx.recentBlockhash;
-  try {
-    tx.recentBlockhash = PublicKey.default.toBase58();
-    const serialized = tx.serialize({
-      requireAllSignatures: false,
-      verifySignatures: false,
-    });
-    return serialized.length <= MAX_LEGACY_TX_BYTES;
-  } catch {
-    return false;
-  } finally {
-    tx.recentBlockhash = prevBlockhash;
-  }
-}
-
-/** The Grace token accounts a buy pays: the keeper (the treasury when there is none), the creator, the treasury. */
-export function recipientAtaKeys(
-  config: Pick<DecodedConfig, 'treasury'>,
-  space: Pick<DecodedSpaceState, 'keeper' | 'graceMint'>,
-  item: Pick<DecodedItem, 'creator'>
-): PublicKey[] {
-  const hasKeeper = !space.keeper.equals(PublicKey.default);
-  const keeperOwner = hasKeeper ? space.keeper : config.treasury;
-  const unique = new Map<string, PublicKey>();
-  for (const owner of [keeperOwner, item.creator, config.treasury]) {
-    const ata = deriveAssociatedTokenAddress(owner, space.graceMint);
-    unique.set(ata.toBase58(), ata);
-  }
-  return Array.from(unique.values());
-}
-
-export async function fetchExistingRecipientAtas(
-  connection: Connection,
-  config: DecodedConfig,
-  space: DecodedSpaceState,
-  item: DecodedItem
-): Promise<Set<string>> {
-  const keys = recipientAtaKeys(config, space, item);
-  const infos = await connection.getMultipleAccountsInfo(keys, 'confirmed');
-  const existing = new Set<string>();
-  for (let i = 0; i < keys.length; i += 1) {
-    if (infos[i]) {
-      existing.add(keys[i].toBase58());
-    }
-  }
-  return existing;
-}
-
-export function buildBuyTx(params: {
+/**
+ * One purchase, one transaction: everyone is paid in SOL inside it (freeze v1.16), so no seller needs a coin account and
+ * there is no preparation step. Order: compute budget, the rent top-up, the signed quote (which must directly precede
+ * `purchase`), the purchase.
+ */
+export function buildPurchaseTx(params: {
   buyer: PublicKey;
-  config: DecodedConfig;
-  space: DecodedSpaceState;
-  item: DecodedItem;
+  config: Pick<DecodedConfig, 'treasury' | 'quoteSigner' | 'collection'>;
+  space: Pick<DecodedSpaceState, 'address' | 'keeper'>;
+  item: Pick<DecodedItem, 'address' | 'itemId' | 'kind' | 'usdCents' | 'creator'>;
   destination: ShrineDestination;
   quote: SignedSolUsdQuote;
   /** From `buildRentTopUpIx` for the buyer's record at this space. Required, so that no page can forget it. */
   rentTopUp: TransactionInstruction | null;
-  existingAtas?: ReadonlySet<string>;
   assetKeypair?: Keypair;
-  slippageBps?: number;
   programId?: PublicKey;
-}): {
-  prepTransaction: Transaction | null;
-  transaction: Transaction;
-  assetKeypair: Keypair;
-  maxLamports: bigint;
-} {
+}): { transaction: Transaction; assetKeypair: Keypair; maxLamports: bigint } {
   const programId = params.programId ?? SHRINE_PROGRAM_ID;
   const assetKeypair = params.assetKeypair ?? Keypair.generate();
-
-  if (params.quote.quoteSigner !== params.config.quoteSigner.toBase58()) {
+  const { buyer, config, space, item, quote } = params;
+  if (quote.quoteSigner !== config.quoteSigner.toBase58()) {
     throw new Error('Quote signer key does not match on-chain shrine config.');
   }
+  const maxLamports = purchaseMaxLamports(item.usdCents, quote.solUsdMicro);
+  const hasKeeper = !space.keeper.equals(PublicKey.default);
 
-  const dest = destinationByte(params.item.kind, params.destination);
-  const maxLamports = computeBuyMaxLamports(
-    params.item.usdCents,
-    params.quote.solUsdMicro,
-    params.space.curve.feeBps,
-    params.slippageBps ?? 150
-  );
-
-  const configPda = deriveConfigPda(programId);
-  const authorityPda = deriveAuthorityPda(programId);
-  const spacePda = params.space.address;
-  const itemPda = params.item.address;
-  const creatorStatsPda = deriveCreatorPda(params.item.creator, programId);
-  const worshipperPda = deriveWorshipperPda(spacePda, params.buyer, programId);
-  const curveVaultPda = deriveCurveVaultPda(spacePda, programId);
-  const titheVaultPda = deriveTitheVaultPda(spacePda, programId);
-
-  const hasKeeper = !params.space.keeper.equals(PublicKey.default);
-  const keeperOwner = hasKeeper ? params.space.keeper : params.config.treasury;
-
-  const keeperAta = deriveAssociatedTokenAddress(keeperOwner, params.space.graceMint);
-  const creatorAta = deriveAssociatedTokenAddress(params.item.creator, params.space.graceMint);
-  const treasuryAta = deriveAssociatedTokenAddress(params.config.treasury, params.space.graceMint);
-
-  const uniqueMissingOwners = new Map<string, PublicKey>();
-  for (const owner of [keeperOwner, params.item.creator, params.config.treasury]) {
-    const ataKey = deriveAssociatedTokenAddress(owner, params.space.graceMint).toBase58();
-    if (!params.existingAtas?.has(ataKey)) {
-      uniqueMissingOwners.set(owner.toBase58(), owner);
-    }
-  }
-
-  const missingAtaIxs = Array.from(uniqueMissingOwners.values()).map((owner) =>
-    createAssociatedTokenAccountIdempotentIx(params.buyer, owner, params.space.graceMint)
-  );
-
-  const computeIx = ComputeBudgetProgram.setComputeUnitLimit({ units: 300_000 });
-
-  // Ed25519 quote verification instruction MUST directly precede `buy`.
-  const message = buildQuoteMessage(params.quote.solUsdMicro, params.quote.expiresAt);
-  const ed25519Ix = Ed25519Program.createInstructionWithPublicKey({
-    publicKey: params.config.quoteSigner.toBytes(),
-    message,
-    signature: params.quote.signature,
-  });
-
-  const buyData = concatBytes([
-    IX_DISC_BUY,
-    u64LeBytes(params.item.itemId),
-    Uint8Array.from([dest]),
-    u64LeBytes(params.quote.solUsdMicro),
-    i64LeBytes(params.quote.expiresAt),
-    u64LeBytes(maxLamports),
-  ]);
-
-  const buyIx = new TransactionInstruction({
+  const purchaseIx = new TransactionInstruction({
     programId,
     keys: [
-      { pubkey: params.buyer, isSigner: true, isWritable: true },
-      { pubkey: configPda, isSigner: false, isWritable: false },
-      { pubkey: spacePda, isSigner: false, isWritable: true },
-      { pubkey: itemPda, isSigner: false, isWritable: true },
-      { pubkey: creatorStatsPda, isSigner: false, isWritable: true },
-      { pubkey: worshipperPda, isSigner: false, isWritable: true },
-      { pubkey: params.space.graceMint, isSigner: false, isWritable: true },
-      { pubkey: curveVaultPda, isSigner: false, isWritable: true },
-      { pubkey: titheVaultPda, isSigner: false, isWritable: true },
-      { pubkey: params.config.treasury, isSigner: false, isWritable: true },
+      { pubkey: buyer, isSigner: true, isWritable: true },
+      { pubkey: deriveConfigPda(programId), isSigner: false, isWritable: false },
+      { pubkey: space.address, isSigner: false, isWritable: true },
+      { pubkey: item.address, isSigner: false, isWritable: true },
+      { pubkey: deriveWorshipperPda(space.address, buyer, programId), isSigner: false, isWritable: true },
+      { pubkey: item.creator, isSigner: false, isWritable: true },
+      // No keeper named = the program's own id in this place (Anchor's way to leave an account out). We look after such a
+      // space, and the program pays that part to the treasury.
+      hasKeeper
+        ? { pubkey: space.keeper, isSigner: false, isWritable: true }
+        : { pubkey: programId, isSigner: false, isWritable: false },
+      { pubkey: config.treasury, isSigner: false, isWritable: true },
       { pubkey: assetKeypair.publicKey, isSigner: true, isWritable: true },
-      { pubkey: params.config.collection, isSigner: false, isWritable: true },
-      { pubkey: authorityPda, isSigner: false, isWritable: false },
+      { pubkey: config.collection, isSigner: false, isWritable: true },
+      { pubkey: deriveAuthorityPda(programId), isSigner: false, isWritable: false },
       { pubkey: INSTRUCTIONS_SYSVAR_ID, isSigner: false, isWritable: false },
-      { pubkey: SPL_TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
       { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
       { pubkey: MPL_CORE_PROGRAM_ID, isSigner: false, isWritable: false },
-      // remaining_accounts in exact order: [keeperATA, creatorATA, treasuryATA]
-      { pubkey: keeperAta, isSigner: false, isWritable: true },
-      { pubkey: creatorAta, isSigner: false, isWritable: true },
-      { pubkey: treasuryAta, isSigner: false, isWritable: true },
     ],
-    data: toIxData(buyData),
+    data: toIxData(
+      concatBytes([
+        IX_DISC_PURCHASE,
+        u64LeBytes(item.itemId),
+        Uint8Array.from([destinationByte(item.kind, params.destination)]),
+        u64LeBytes(quote.solUsdMicro),
+        i64LeBytes(quote.expiresAt),
+        u64LeBytes(maxLamports),
+      ])
+    ),
   });
 
-  // In front of the quote (which must directly precede `buy`), and always in the purchase itself, never in the
-  // preparation step: a visitor who stops halfway has paid nothing extra.
-  const topUpIxs = params.rentTopUp ? [params.rentTopUp] : [];
-  const combinedTx = new Transaction();
-  combinedTx.add(computeIx, ...topUpIxs, ...missingAtaIxs, ed25519Ix, buyIx);
-  combinedTx.feePayer = params.buyer;
-
-  if (missingAtaIxs.length === 0 || fitsLegacyTxMtu(combinedTx)) {
-    return { prepTransaction: null, transaction: combinedTx, assetKeypair, maxLamports };
-  }
-
-  const prepTransaction = new Transaction();
-  prepTransaction.add(...missingAtaIxs);
-  prepTransaction.feePayer = params.buyer;
-
-  const buyOnlyTx = new Transaction();
-  buyOnlyTx.add(computeIx, ...topUpIxs, ed25519Ix, buyIx);
-  buyOnlyTx.feePayer = params.buyer;
-
-  return { prepTransaction, transaction: buyOnlyTx, assetKeypair, maxLamports };
+  const transaction = new Transaction().add(ComputeBudgetProgram.setComputeUnitLimit({ units: 200_000 })); // it measures 54,000
+  if (params.rentTopUp) transaction.add(params.rentTopUp);
+  transaction.add(
+    Ed25519Program.createInstructionWithPublicKey({
+      publicKey: config.quoteSigner.toBytes(),
+      message: buildQuoteMessage(quote.solUsdMicro, quote.expiresAt),
+      signature: quote.signature,
+    }),
+    purchaseIx
+  );
+  transaction.feePayer = buyer;
+  return { transaction, assetKeypair, maxLamports };
 }
 
 // ---------------------------------------------------------------------------
@@ -1051,10 +903,10 @@ export async function fetchCoreAssetsByOwner(
     ],
   });
 
-  const decodedRows: DecodedCoreAsset[] = [];
+  const decodedRows: (DecodedCoreAsset & { keepsake: string | null })[] = [];
   for (const row of accounts) {
     const decoded = decodeCoreAssetV1(row.pubkey, row.account.data);
-    if (decoded) decodedRows.push(decoded);
+    if (decoded) decodedRows.push({ ...decoded, keepsake: keepsakeText(row.account.data) });
   }
 
   const shouldFetchMeta = options?.fetchMetadata !== false;
@@ -1085,6 +937,7 @@ export async function fetchCoreAssetsByOwner(
         name: card.name,
         slot,
         tierValue: cardTierToValue(card.tier),
+        keepsake: decoded.keepsake ?? undefined,
         imageUri,
         relicType: slot === 'talisman' ? 'talisman' : 'artifact',
         card,
@@ -1251,11 +1104,22 @@ const SHRINE_ERROR_MESSAGES: Record<number, string> = {
   6013: 'The signed SOL/USD quote expired. Please retry.',
   6014: 'The SOL/USD rate was outside allowed bounds.',
   6015: 'SOL/USD rate moved beyond the slippage guard. Please retry.',
-  6016: 'This demo curve has reached its 800M Grace cap.',
+  // Only the program before freeze v1.16 answers this: today a coin never refuses a purchase.
+  6016: "This space's coin is sold out in the old version. Please reload the page and try again.",
   6019: 'Arithmetic overflow.',
   6020: 'Already lit a daily prayer lantern at this Shrine today (resets at 00:00 UTC).',
-  6021: 'A recipient Grace token account did not match.',
+  6021: 'A payment address did not match. Please reload the page.',
   6023: 'The Relics collection is not initialized on config.',
+  6025: "This kind of memorial can't be opened yet.",
+  6026: 'This memorial is closed. Offerings still waiting here can be refunded at any time.',
+  6027: 'Offerings are not on sale at this memorial.',
+  6028: 'You already lit a candle here today.',
+  6029: 'An offering is final. It can go back only when this memorial is closed.',
+  6030: 'This payment is still waiting. It is released at least 3 days after the sale.',
+  6031: "The memorial's escrow holds less than it owes, so nothing was paid out.",
+  6032: 'A keeper needs a share of at most half, and a share needs a keeper.',
+  6033: 'There is nothing to collect yet.',
+  6034: "A wallet that shares in this sale can't receive its part yet, so nothing was sold.",
   // Anchor ConstraintSeeds: the item id moved on (someone listed at the same moment).
   2006: 'Someone just listed an item in this Shrine. Please try again.',
 };
