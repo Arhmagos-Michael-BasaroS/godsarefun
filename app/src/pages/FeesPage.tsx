@@ -101,8 +101,8 @@ export function FeesPage() {
         </h2>
         <p>
           Only Our own candle and incense are sold there.{' '}
-          <strong>Whoever gives one receives a keepsake NFT for their own Altar.</strong> It stays in their wallet for good: it
-          can&apos;t be sold, passed on or removed.
+          <strong>Whoever gives one receives a keepsake NFT for their own Altar.</strong> It stays in their wallet: it can&apos;t be
+          sold or passed on.
         </p>
         <p>
           Of a $1 candle, the keeper receives <strong>{EACH_PERCENT} cents</strong> and We receive {EACH_PERCENT + US_PERCENT} cents.

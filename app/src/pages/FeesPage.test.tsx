@@ -22,7 +22,7 @@ describe('What We take', () => {
     'Memorials not open yet Only Our own candle and incense are sold there.', // until GO 5
     'Of a $1 candle, the keeper receives 47.5 cents and We receive 52.5 cents.',
     "The keeper's part waits 3 days after each sale, and in any case until the memorial is 7 days old.",
-    'Whoever gives one receives a keepsake NFT for their own Altar.',
+    "Whoever gives one receives a keepsake NFT for their own Altar. It stays in their wallet: it can't be sold or passed on.",
     'Every sale is final. There is one exception: if We close a memorial, its buyers can take back the money that is still waiting.',
   ])('says: %s', (sentence) => expect(words).toContain(sentence));
 
