@@ -1,6 +1,6 @@
 /**
- * Every number of a sale, in ONE place, and one rule for every Temple, Shrine and memorial (freeze v1.16; the amounts wait
- * for Arhmagos's plain yes). The program decides who is paid (`split_price` in programs/shrine/src/math.rs); this file only
+ * Every number of a sale, in ONE place, and one rule for every Temple, Shrine and memorial (freeze v1.16, agreed by
+ * Arhmagos on 23 Dec 2026). The program decides who is paid (`split_price` in programs/shrine/src/math.rs); this file only
  * says the same thing on the page. Whoever changes a share changes it there first, then here.
  */
 export const US_PERCENT = 5;
