@@ -71,6 +71,10 @@ pub mod shrine {
         instructions::pray::handle_pray(ctx)
     }
 
+    pub fn set_item_active(ctx: Context<SetItemActive>, active: bool) -> Result<()> {
+        instructions::list_item::handle_set_item_active(ctx, active)
+    }
+
     // ---- Memorials (freeze v1.15) ----
 
     pub fn set_memorial_goods(ctx: Context<SetMemorialGoods>, candle: MemorialGood, incense: MemorialGood) -> Result<()> {

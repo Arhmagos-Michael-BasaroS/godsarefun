@@ -13,7 +13,7 @@ Files on `/mnt/g` get mtimes **~84 s behind the WSL clock**, so cargo silently r
 cd ~/.cache/godsarefun-build/p1-src && export CARGO_TARGET_DIR=~/.cache/godsarefun-target/p1
 cargo build-sbf --arch v0 --manifest-path shrine/Cargo.toml --sbf-out-dir $CARGO_TARGET_DIR/deploy   # the twin for LiteSVM
 solana program dump CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d shrine/tests/fixtures/mpl_core.so --url devnet   # once; git-ignored
-cargo test -p shrine          # 16 unit (St1 vectors, quote cross-language) + 43 LiteSVM (real mpl-core + ed25519), 26 of them memorials
+cargo test -p shrine          # 16 unit (St1 vectors, quote cross-language) + 44 LiteSVM (real mpl-core + ed25519), 26 of them memorials
 ```
 
 **What is deployed is SBPF v3.** Devnet refuses new v0, v1 and v2 programs (SIMD-0500, December 2026). LiteSVM 0.10 can't load v3, so the logic tests run on a v0 twin of the same source, and `scripts/deploy-devnet.sh` checks the v3 build itself on a real validator (`--localnet`) before any deploy.
@@ -30,6 +30,7 @@ The SBF build reports three mpl-core functions over the 4 KB stack frame (`hooke
 | `init_space(space_id, kind, symbol, keeper)` | admin (G1) | a Temple (or non-token Shrine): Grace mint + vaults, 800M on the curve + 200M Effort Reserve, **mint authority → None** |
 | `open_shrine()` | anyone | a Token Shrine for `token_mint` (SPL Token / Token-2022 mint), no keeper; **idempotent**: prepend it to the first Pray/buy |
 | `list_item(kind, usd_cents, name, uri)` | anyone | an offering or relic at `item_id = space.next_item_id`; https/ar/ipfs URIs only |
+| `set_item_active(active)` | admin | the takedown: an item off sale, or back on. What was sold stays with its owners |
 | `buy(item_id, destination, sol_usd_micro, quote_expires_at, max_lamports)` | worshipper | see "The buy transaction" |
 | `sell(grace_in, min_lamports)` | Grace holder | back to the curve; **F1**: never more than the curve sold |
 | `pray()` | anyone | once per UTC day per space: Effort (daily cap, never beyond the reserve) + Astral + a `Prayed` event |

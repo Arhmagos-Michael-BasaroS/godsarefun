@@ -1998,6 +1998,79 @@
       ]
     },
     {
+      "name": "set_item_active",
+      "discriminator": [
+        156,
+        129,
+        134,
+        115,
+        161,
+        34,
+        79,
+        140
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "item",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  116,
+                  101,
+                  109
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "item.space",
+                "account": "Item"
+              },
+              {
+                "kind": "account",
+                "path": "item.item_id",
+                "account": "Item"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "active",
+          "type": "bool"
+        }
+      ]
+    },
+    {
       "name": "set_memorial",
       "discriminator": [
         179,
@@ -2466,6 +2539,19 @@
         26,
         211,
         113
+      ]
+    },
+    {
+      "name": "ItemSwitched",
+      "discriminator": [
+        192,
+        212,
+        71,
+        168,
+        14,
+        110,
+        215,
+        12
       ]
     },
     {
@@ -3043,6 +3129,26 @@
           },
           {
             "name": "is_relic",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ItemSwitched",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "space",
+            "type": "pubkey"
+          },
+          {
+            "name": "item_id",
+            "type": "u64"
+          },
+          {
+            "name": "active",
             "type": "bool"
           }
         ]

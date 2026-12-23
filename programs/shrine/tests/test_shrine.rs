@@ -539,6 +539,46 @@ fn buy_keep_mints_into_the_collection_and_splits_the_waterfall() {
     assert_eq!(item.sold, 1);
 }
 
+fn set_item_active_ix(admin: &Pubkey, space: Pubkey, id: u64, active: bool) -> Instruction {
+    Instruction::new_with_bytes(
+        shrine::ID,
+        &shrine::instruction::SetItemActive { active }.data(),
+        shrine::accounts::SetItemActive { admin: *admin, config: config_pda(), item: item_pda(&space, id) }.to_account_metas(None),
+    )
+}
+
+/// The takedown: an item can be taken off sale (stolen art, a claimed name) and put back. It touches nothing else.
+#[test]
+fn the_admin_takes_an_item_off_sale_and_puts_it_back() {
+    let mut env = setup();
+    let t = temple_with_relic(&mut env, 500);
+    let (buyer, admin) = (env.user(9), env.admin.insecure_clone());
+    let list = list_item_ix(&t.creator.pubkey(), t.space, 1, ItemKind::Relic, 700, "The Other Relic", "https://godsare.fun/relics/other.json");
+    env.send(&[list], &t.creator, &[]).expect("a second item");
+    let buy = |env: &mut Env, item_id: u64| {
+        let (asset, a) = (Keypair::new(), a_with(&default_buy(env, &t, Destination::Keep), |a| a.item_id = item_id));
+        let ixs = buy_ixs(env, &buyer.pubkey(), &asset.pubkey(), &a, &env.quote.insecure_clone());
+        env.send(&ixs, &buyer, &[&asset]).map(|_| asset.pubkey())
+    };
+    let kept = buy(&mut env, 0).expect("on sale");
+    // Not the artist, not the keeper, not a stranger.
+    for who in [&t.creator, &t.keeper, &buyer] {
+        let e = env.send(&[set_item_active_ix(&who.pubkey(), t.space, 0, false)], who, &[]).unwrap_err();
+        assert!(e.contains(&code(ShrineError::Unauthorized)), "{e}");
+    }
+    let before: Item = env.state(&item_pda(&t.space, 0));
+    env.send(&[set_item_active_ix(&admin.pubkey(), t.space, 0, false)], &admin, &[]).expect("takedown");
+    let off: Item = env.state(&item_pda(&t.space, 0));
+    assert!(!off.active);
+    assert_eq!((off.usd_cents, off.creator, off.sold, &off.name, &off.uri), (before.usd_cents, before.creator, before.sold, &before.name, &before.uri));
+    let e = buy(&mut env, 0).unwrap_err();
+    assert!(e.contains(&code(ShrineError::ItemInactive)), "{e}");
+    assert_eq!(&env.svm.get_account(&kept).unwrap().data[1..33], buyer.pubkey().to_bytes().as_slice(), "what was sold stays the buyer's");
+    buy(&mut env, 1).expect("the other item is untouched");
+    env.send(&[set_item_active_ix(&admin.pubkey(), t.space, 0, true)], &admin, &[]).expect("back on sale");
+    buy(&mut env, 0).expect("and it sells again");
+}
+
 /// Shares belong to roles, not to people (Arhmagos, 22 Dec): an artist who also keeps the space earns both shares, into
 /// the same token account, and someone else's purchase counts in full.
 #[test]

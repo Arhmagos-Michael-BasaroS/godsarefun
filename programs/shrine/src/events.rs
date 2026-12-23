@@ -20,6 +20,13 @@ pub struct ItemListed {
     pub is_relic: bool,
 }
 
+#[event]
+pub struct ItemSwitched {
+    pub space: Pubkey,
+    pub item_id: u64,
+    pub active: bool,
+}
+
 /// One per purchase: the app lights the sky and the Altar from these.
 #[event]
 pub struct Offered {
