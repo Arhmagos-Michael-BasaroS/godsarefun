@@ -97,7 +97,7 @@ cd programs && cargo test                    # the Anchor program (LiteSVM again
 | `programs/shrine/` | the Anchor program: Spaces, Grace on its curve, the shop (Metaplex Core NFTs), daily prayer |
 | `e2e/` | Playwright journeys and the public-copy checks |
 
-**On devnet:** program `BdEJT5Mpzuohn79vMoivnUQGDhPAP9nf1GbkC69Fgjur`, **built from commit `12fad2b`** (SBPF v3). The source here also carries reviewed follow-ups (commit `a09b879`) that are not yet deployed to devnet.
+**On devnet:** program `BdEJT5Mpzuohn79vMoivnUQGDhPAP9nf1GbkC69Fgjur`, **built from commit `cff955e`** (SBPF v3, 23 Dec 2026).
 
 ## Team
 

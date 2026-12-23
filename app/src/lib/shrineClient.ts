@@ -1068,19 +1068,29 @@ function describeTxError(err: unknown): string {
  */
 export async function sendAndConfirm(
   send: SendFn,
-  connection: Pick<Connection, 'getLatestBlockhash' | 'confirmTransaction'>,
+  connection: Pick<Connection, 'getLatestBlockhash' | 'confirmTransaction' | 'getSignatureStatuses'>,
   tx: Transaction,
   options?: { signers?: Keypair[] }
 ): Promise<string> {
   const latest = await connection.getLatestBlockhash('confirmed');
   tx.recentBlockhash = latest.blockhash;
   const signature = await send(tx, connection as Connection, options);
-  const result = await connection.confirmTransaction(
-    { signature, blockhash: latest.blockhash, lastValidBlockHeight: latest.lastValidBlockHeight },
-    'confirmed'
-  );
-  if (result.value.err) {
-    throw new Error(`Transaction ${signature} failed on-chain: ${describeTxError(result.value.err)}`);
+  let failure: unknown;
+  try {
+    const { blockhash, lastValidBlockHeight } = latest;
+    failure = (await connection.confirmTransaction({ signature, blockhash, lastValidBlockHeight }, 'confirmed')).value.err;
+  } catch {
+    // No answer in time isn't a failure. Ask for the payment itself, before anybody pays twice.
+    const seen = await connection
+      .getSignatureStatuses([signature], { searchTransactionHistory: true })
+      .then((r) => r.value[0], () => null);
+    if (!seen || seen.confirmationStatus === 'processed') {
+      throw new Error("We couldn't see whether this went through. Please look into Your wallet before You try again.");
+    }
+    failure = seen.err;
+  }
+  if (failure) {
+    throw new Error(`Transaction ${signature} failed on-chain: ${describeTxError(failure)}`);
   }
   return signature;
 }

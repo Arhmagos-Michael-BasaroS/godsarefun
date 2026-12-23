@@ -34,6 +34,36 @@ describe('a transaction that lands but FAILS is reported as a failure', () => {
   });
 });
 
+describe('no answer in time is not a failure: nobody may pay twice', () => {
+  const tx = () => new Transaction().add(SystemProgram.transfer({ fromPubkey: Keypair.generate().publicKey, toPubkey: Keypair.generate().publicKey, lamports: 1 }));
+  /** web3.js gives up when the blockhash runs out, and never asks whether the payment is there. */
+  const late = (seen: unknown) => ({
+    getLatestBlockhash: async () => ({ blockhash: '11111111111111111111111111111111', lastValidBlockHeight: 99 }),
+    confirmTransaction: async () => Promise.reject(new Error('Signature sig has expired: block height exceeded.')),
+    getSignatureStatuses: vi.fn(async () => (seen instanceof Error ? Promise.reject(seen) : { context: { slot: 1 }, value: [seen] })),
+  });
+  const run = (seen: unknown) => sendAndConfirm(async () => 'sig', late(seen) as never, tx());
+
+  it('a payment that landed unseen is a success', async () => {
+    for (const confirmationStatus of ['confirmed', 'finalized']) await expect(run({ err: null, confirmationStatus })).resolves.toBe('sig');
+    const c = late({ err: null, confirmationStatus: 'confirmed' });
+    await sendAndConfirm(async () => 'sig', c as never, tx());
+    expect(c.getSignatureStatuses).toHaveBeenCalledWith(['sig'], { searchTransactionHistory: true });
+  });
+
+  it('one that landed and failed says why', async () => {
+    const err = await run({ err: { InstructionError: [2, { Custom: 6027 }] }, confirmationStatus: 'confirmed' }).catch((e: unknown) => e);
+    expect(formatShrineError(err)).toMatch(/not on sale/i);
+  });
+
+  it('when nobody can tell, the page says exactly that, and never "failed" or "expired"', async () => {
+    for (const seen of [null, { err: null, confirmationStatus: 'processed' }, new Error('503')]) {
+      const said = formatShrineError(await run(seen).catch((e: unknown) => e));
+      expect(said).toBe("We couldn't see whether this went through. Please look into Your wallet before You try again.");
+    }
+  });
+});
+
 describe('wallet errors with an empty message still say something useful', () => {
   it('names the wallet error and hints at the network', () => {
     const e = Object.assign(new Error(''), { name: 'WalletSendTransactionError' });

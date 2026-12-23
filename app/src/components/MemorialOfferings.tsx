@@ -272,11 +272,11 @@ export function MemorialOfferings({ memorialId, inMemoryOf }: { memorialId: stri
     try {
       const signature = await send(publicKey);
       setDone({ text, signature, onAltar });
-      setAgreed(false); // each offering is agreed to on its own
     } catch (err) {
       setNote(formatShrineError(err));
     } finally {
       setBusy(null);
+      setAgreed(false); // every try is agreed to on its own: the last one may have gone through unseen
       readAgain();
     }
   };
