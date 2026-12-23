@@ -12,11 +12,11 @@
 // The book (also outside the repository) says who gave what. A receipt disappears once its payment has gone out, and anyone
 // may release a payment that is due, so every run first writes down every open receipt it sees, also those still waiting.
 // A receipt lives at least 3 days: with a run every second day the book is complete, whoever releases.
+import { spawnSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { appendFileSync, existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { dirname, resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
 const { ComputeBudgetProgram, Connection, Keypair, PublicKey, SystemProgram, SYSVAR_CLOCK_PUBKEY, Transaction, TransactionInstruction, sendAndConfirmTransaction } =
   createRequire(process.env.APP_PKG ?? new URL('../../app/package.json', import.meta.url))('@solana/web3.js');
 
@@ -46,12 +46,13 @@ const GOODS = [
 
 const fail = (m) => { console.log('FAIL  ' + m); process.exit(1); };
 const pass = (m) => console.log('PASS  ' + m);
-const REPO = realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
-/** The salt must never reach the public repository. */
+/** Neither the salt nor the book may ever reach a repository: this one, one of its many worktrees, or any other. */
 const outsideRepo = (file) => {
   const folder = dirname(resolve(file));
   if (!existsSync(folder)) fail(`no such folder: ${folder}`);
-  if ((realpathSync(folder) + sep).startsWith(REPO + sep)) fail('the record must stay outside the repository');
+  const git = spawnSync('git', ['-C', realpathSync(folder), 'rev-parse', '--is-inside-work-tree'], { encoding: 'utf8' });
+  if (git.error) fail('git is needed to see whether this folder belongs to a repository');
+  if (git.stdout.trim() === 'true') fail('the record and the book must stay outside every repository');
   return resolve(file);
 };
 
@@ -63,6 +64,13 @@ if (args.includes('--new-record')) {
   process.exit(0);
 }
 
+const address = (text) => {
+  try {
+    const key = new PublicKey(text);
+    if (text && !key.equals(PublicKey.default)) return key;
+  } catch { /* said below */ }
+  return fail(`--keeper needs a valid address, and got "${text ?? ''}"`);
+};
 const pda = (...seeds) => PublicKey.findProgramAddressSync(seeds.map((s) => (typeof s === 'string' ? Buffer.from(s) : s)), PROGRAM)[0];
 const u16 = (n) => { const b = Buffer.alloc(2); b.writeUInt16LE(n); return b; };
 const u64 = (n) => { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(n)); return b; };
@@ -167,7 +175,8 @@ if (record.memorial !== PUNCH.slug) fail('this record belongs to another memoria
 if (!/^[0-9a-f]{64}$/.test(record.salt ?? '')) fail('the record has no 256-bit salt');
 if (new Set((record.sources ?? []).map((s) => new URL(s).host)).size < 2) fail('a memorial needs two sources from two sites');
 const recordHash = createHash('sha256').update(bytes).digest();
-const keeper = option('--keeper') ? new PublicKey(option('--keeper')) : PublicKey.default;
+// Fixed for good at the opening, so an empty or a wrong value must never pass as "no keeper".
+const keeper = args.includes('--keeper') ? address(option('--keeper')) : PublicKey.default;
 const keeperBps = keeper.equals(PublicKey.default) ? 0 : KEEPER_BPS;
 
 const memorialId = new PublicKey(createHash('sha256').update(`godsare.fun/memorial/${PUNCH.slug}`).digest());
@@ -180,6 +189,20 @@ if (genesis === DEVNET_GENESIS) for (const g of GOODS) {
 }
 
 const step = (what, instructions) => run(what, instructions).catch((e) => fail(String(e?.message ?? e).split('\n')[0]));
+// Only the program of the second upgrade gives the keepsake to the giver, with a link of its own. It is also the only one that
+// refuses goods whose link has no {id}: so that is how We ask which program is live, before anything is opened for good.
+{
+  const plain = Buffer.concat(GOODS.flatMap((g) => [u64(g.cents), str(g.name), str(g.uri.replace('{id}', 'x'))]));
+  const ask = new Transaction().add(new TransactionInstruction({ programId: PROGRAM,
+    keys: [k(signer.publicKey, true, true), k(config), k(memorialConfig, true), k(SystemProgram.programId)], data: Buffer.concat([code('set_memorial_goods'), plain]) }));
+  ask.feePayer = signer.publicKey;
+  ask.recentBlockhash = (await c.getLatestBlockhash()).blockhash;
+  const answer = await c.simulateTransaction(ask, [signer]);
+  const refused = answer.value.err?.InstructionError?.[1]?.Custom;
+  if (refused !== 6005) fail(`the second upgrade isn't live yet: goods without {id} should be refused with 6005, and got ${JSON.stringify(answer.value.err)}`);
+  pass('the program is the one that gives the keepsake to its giver');
+}
+
 const inPlace = async () => (await c.getAccountInfo(memorialConfig))?.data.subarray(9, 9 + goodsBytes.length).equals(goodsBytes) === true;
 if (await inPlace()) pass('the two goods are already in place');
 else await step('set the two goods', [new TransactionInstruction({ programId: PROGRAM,
