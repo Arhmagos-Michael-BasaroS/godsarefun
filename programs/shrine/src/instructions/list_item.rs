@@ -2,7 +2,7 @@ use anchor_lang::prelude::*;
 
 use crate::constants::*;
 use crate::error::ShrineError;
-use crate::events::ItemListed;
+use crate::events::{ItemListed, ItemSwitched};
 use crate::state::*;
 
 /// S0-5 + G3 P1-4: a non-empty URI with an https://, ar:// or ipfs:// scheme, ≤ 200 bytes, no
@@ -80,6 +80,23 @@ pub fn handle_list_item(ctx: Context<ListItem>, kind: ItemKind, usd_cents: u64, 
     item.active = true;
 
     emit!(ItemListed { space: space_state.key(), item_id, creator, usd_cents, is_relic: kind == ItemKind::Relic });
+    Ok(())
+}
+
+#[derive(Accounts)]
+pub struct SetItemActive<'info> {
+    pub admin: Signer<'info>,
+    #[account(seeds = [SEED_CONFIG], bump = config.bump, has_one = admin @ ShrineError::Unauthorized)]
+    pub config: Box<Account<'info, Config>>,
+    #[account(mut, seeds = [SEED_ITEM, item.space.as_ref(), &item.item_id.to_le_bytes()], bump = item.bump)]
+    pub item: Box<Account<'info, Item>>,
+}
+
+/// The takedown (stolen art, a name used without a claim): off sale, or back on. What was sold stays with its owners.
+pub fn handle_set_item_active(ctx: Context<SetItemActive>, active: bool) -> Result<()> {
+    let item = &mut ctx.accounts.item;
+    item.active = active;
+    emit!(ItemSwitched { space: item.space, item_id: item.item_id, active });
     Ok(())
 }
 

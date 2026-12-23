@@ -73,6 +73,18 @@ feature_state() {
     return 2
   fi
 }
+# A program deployed (or upgraded) in slot N is callable only from slot N+1: calling it in the same slot answers
+# "Program is not deployed" (the rehearsal hit this on 2026-12-19). Wait for the chain, not for a fixed time; fail closed.
+await_callable() {
+  local from now
+  from=$(solana slot -u "$URL" --commitment confirmed) || return 1
+  for _ in $(seq 1 120); do
+    now=$(solana slot -u "$URL" --commitment confirmed) || return 1
+    [ "$now" -ge $((from + 2)) ] && return 0
+    sleep 0.25
+  done
+  return 1
+}
 sbpf_of() { python3 -c "import struct,sys; print(struct.unpack_from('<I', open(sys.argv[1],'rb').read(64), 48)[0])" "$1"; }
 
 if [ "$MODE" = localnet ]; then URL=http://127.0.0.1:8899; else URL=devnet; fi
@@ -110,7 +122,15 @@ FULL=$(git -C "$REPO" rev-parse --verify "$COMMIT^{commit}") || fail "unknown co
 BUILD=$HOME/.cache/godsarefun-build/deploy-${FULL:0:12}-$(date +%s)
 TARGET=$HOME/.cache/godsarefun-target/deploy-v3
 mkdir -p "$BUILD"
-git -C "$REPO" archive "$FULL" programs | tar -x -C "$BUILD"
+if [ -n "${REHEARSE_DIR:-}" ]; then
+  # Rehearse code that isn't committed yet. Never on devnet: what is deployed there is always a commit.
+  [ "$MODE" = localnet ] || fail "REHEARSE_DIR works only with --localnet"
+  [ -f "$REHEARSE_DIR/programs/shrine/Cargo.toml" ] || fail "REHEARSE_DIR has no programs/shrine"
+  (cd "$REHEARSE_DIR" && tar -c --exclude=target --exclude=fixtures programs) | tar -x -C "$BUILD"
+  echo "  NOTE  rehearsing the UNCOMMITTED tree $REHEARSE_DIR, not $COMMIT"
+else
+  git -C "$REPO" archive "$FULL" programs | tar -x -C "$BUILD"
+fi
 find "$BUILD" -type f \( -name '*.rs' -o -name '*.toml' \) -exec touch {} +   # WSL/drvfs clock skew
 grep -q "declare_id!(\"$PROGRAM_ID\")" "$BUILD/programs/shrine/src/lib.rs" || fail "declare_id in $COMMIT is not $PROGRAM_ID"
 mkdir -p "$BUILD/programs/shrine/tests/fixtures"
@@ -152,7 +172,8 @@ if [ "$MODE" = localnet ]; then
     [ -f "$LOCALNET_PREDEPLOY_SO" ] || fail "LOCALNET_PREDEPLOY_SO not found: $LOCALNET_PREDEPLOY_SO"
     solana program deploy -u "$URL" --keypair "$ADMIN_KP" --fee-payer "$ADMIN_KP" --upgrade-authority "$ADMIN_KP" \
       --program-id "$PROGRAM_KP" "$LOCALNET_PREDEPLOY_SO" >"$BUILD/predeploy.log" 2>&1 || fail "the pre-deploy failed (see $BUILD/predeploy.log)"
-    SHRINE_ALLOW_LOCALNET=1 "$INIT_BIN" "$URL" "$ADMIN_KP" "$QUOTE" "$TREASURY" >"$BUILD/predeploy-init.log" 2>&1 || fail "the pre-deploy bootstrap failed"
+    await_callable || fail "the slot did not advance after the pre-deploy"
+    SHRINE_FIRST_CURVE=1 SHRINE_ALLOW_LOCALNET=1 "$INIT_BIN" "$URL" "$ADMIN_KP" "$QUOTE" "$TREASURY" >"$BUILD/predeploy-init.log" 2>&1 || fail "the pre-deploy bootstrap failed (see $BUILD/predeploy-init.log)"
     pass "pre-deployed + bootstrapped the previous build (sha256 $(sha256sum "$LOCALNET_PREDEPLOY_SO" | cut -c1-16)…): the deploy below is an UPGRADE"
   fi
 else
@@ -189,6 +210,7 @@ fi
 step 7 "Deploy (-u $URL)"
 solana program deploy -u "$URL" --keypair "$ADMIN_KP" --fee-payer "$ADMIN_KP" --upgrade-authority "$ADMIN_KP" \
   --program-id "$PROGRAM_KP" "$SO" >"$BUILD/deploy.log" 2>&1 || { tail -5 "$BUILD/deploy.log"; fail "solana program deploy failed (close the leftover buffer: solana program show --buffers -u $URL --keypair $ADMIN_KP)"; }
+await_callable || fail "the slot did not advance after the deploy"
 pass "$(grep -E 'Signature|Program Id' "$BUILD/deploy.log" | tr '\n' ' ')"
 
 step 8 "Verify the deployed program"

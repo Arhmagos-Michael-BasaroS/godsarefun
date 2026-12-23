@@ -101,7 +101,7 @@ pub fn open_space<'info>(
 
     let space_seeds: &[&[u8]] = &[SEED_SPACE, space_id.as_ref(), &[b.space]];
     let signer: &[&[&[u8]]] = &[space_seeds];
-    let curve = config.curve;
+    let curve = CURVE; // never `config.curve`: that copy is from the first `init_config` and can't be changed
     token::mint_to(
         CpiContext::new_with_signer(
             tok,

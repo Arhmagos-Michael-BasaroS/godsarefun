@@ -340,19 +340,17 @@ fn buy_ixs(env: &Env, buyer: &Pubkey, asset: &Pubkey, a: &BuyArgs, quote_signer:
     ixs
 }
 
-fn sell_ix(seller: &Pubkey, space: Pubkey, treasury: Pubkey, grace_in: u64, min_lamports: u64) -> Instruction {
+fn sell_ix(seller: &Pubkey, space: Pubkey, grace_in: u64, min_lamports: u64) -> Instruction {
     let grace = grace_pda(&space);
     Instruction::new_with_bytes(
         shrine::ID,
         &shrine::instruction::Sell { grace_in, min_lamports }.data(),
         shrine::accounts::Sell {
             seller: *seller,
-            config: config_pda(),
             space_state: space,
             grace_mint: grace,
             curve_vault: vault(SEED_CURVE_VAULT, &space),
             seller_grace: get_associated_token_address(seller, &grace),
-            treasury,
             token_program: tok(),
             system_program: sys(),
         }
@@ -539,6 +537,87 @@ fn buy_keep_mints_into_the_collection_and_splits_the_waterfall() {
     assert_eq!(item.sold, 1);
 }
 
+fn set_item_active_ix(admin: &Pubkey, space: Pubkey, id: u64, active: bool) -> Instruction {
+    Instruction::new_with_bytes(
+        shrine::ID,
+        &shrine::instruction::SetItemActive { active }.data(),
+        shrine::accounts::SetItemActive { admin: *admin, config: config_pda(), item: item_pda(&space, id) }.to_account_metas(None),
+    )
+}
+
+/// The takedown: an item can be taken off sale (stolen art, a claimed name) and put back. It touches nothing else.
+#[test]
+fn the_admin_takes_an_item_off_sale_and_puts_it_back() {
+    let mut env = setup();
+    let t = temple_with_relic(&mut env, 500);
+    let (buyer, admin) = (env.user(9), env.admin.insecure_clone());
+    let list = list_item_ix(&t.creator.pubkey(), t.space, 1, ItemKind::Relic, 700, "The Other Relic", "https://godsare.fun/relics/other.json");
+    env.send(&[list], &t.creator, &[]).expect("a second item");
+    let buy = |env: &mut Env, item_id: u64| {
+        let (asset, a) = (Keypair::new(), a_with(&default_buy(env, &t, Destination::Keep), |a| a.item_id = item_id));
+        let ixs = buy_ixs(env, &buyer.pubkey(), &asset.pubkey(), &a, &env.quote.insecure_clone());
+        env.send(&ixs, &buyer, &[&asset]).map(|_| asset.pubkey())
+    };
+    let kept = buy(&mut env, 0).expect("on sale");
+    // Not the artist, not the keeper, not a stranger.
+    for who in [&t.creator, &t.keeper, &buyer] {
+        let e = env.send(&[set_item_active_ix(&who.pubkey(), t.space, 0, false)], who, &[]).unwrap_err();
+        assert!(e.contains(&code(ShrineError::Unauthorized)), "{e}");
+    }
+    let before: Item = env.state(&item_pda(&t.space, 0));
+    env.send(&[set_item_active_ix(&admin.pubkey(), t.space, 0, false)], &admin, &[]).expect("takedown");
+    let off: Item = env.state(&item_pda(&t.space, 0));
+    assert!(!off.active);
+    assert_eq!((off.usd_cents, off.creator, off.sold, &off.name, &off.uri), (before.usd_cents, before.creator, before.sold, &before.name, &before.uri));
+    let e = buy(&mut env, 0).unwrap_err();
+    assert!(e.contains(&code(ShrineError::ItemInactive)), "{e}");
+    assert_eq!(&env.svm.get_account(&kept).unwrap().data[1..33], buyer.pubkey().to_bytes().as_slice(), "what was sold stays the buyer's");
+    buy(&mut env, 1).expect("the other item is untouched");
+    env.send(&[set_item_active_ix(&admin.pubkey(), t.space, 0, true)], &admin, &[]).expect("back on sale");
+    buy(&mut env, 0).expect("and it sells again");
+}
+
+/// Shares belong to roles, not to people (Arhmagos, 22 Dec): an artist who also keeps the space earns both shares, into
+/// the same token account, and someone else's purchase counts in full.
+#[test]
+fn an_artist_who_is_also_the_keeper_earns_both_shares() {
+    let mut env = setup();
+    let (artist, buyer, admin) = (env.user(2), env.user(5), env.admin.insecure_clone());
+    let id = Keypair::new().pubkey();
+    env.send(&[init_space_ix(&admin.pubkey(), id, SpaceKind::Temple, "BOTH", artist.pubkey())], &admin, &[]).expect("init_space");
+    let t = Temple { space: space_pda(&id), keeper: artist.insecure_clone(), creator: artist.insecure_clone() };
+    env.send(&[list_item_ix(&artist.pubkey(), t.space, 0, ItemKind::Relic, 500, "Own Candle", "https://godsare.fun/relics/candle.json")], &artist, &[])
+        .expect("list_item");
+    let (asset, a) = (Keypair::new(), default_buy(&env, &t, Destination::Keep));
+    let ixs = buy_ixs(&env, &buyer.pubkey(), &asset.pubkey(), &a, &env.quote.insecure_clone());
+    env.send(&ixs, &buyer, &[&asset]).expect("buy");
+
+    let grace_out = math::curve_buy_out(CURVE.v_sol0, CURVE.v_tok0, math::usd_cents_to_lamports(500, RATE).unwrap()).unwrap();
+    let expect = waterfall(
+        grace_out,
+        &WaterfallArgs {
+            kind: SpaceKindMath::Temple,
+            burn_bps: 500,
+            tithe_bps: 500,
+            charity_bps: 0,
+            keeper_bps: 500,
+            has_keeper: true,
+            stage_bps: 0,
+            platform_item: false,
+            creator_lifetime_cents: 0,
+            usd_cents: 500,
+        },
+    );
+    let grace = grace_pda(&t.space);
+    assert!(expect.keeper > 0 && expect.creator > 0);
+    assert_eq!(env.token_balance(&get_associated_token_address(&artist.pubkey(), &grace)), expect.keeper + expect.creator);
+    assert_eq!(env.token_balance(&get_associated_token_address(&env.treasury.pubkey(), &grace)), expect.platform);
+    assert_eq!(env.token_balance(&vault(SEED_TITHE_VAULT, &t.space)), expect.tithe);
+    assert_eq!(env.mint_supply(&grace), CURVE.supply_raw - expect.burn);
+    assert_eq!(env.state::<SpaceState>(&t.space).tp_cents, 500, "a real sale: it counts for Temple Power");
+    assert_eq!(env.state::<Creator>(&creator_pda(&artist.pubkey())).lifetime_cents, 500, "and for the artist's band");
+}
+
 #[test]
 fn gift_goes_to_the_space_and_relics_cannot_be_offered() {
     let mut env = setup();
@@ -691,13 +770,13 @@ fn sell_returns_sol_minus_the_fee_within_slippage() {
     let gross = math::curve_sell_out(s.v_sol, s.v_tok, CURVE.v_tok0, held).unwrap();
     let net = gross - math::fee_on(gross, CURVE.fee_bps);
 
-    let err = env.send(&[sell_ix(&keeper.pubkey(), t.space, env.treasury.pubkey(), held, net + 1)], &keeper, &[]).unwrap_err();
+    let err = env.send(&[sell_ix(&keeper.pubkey(), t.space, held, net + 1)], &keeper, &[]).unwrap_err();
     assert!(err.contains(&code(ShrineError::SlippageExceeded)), "{err}");
     let before = env.lamports(&keeper.pubkey());
-    env.send(&[sell_ix(&keeper.pubkey(), t.space, env.treasury.pubkey(), held, net)], &keeper, &[]).expect("sell");
+    env.send(&[sell_ix(&keeper.pubkey(), t.space, held, net)], &keeper, &[]).expect("sell");
     assert_eq!(env.lamports(&keeper.pubkey()) + 5_000, before + net, "net SOL received (minus the tx fee)");
     let after: SpaceState = env.state(&t.space);
-    assert_eq!(after.sol_reserve, s.sol_reserve - gross);
+    assert_eq!(after.sol_reserve, s.sol_reserve - net, "the 1% stays in the curve");
     assert_eq!(after.v_tok, s.v_tok + held);
     assert!(after.v_tok <= CURVE.v_tok0, "F1 holds");
 }
@@ -910,3 +989,6 @@ fn p1_4_list_item_refuses_control_characters() {
         assert!(err.contains(&code(e)), "{name:?}/{uri:?}: {err}");
     }
 }
+
+mod memorial;
+mod purchase;
