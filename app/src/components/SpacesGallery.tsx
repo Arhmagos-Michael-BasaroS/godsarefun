@@ -115,8 +115,8 @@ export function SpaceSection({ kind, children }: { kind: SpaceKindName; children
         <p className="quiet-hint">No {title.replace(/s$/, '')} open on devnet yet.</p>
       ) : (
         <div className={`spaces__grid${shown.length > 6 ? ' cards-of-many' : ''}`}>
-          {shown.map((c) => (
-            <article key={c.key} className="space-card">
+          {shown.map((c, i) => (
+            <article key={c.key} className="space-card" data-tour={i === 0 ? kind : undefined}>
               <Link to={c.to} className="space-card__picture" tabIndex={-1} aria-hidden="true">
                 <SpacePreview kind={c.kind} styleId={c.styleId} label={c.kindLabel} spaceId={c.key} />
               </Link>

@@ -169,66 +169,26 @@ describe('the on-chain items and their pictures', () => {
 });
 
 describe('validateUnbrandedListing', () => {
-  it('accepts clean unbranded craft descriptions with valid URIs', () => {
-    const res = validateUnbrandedListing(
-      'Amber Lotus Lantern',
-      'Hand-carved cedar and amber lantern celebrating focused mindfulness and shared fellowship.',
-      'https://godsare.fun/thumbs/thumb_offer_lotus_blossom_bowl.jpg'
-    );
-    expect(res.valid).toBe(true);
-    expect(res.errors).toEqual([]);
+  const PICTURE = 'https://godsare.fun/thumbs/thumb_offer_lotus_blossom_bowl.jpg';
+  it.each(['Amber Lotus Lantern', 'Cedar Candle', 'Gilded Filigree Beacon', 'Jade Lotus Bowl', 'Crimson Vow Talisman'])('accepts a clean title: %s', (title) => {
+    expect(validateUnbrandedListing(title, PICTURE)).toEqual({ valid: true, errors: [] });
   });
 
-  it('rejects religious figures, living public figures, and memorial subjects', () => {
-    expect(
-      validateUnbrandedListing(
-        'Trump Gold Candle',
-        'A golden candle honoring political leadership.',
-        'https://godsare.fun/thumbs/thumb_offer_bol_filigree_gold.jpg'
-      ).valid
-    ).toBe(false);
-
-    expect(
-      validateUnbrandedListing(
-        'Buddha Incense',
-        'Quiet incense sticks for meditation.',
-        'https://godsare.fun/thumbs/thumb_offer_incense_senko_censer.jpg'
-      ).valid
-    ).toBe(false);
-
-    expect(
-      validateUnbrandedListing(
-        'Punch Memorial Bell',
-        'Respectful tribute lantern.',
-        'https://godsare.fun/thumbs/thumb_offer_rin_bell_scroll.jpg'
-      ).valid
-    ).toBe(false);
+  // The title alone decides now: until 24 Dec a note beside it was read too, and then thrown away.
+  it.each([
+    ['a living public figure', 'Trump Gold Candle'],
+    ['a religious figure', 'Buddha Incense'],
+    ['a memorial subject', 'Punch Memorial Bell'],
+    ['an official brand claim', 'Official Brand Seal'],
+    ['a medical promise', 'Bowl That Cures Ailments'],
+    ['a financial promise', 'Guaranteed Profit Candle'], // copy-lint-ignore: a refused title
+    ['no real title', ' a '],
+  ])('rejects %s: %s', (_why, title) => {
+    expect(validateUnbrandedListing(title, PICTURE).valid).toBe(false);
   });
 
-  it('rejects official brand claims, financial promises, and unsafe URI schemes', () => {
-    expect(
-      validateUnbrandedListing(
-        'Official Brand Seal',
-        'Verified by company treasury for holders.',
-        'https://godsare.fun/thumbs/thumb_artifact_talisman_templar.jpg'
-      ).valid
-    ).toBe(false);
-
-    expect(
-      validateUnbrandedListing(
-        'Healing Herb Bowl',
-        'Medical therapy bowl that cures ailments.',
-        'https://godsare.fun/thumbs/thumb_offer_tea_matcha_set.jpg'
-      ).valid
-    ).toBe(false);
-
-    expect(
-      validateUnbrandedListing(
-        'Cedar Candle',
-        'Warm beeswax candle for quiet evening study.',
-        'http://insecure.example.com/item.png'
-      ).valid
-    ).toBe(false);
+  it.each(['http://insecure.example.com/item.png', 'javascript:alert(1)', 'https:', `https://a.example/${'x'.repeat(200)}`])('rejects a link that is not safe or not one: %s', (uri) => {
+    expect(validateUnbrandedListing('Cedar Candle', uri).valid).toBe(false);
   });
 });
 

@@ -9,6 +9,7 @@ import { activePlace, navItems } from '../lib/siteNav';
 import { Backdrop } from './Backdrop';
 import { BrandMark } from './BrandMark';
 import { DevnetWalletModal } from './DevnetWalletModal';
+import { Tour } from './Tour';
 import { PaletteButton, PaletteList } from './PalettePicker';
 
 const TEMPLE_IDS = new Set(DEVNET_LIVE_SPACES.filter((s) => s.kind === 'Temple').map((s) => s.spaceId));
@@ -76,7 +77,7 @@ export function Layout({ children }: LayoutProps) {
               <span className="site-brand__name">godsare.fun</span>
             </Link>
             <span className="pill pill--devnet site-header__devnet" title="Solana Devnet only: test coins, no real money">
-              DEVNET ONLY
+              DEVNET<span className="site-header__long">&nbsp;ONLY</span>
             </span>
           </div>
 
@@ -85,8 +86,8 @@ export function Layout({ children }: LayoutProps) {
           </nav>
 
           <div className="site-header__actions">
-            <button type="button" className="btn btn--ghost btn--sm site-header__guide" onClick={openGuide}>
-              Devnet guide &amp; faucet
+            <button type="button" className="btn btn--ghost btn--sm site-header__guide" data-tour="faucet" onClick={openGuide}>
+              Devnet guide<span className="site-header__long">&amp; faucet</span>
             </button>
             <PaletteButton />
             <WalletMultiButton />
@@ -165,7 +166,7 @@ export function Layout({ children }: LayoutProps) {
               <li><Link to="/#how">How it works</Link></li>
               <li><Link to="/fees">What We take</Link></li>
               <li>
-                <button type="button" className="site-footer__link-button" onClick={openGuide}>
+                <button type="button" className="site-footer__link-button" data-tour="faucet" onClick={openGuide}>
                   Devnet guide &amp; faucet
                 </button>
               </li>
@@ -193,6 +194,7 @@ export function Layout({ children }: LayoutProps) {
         </div>
       </footer>
 
+      <Tour />
       <DevnetWalletModal open={walletHelperOpen} onClose={() => setWalletHelperOpen(false)} />
     </div>
   );
