@@ -7,6 +7,7 @@ import { MechanicsDrawer } from '../components/MechanicsDrawer';
 import { ShareCardModal } from '../components/ShareCardModal';
 import { SpaceLookBar, useBrightness, useQuality, useSpaceLook } from '../components/SpaceLookBar';
 import { SceneHoverLabel, SceneToast, SpaceInspector, useSceneInspector } from '../components/SpaceInspector';
+import { orMissing } from '../lib/missingFile';
 import { SHOWCASE_ALTARS } from '../lib/spaceLook';
 import { altarCentre } from '../scene/hero';
 import { DEVNET_RELICS_COLLECTION } from '../config/shrine';
@@ -17,8 +18,8 @@ import { readTryOn } from '../lib/tryOn';
 import { fetchCoreAssetsByOwner, type AltarHoldingEntry } from '../lib/shrineClient';
 import type { AltarRelicItem } from '../scene/types';
 
-const LazyAltarScene = lazy(() =>
-  import('../scene/ShrineWebGPUScene').then((mod) => ({ default: mod.AltarScene }))
+const LazyAltarScene = lazy(
+  orMissing(() => import('../scene/ShrineWebGPUScene').then((mod) => ({ default: mod.AltarScene })))
 );
 
 const DEMO_RELICS: AltarRelicItem[] = [

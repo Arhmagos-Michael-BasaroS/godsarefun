@@ -1,5 +1,5 @@
 import { ComputeBudgetProgram, Ed25519Program, Keypair, PublicKey, SystemProgram, SYSVAR_CLOCK_PUBKEY, Transaction, TransactionInstruction, type Connection } from '@solana/web3.js';
-import { INSTRUCTIONS_SYSVAR_ID, MPL_CORE_PROGRAM_ID, SHRINE_PROGRAM_ID } from '../config/shrine';
+import { INSTRUCTIONS_SYSVAR_ID, MEMORIALS, MPL_CORE_PROGRAM_ID, SHRINE_PROGRAM_ID } from '../config/shrine';
 import {
   BorshReader,
   buildQuoteMessage,
@@ -152,6 +152,20 @@ export async function fetchMemorialOnChain(
     memorial: decodeMemorial(address, memorial.data),
     chainSeconds: new DataView(clock.data.buffer, clock.data.byteOffset, clock.data.byteLength).getBigInt64(32, true),
   };
+}
+
+/** Does any of Our memorials sell offerings right now? */
+export async function anyMemorialOpen(
+  connection: Pick<Connection, 'getMultipleAccountsInfo'>,
+  programId: PublicKey = SHRINE_PROGRAM_ID
+): Promise<boolean> {
+  const addresses = Object.values(MEMORIALS).map((m) => deriveMemorialPda(new PublicKey(m.id), programId));
+  const found = await connection.getMultipleAccountsInfo(addresses, 'confirmed');
+  return found.some((account, i) => {
+    if (!account?.owner.equals(programId)) return false;
+    const { salesOpen, voided } = decodeMemorial(addresses[i], account.data);
+    return salesOpen && !voided;
+  });
 }
 
 /** The open receipts of one visitor, or everybody's (to see which prices are due for release). */

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { MEMORIALS, SHRINE_PROGRAM_ID } from '../config/shrine';
 import { findMomentBySlug } from './moments';
 import {
+  anyMemorialOpen,
   buildMemorialOfferTx,
   buildMemorialRefundTx,
   decodeMemorial,
@@ -112,6 +113,20 @@ describe('Is this memorial open?', () => {
     expect(await fetchMemorialOnChain(chain(closed(2, own(memorialData(false, true), key()))) as never, memorialId)).toBeNull(); // not ours
     for (const i of [0, 1, 3]) await expect(fetchMemorialOnChain(chain(closed(i, null)) as never, memorialId)).rejects.toThrow(/could not be read/i);
     await expect(fetchMemorialOnChain({ getMultipleAccountsInfo: async () => Promise.reject(new Error('503')) } as never, memorialId)).rejects.toThrow('503');
+  });
+
+  it('is asked for all of Our memorials at once: one that sells is enough', async () => {
+    const answer = async (...accounts: unknown[]) => {
+      const connection = chain(accounts);
+      const open = await anyMemorialOpen(connection as never);
+      expect(connection.asked).toEqual([Object.values(MEMORIALS).map((m) => String(deriveMemorialPda(new PublicKey(m.id))))]);
+      return open;
+    };
+    expect(await answer(own(memorialData(false, true)))).toBe(true);
+    expect(await answer(null)).toBe(false); // no memorial there yet
+    expect(await answer(own(memorialData(true, true)))).toBe(false); // closed
+    expect(await answer(own(memorialData(false, false)))).toBe(false); // paused
+    expect(await answer(own(memorialData(false, true), key()))).toBe(false); // not ours
   });
 
   it('is asked under the address of its page, and only for quiet memorials', () => {

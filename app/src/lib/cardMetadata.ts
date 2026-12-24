@@ -106,6 +106,32 @@ function ownRelicPath(uri: string): string | undefined {
   return undefined;
 }
 
+/**
+ * A file of a memorial: "In memory of …", "can't be sold or passed on". That is true only for the keepsake a giver
+ * receives there, but its address is public, and anybody can write it on an NFT of their own. So every reader here leaves
+ * these files out, unless the caller has seen on the chain that the NFT is a real keepsake (Harviel, 24 Dec 2026).
+ * The address is brought into its plain form first: %6demorial, a double slash or ../ lead to the same file.
+ */
+export function isMemorialFile(raw: unknown): boolean {
+  if (typeof raw !== 'string' || /^\s*(?:data|blob):/i.test(raw)) return false; // these carry the picture themselves
+  try {
+    let path = new URL(raw.trim(), 'https://godsare.fun/').pathname;
+    for (let before = ''; before !== path; ) {
+      before = path;
+      path = path.replace(/%([0-9a-f]{2})/gi, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
+    }
+    const plain = path.replace(/[\\/]+/g, '/').replace(/^(?!\/)/, '/');
+    return new URL(plain, 'https://godsare.fun/').pathname.toLowerCase().includes('/relics/memorial/');
+  } catch {
+    return true; // an address that can't be read is not worth the risk
+  }
+}
+
+/** `keepsake`: this NFT is a real memorial keepsake, seen on the chain. */
+export interface FileTrust {
+  keepsake?: boolean;
+}
+
 export function normalizeAssetUri(raw: unknown): string | undefined {
   if (typeof raw !== 'string') return undefined;
   const trimmed = raw.trim();
@@ -146,8 +172,10 @@ export function cardFromMetadata(
   id: string,
   meta: object | null | undefined,
   fallbackName?: string,
-  fallbackImageUri?: string
+  fallbackImageUri?: string,
+  trust: FileTrust = {}
 ): NftCardData {
+  const asset = (raw: unknown) => (trust.keepsake || !isMemorialFile(raw) ? normalizeAssetUri(raw) : undefined);
   const record = (meta && typeof meta === 'object' ? meta : {}) as Record<string, unknown>;
   const attrs: RawAttribute[] = Array.isArray(record.attributes)
     ? (record.attributes as RawAttribute[])
@@ -186,10 +214,10 @@ export function cardFromMetadata(
     foil: parseCardFoil(typeof foilRaw === 'string' ? foilRaw : undefined, tier),
   };
 
-  const imageUri = normalizeAssetUri(record.image) ?? normalizeAssetUri(fallbackImageUri);
-  const plateUri = normalizeAssetUri(trait('plate'));
-  const glyphUri = normalizeAssetUri(trait('glyph'));
-  const foilUri = normalizeAssetUri(trait('foil_mask', 'foilmask'));
+  const imageUri = asset(record.image) ?? asset(fallbackImageUri);
+  const plateUri = asset(trait('plate'));
+  const glyphUri = asset(trait('glyph'));
+  const foilUri = asset(trait('foil_mask', 'foilmask'));
 
   if (imageUri) card.imageUri = imageUri;
   if (plateUri) card.plateUri = plateUri;
@@ -213,8 +241,10 @@ export function isDirectImageUri(uri: string): boolean {
  */
 export async function fetchCoreJsonMetadata(
   uri: string,
-  timeoutMs = 3000
+  timeoutMs = 3000,
+  trust: FileTrust = {}
 ): Promise<Record<string, unknown> | null> {
+  if (!trust.keepsake && isMemorialFile(uri)) return null;
   const normalized = normalizeAssetUri(uri);
   if (!normalized) return null;
   if (!/^https?:\/\//i.test(normalized) && !normalized.startsWith('/')) {
@@ -233,6 +263,7 @@ export async function fetchCoreJsonMetadata(
       signal: controller.signal,
     });
     if (!response.ok) return null;
+    if (!trust.keepsake && isMemorialFile(response.url)) return null; // another address may only forward to it
     const body = (await response.json()) as unknown;
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return null;

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { DevnetWalletModal } from '../components/DevnetWalletModal';
+import { useMemorialsOpen } from '../lib/memorialsOpen';
 import { FilmPlayer, SceneLoop } from '../guide/FilmPlayer';
 import { CIRCLE } from '../guide/circle';
 import { ARENA, FILMS } from '../guide/films';
 import { clock, filmSeconds } from '../guide/film';
-import { CHAPTERS, GRACE_NOTE, GUIDE_TOP, LATER, QUESTIONS, TODAY, type FilmId } from '../guide/words';
+import { CHAPTERS, GRACE_NOTE, GUIDE_TOP, LATER, MEMORIAL_OFFERINGS, QUESTIONS, TODAY, type FilmId } from '../guide/words';
 
 const PICTURES = { ...FILMS, arena: ARENA, circle: CIRCLE };
 const PARTS = [...CHAPTERS.map((c) => ({ id: c.id, title: c.title })), { id: 'today', title: 'Today and later' }, { id: 'questions', title: 'Questions' }];
@@ -40,6 +41,7 @@ function useReadingPlace(): string {
 export function GuidePage() {
   const { hash } = useLocation();
   const place = useReadingPlace();
+  const memorialsOpen = useMemorialsOpen();
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   /** The film somebody has just asked for, counted so that the same one can be asked for twice. */
   const [asked, setAsked] = useState<{ film: FilmId; turn: number } | null>(null);
@@ -148,7 +150,7 @@ export function GuidePage() {
               <div>
                 <h2>Works today, on devnet</h2>
                 <ul className="guide__done">
-                  {TODAY.map((line) => (
+                  {[...TODAY, ...(memorialsOpen ? [MEMORIAL_OFFERINGS] : [])].map((line) => (
                     <li key={line}>{line}</li>
                   ))}
                 </ul>
@@ -156,7 +158,7 @@ export function GuidePage() {
               <div>
                 <h2>Comes later</h2>
                 <ul className="guide__later">
-                  {LATER.map((line) => (
+                  {[...LATER, ...(memorialsOpen === false ? [MEMORIAL_OFFERINGS] : [])].map((line) => (
                     <li key={line}>{line}</li>
                   ))}
                 </ul>

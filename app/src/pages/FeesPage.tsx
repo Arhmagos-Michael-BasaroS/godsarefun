@@ -1,3 +1,4 @@
+import { useMemorialsOpen } from '../lib/memorialsOpen';
 import { EACH_PERCENT, MEMORIAL_FIRST_DAYS, MEMORIAL_WAIT_DAYS, US_PERCENT, ofHundred } from '../lib/shares';
 
 const EACH = ofHundred(EACH_PERCENT);
@@ -5,11 +6,9 @@ const US = ofHundred(US_PERCENT);
 const BOTH = ofHundred(2 * EACH_PERCENT);
 const EACH_AND_US = ofHundred(EACH_PERCENT + US_PERCENT);
 
-/** Goes to true with GO 5, when Punch's memorial opens: until then no memorial sells anything. */
-const MEMORIAL_SALES_OPEN: boolean = false;
-
 /** "What We take" (/fees): the words are Mnemosyne's (v2, 23 Dec 2026), every number comes from lib/shares.ts. */
 export function FeesPage() {
+  const memorialsOpen = useMemorialsOpen();
   return (
     <div className="page-container fees">
       <section className="hero-panel">
@@ -97,7 +96,7 @@ export function FeesPage() {
 
       <section className="hero-panel fees__block">
         <h2>
-          Memorials {!MEMORIAL_SALES_OPEN && <span className="pill">not open yet</span>}
+          Memorials {memorialsOpen === false && <span className="pill">not open yet</span>}
         </h2>
         <p>
           Only Our own candle and incense are sold there.{' '}

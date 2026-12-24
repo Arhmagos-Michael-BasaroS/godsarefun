@@ -1,5 +1,5 @@
 // G1 integration fixes (2026-12-11/12), each found by walking the real flow in a browser.
-import { Keypair, PublicKey, Transaction, SystemProgram } from '@solana/web3.js';
+import { Keypair, PublicKey, SendTransactionError, SystemProgram, Transaction } from '@solana/web3.js';
 import { describe, expect, it, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import { DEVNET_LIVE_SHRINES, DEVNET_LIVE_SPACES, DEVNET_LIVE_TEMPLES } from '../config/shrine';
@@ -182,5 +182,58 @@ describe('a page older than the program', () => {
     for (const said of ['failed on-chain: custom program error: 0x65', wallet]) {
       expect(formatShrineError(new Error(said))).toBe("This page is out of date, so this didn't go through. Please reload it and try again.");
     }
+  });
+});
+
+describe('a wallet without enough test SOL', () => {
+  const plain = "Your wallet doesn't hold enough test SOL for this. “Devnet guide”, at the top or in the menu, shows how to get more.";
+  const simulated = (transactionMessage: string, logs: string[] = []) =>
+    new SendTransactionError({ action: 'simulate', signature: '', transactionMessage, logs });
+
+  it('reads the same in every way Solana says it', () => {
+    for (const said of [
+      simulated('Transaction simulation failed: Error processing Instruction 2: custom program error: 0x1', [
+        'Program log: Instruction: Purchase',
+        'Transfer: insufficient lamports 4990000, need 47500000',
+      ]),
+      simulated('Transaction simulation failed: Attempt to debit an account but found no record of a prior credit.'),
+      simulated('Transaction simulation failed: Insufficient funds for fee'),
+      simulated('Transaction simulation failed: Transaction results in an account (0) with insufficient funds for rent'),
+      new Error('Transaction sig failed on-chain: custom program error: 0x1'),
+      new Error('Transaction sig failed on-chain: {"InsufficientFundsForRent":{"account_index":0}}'),
+      new Error('Transaction sig failed on-chain: "InsufficientFundsForFee"'),
+    ]) {
+      expect(formatShrineError(said)).toBe(plain);
+    }
+  });
+
+  it("doesn't blame the wallet for another account or another code", () => {
+    for (const said of [
+      'Transaction results in an account (4) with insufficient funds for rent',
+      'custom program error: 0x10',
+      '{"InsufficientFundsForRent":{"account_index":4}}',
+    ]) {
+      expect(formatShrineError(new Error(said))).not.toBe(plain);
+    }
+  });
+});
+
+describe('an error nobody has a sentence for', () => {
+  it('shows what happened, without the logs and the hint for programmers', () => {
+    const wall = (action: 'send' | 'simulate') =>
+      formatShrineError(
+        new SendTransactionError({
+          action,
+          signature: 'sig',
+          transactionMessage: 'Transaction simulation failed: Blockhash not found',
+          logs: ['Program 11111111111111111111111111111111 invoke [1]', 'Program log: Instruction: Purchase'],
+        })
+      );
+    expect(wall('simulate')).toBe('Transaction simulation failed: Blockhash not found.');
+    expect(wall('send')).toBe('Transaction sig resulted in an error. Transaction simulation failed: Blockhash not found.');
+  });
+
+  it('leaves an ordinary message as it is', () => {
+    expect(formatShrineError(new Error('The live rate could not be read.'))).toBe('The live rate could not be read.');
   });
 });

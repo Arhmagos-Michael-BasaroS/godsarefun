@@ -914,7 +914,7 @@ export async function fetchCoreAssetsByOwner(
     ? await Promise.all(
         decodedRows.map((asset, index) =>
           index < MAX_CORE_METADATA_FETCH
-            ? fetchCoreJsonMetadata(asset.uri).catch(() => null)
+            ? fetchCoreJsonMetadata(asset.uri, undefined, { keepsake: asset.keepsake !== null }).catch(() => null)
             : Promise.resolve(null)
         )
       )
@@ -924,10 +924,10 @@ export async function fetchCoreAssetsByOwner(
     const id = decoded.pubkey.toBase58();
     const slot = inferSlotFromAssetName(decoded.name);
     const normalizedUri = normalizeAssetUri(decoded.uri) ?? '';
-    const directImageUri = inferImageFromUri(normalizedUri);
     const metaJson = metaResults[index];
-    const card = cardFromMetadata(id, metaJson, decoded.name, directImageUri);
-    const imageUri = card.imageUri ?? directImageUri;
+    // Only a real keepsake may speak with a memorial's file; for every other NFT its name on the chain is all it says.
+    const card = cardFromMetadata(id, metaJson, decoded.name, inferImageFromUri(normalizedUri), { keepsake: decoded.keepsake !== null });
+    const { imageUri } = card;
 
     return {
       asset: decoded,
@@ -1134,6 +1134,18 @@ const SHRINE_ERROR_MESSAGES: Record<number, string> = {
   2006: 'Someone just listed an item in this Shrine. Please try again.',
 };
 
+// Every way Solana says that the paying wallet is short. Account 0 is the payer; another number is somebody else's account.
+const NOT_ENOUGH_SOL =
+  /custom program error:\s*0x1\b|insufficient lamports|no record of a prior credit|insufficient ?funds ?for ?fee|account \(0\) with insufficient funds for rent|"InsufficientFundsForRent":\{"account_index":0\}/i;
+
+/** web3.js packs the program's logs and a hint for programmers into the message. Visitors get the message alone. */
+const withoutLogs = (msg: string): string =>
+  msg
+    .replace(/\s*(Logs:\s*\[|Catch the `SendTransactionError`)[\s\S]*$/, '')
+    .replace(/^Simulation failed\.\s*Message:\s*/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
 export function formatShrineError(error: unknown): string {
   const msg = error instanceof Error ? error.message : String(error ?? '');
   if (/user rejected/i.test(msg) || /rejected the request/i.test(msg)) {
@@ -1153,9 +1165,12 @@ export function formatShrineError(error: unknown): string {
       return SHRINE_ERROR_MESSAGES[code];
     }
   }
+  if (NOT_ENOUGH_SOL.test(msg)) {
+    return "Your wallet doesn't hold enough test SOL for this. “Devnet guide”, at the top or in the menu, shows how to get more.";
+  }
   if (!msg && error instanceof Error && /^Wallet/.test(error.name)) {
     // Wallet-adapter errors often carry an empty message: name the error and point at the usual cause.
     return `Your wallet could not complete this (${error.name}). Check that it is unlocked and set to Solana Devnet, then try again.`;
   }
-  return msg || 'Transaction could not be completed.';
+  return withoutLogs(msg) || 'Transaction could not be completed.';
 }

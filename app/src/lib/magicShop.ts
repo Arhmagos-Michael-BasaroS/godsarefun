@@ -3,7 +3,7 @@ import { DEVNET_LIVE_SPACES, SHRINE_PROGRAM_ID, type DevnetLiveSpace } from '../
 import { COSMETIC_CATALOG, type CosmeticItem, type PropSlotId } from '../scene/cosmetics';
 import { OFFERING_CATALOG, type OfferingCatalogItem } from '../scene/offerings';
 import type { NftCardData } from '../scene/types';
-import { cardFromMetadata, fetchCoreJsonMetadata, isDirectImageUri, normalizeAssetUri } from './cardMetadata';
+import { cardFromMetadata, fetchCoreJsonMetadata, isDirectImageUri, isMemorialFile, normalizeAssetUri } from './cardMetadata';
 import { isExcludedFromHeroDiscovery, isQuietListedToken } from './sacredFilter';
 import { tryOnHref } from './tryOn';
 import {
@@ -361,7 +361,9 @@ type ListingMetadata = Record<string, unknown> | null | undefined;
 
 /** A listing's own picture: the one its metadata file names, or the listed address itself when that is a picture. */
 export function listingPicture(uri: string, meta: ListingMetadata): string | undefined {
-  return normalizeAssetUri(meta?.image) ?? (isDirectImageUri(uri) ? normalizeAssetUri(uri) : undefined);
+  // Nothing on a shelf is a memorial's keepsake: those are given, never listed.
+  const picture = (raw: unknown) => (isMemorialFile(raw) ? undefined : normalizeAssetUri(raw));
+  return picture(meta?.image) ?? (isDirectImageUri(uri) ? picture(uri) : undefined);
 }
 
 /** The first sentence of the description, for listings whose metadata We host. Other people's text stays off the page. */

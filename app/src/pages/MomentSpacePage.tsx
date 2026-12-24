@@ -6,13 +6,14 @@ import { ShareCardModal } from '../components/ShareCardModal';
 import { SpaceLookBar, useBrightness, useQuality, useSpaceLook } from '../components/SpaceLookBar';
 import { SceneHoverLabel, SceneToast, SpaceInspector, useSceneInspector } from '../components/SpaceInspector';
 import { MEMORIALS } from '../config/shrine';
+import { orMissing } from '../lib/missingFile';
 import { fetchCandles, isLitToday, lightCandle, rememberLit } from '../lib/candles';
 import { findMomentBySlug, readMomentVigilState, saveMomentVigilState } from '../lib/moments';
 import { readVigilStreak, recordVigilDay, type VigilStreakSnapshot } from '../lib/streak';
 import type { SkyWeather } from '../scene/types';
 
-const LazyMomentScene = lazy(() =>
-  import('../scene/ShrineWebGPUScene').then((mod) => ({ default: mod.ShrineScene }))
+const LazyMomentScene = lazy(
+  orMissing(() => import('../scene/ShrineWebGPUScene').then((mod) => ({ default: mod.ShrineScene })))
 );
 
 export function MomentSpacePage() {

@@ -11,6 +11,7 @@ import { SpaceLookBar, useBrightness, useQuality, useSpaceLook } from '../compon
 import { SceneHoverLabel, SceneToast, SpaceInspector, useSceneInspector } from '../components/SpaceInspector';
 import { heroChoice } from '../scene/hero';
 import { DEVNET_LIVE_SPACES, devnetExplorerUrl } from '../config/shrine';
+import { orMissing } from '../lib/missingFile';
 import { computeInternalPowerUnits, formatInternalPower } from '../lib/arena';
 import { readVigilStreak, recordVigilDay, type VigilStreakSnapshot } from '../lib/streak';
 import {
@@ -45,8 +46,8 @@ import type { ShrineSceneProps, SkyWeather } from '../scene/types';
 import type { ShrineMarketSky, SolUsdQuote } from '../types/api';
 import { resolveAuthorityState, type OmensResponse } from '../types/omens';
 
-const LazyShrineScene = lazy(() =>
-  import('../scene/ShrineWebGPUScene').then((mod) => ({ default: mod.ShrineScene }))
+const LazyShrineScene = lazy(
+  orMissing(() => import('../scene/ShrineWebGPUScene').then((mod) => ({ default: mod.ShrineScene })))
 );
 
 type ShrineTab = 'omens' | 'pray' | 'offer';

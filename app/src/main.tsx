@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { reloadOnceForMissingFile } from './lib/missingFile';
 import './styles/palettes.css';
 import './styles/global.css';
 // The site's frame (header, menu, footer) after the base styles, so it wins ties.
@@ -9,6 +10,8 @@ import './styles/shop.css';
 import './styles/fees.css';
 import './styles/guide.css';
 import './styles/tour.css';
+
+reloadOnceForMissingFile(window);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

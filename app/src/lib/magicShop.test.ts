@@ -147,6 +147,10 @@ describe('the on-chain items and their pictures', () => {
     }
     expect(listingPicture('https://example.com/dedication.json', null)).toBeUndefined();
     expect(listingPicture('https://example.com/team.json', { image: 42 })).toBeUndefined();
+    // A memorial's picture belongs to its keepsakes, which are given and never listed.
+    const memorial = 'https://godsare.fun/relics/memorial/27e60571951cb3d6/candle.jpg';
+    expect(listingPicture(memorial, null)).toBeUndefined();
+    expect(listingPicture('https://example.com/team.json', { image: memorial })).toBeUndefined();
   });
 
   it('says "no picture" only once the metadata file has been read, not while it is on its way', () => {

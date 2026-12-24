@@ -1,9 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { Keypair, PublicKey } from '@solana/web3.js';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MEMORIALS } from '../config/shrine';
 import { computeAltarPowerSummary } from './arena';
 import { deriveMemorialPda, keepsakeLink, keepsakeText } from './keepsake';
+import { fetchCoreAssetsByOwner } from './shrineClient';
 
 const punch = new PublicKey(MEMORIALS['punch-vigil'].id);
 const nft = (...tail: Uint8Array[]) => new Uint8Array(Buffer.concat([Buffer.from([1]), Keypair.generate().publicKey.toBuffer(), Buffer.alloc(60, 7), ...tail]));
@@ -41,5 +42,34 @@ describe('A keepsake from a memorial', () => {
         expect(existsSync(`public${new URL(file.image).pathname}`)).toBe(true);
       }
     }
+  });
+
+  describe('on an Altar', () => {
+    afterEach(() => vi.unstubAllGlobals());
+    const link = keepsakeLink('https://godsare.fun/relics/memorial/{id}/candle.json', punch);
+    const text = (t: string) => Buffer.concat([Buffer.from(new Uint32Array([Buffer.byteLength(t)]).buffer), Buffer.from(t)]);
+    const owner = Keypair.generate().publicKey;
+    /** An NFT of Our collection as Metaplex Core stores it: owner, collection, name, link, then its rights. */
+    const core = (name: string, uri: string, ...rights: Uint8Array[]) =>
+      Buffer.concat([Buffer.from([1]), owner.toBuffer(), Buffer.from([2]), Buffer.alloc(32, 7), text(name), text(uri), Buffer.from([0]), ...rights]);
+    const altar = async (...nfts: Buffer[]) => {
+      const connection = { getProgramAccounts: async () => nfts.map((data) => ({ pubkey: Keypair.generate().publicKey, account: { data } })) };
+      vi.stubGlobal('fetch', async (path: string) => ({ ok: true, url: `https://godsare.fun${path}`, json: async () => JSON.parse(readFileSync(`public${path}`, 'utf8')) as unknown }));
+      return (await fetchCoreAssetsByOwner(connection as never, owner)).map((e) => e.item);
+    };
+
+    it("a stranger's NFT with the memorial's link says only its name on the chain", async () => {
+      const [linked, picture] = await altar(core('Nice Candle', link), core('Nice Candle', link.replace('.json', '.jpg')));
+      for (const item of [linked, picture]) {
+        expect([item.name, item.imageUri, item.keepsake, item.card?.lore, item.card?.imageUri]).toEqual(['Nice Candle', undefined, undefined, undefined, undefined]);
+      }
+    });
+    it('a real keepsake still shows its words and its picture', async () => {
+      const [item] = await altar(core('Memorial Candle', link, Buffer.from([5, 3]), deriveMemorialPda(punch).toBuffer()));
+      expect(item.name).toBe('In memory of Punch');
+      expect(item.keepsake).toContain('It stays with the giver.');
+      expect(item.imageUri).toBe(new URL(link).pathname.replace('.json', '.jpg'));
+      expect(item.card?.lore).toBeTruthy();
+    });
   });
 });

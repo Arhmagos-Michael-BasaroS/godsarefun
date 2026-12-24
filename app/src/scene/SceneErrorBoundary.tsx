@@ -1,21 +1,12 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { BrokenView } from '../lib/missingFile';
 
-interface Props {
-  fallbackTitle: string;
-  fallbackSubtitle: string;
-  children: ReactNode;
-}
+/** Keeps the page standing when the 3D view breaks. */
+export class SceneErrorBoundary extends Component<{ children: ReactNode }, { broken: boolean }> {
+  state = { broken: false };
 
-interface State {
-  hasError: boolean;
-  message: string;
-}
-
-export class SceneErrorBoundary extends Component<Props, State> {
-  state: State = { hasError: false, message: '' };
-
-  static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, message: error.message };
+  static getDerivedStateFromError(): { broken: boolean } {
+    return { broken: true };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
@@ -23,15 +14,6 @@ export class SceneErrorBoundary extends Component<Props, State> {
   }
 
   render(): ReactNode {
-    if (this.state.hasError) {
-      return (
-        <div className="scene-fallback" role="status">
-          <h2>{this.props.fallbackTitle}</h2>
-          <p>{this.props.fallbackSubtitle}</p>
-          <p className="muted">{this.state.message}</p>
-        </div>
-      );
-    }
-    return this.props.children;
+    return this.state.broken ? <BrokenView /> : this.props.children;
   }
 }

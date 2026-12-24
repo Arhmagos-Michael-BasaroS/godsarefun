@@ -1,3 +1,4 @@
+import { BrokenView } from '../lib/missingFile';
 import { RoomLoading } from '../components/RoomLoading';
 import { AutoGraphics, askMachine } from './autoGraphics';
 import type { FloorMode, HeroChoice } from './hero';
@@ -82,7 +83,7 @@ export const ShrineScene = forwardRef<
 >(function ShrineScene(props, ref) {
   const hostRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<WebGPUShrineEngine | null>(null);
-  const [initError, setInitError] = useState<string | null>(null);
+  const [broken, setBroken] = useState(false);
   const [room, setRoom] = useState({ share: 0, leaving: false, shown: true });
   // The curtain opens when the room says it is ready. The minute is for a machine that never says anything.
   useEffect(() => {
@@ -212,7 +213,10 @@ export const ShrineScene = forwardRef<
         onSceneInventoryChange: props.onSceneInventoryChange,
         onSelectedNftChange: props.onSelectedNftChange,
         onInspect: (info) => onInspectRef.current?.(info),
-        onError: (err) => setInitError(err.message),
+        onError: (err) => {
+          console.error('The 3D view could not start:', err);
+          setBroken(true);
+        },
       },
     );
 
@@ -288,21 +292,10 @@ export const ShrineScene = forwardRef<
     props.showcaseFill,
   ]);
 
-  if (initError) {
-    return (
-      <div className="scene-fallback" role="status">
-        <h2>{props.symbol} Token Sanctuary</h2>
-        <p>Sky mood: {props.weather.mood} · Lanterns lit: {props.lanternCount}</p>
-        <p className="muted">{initError}</p>
-      </div>
-    );
-  }
+  if (broken) return <BrokenView />;
 
   return (
-    <SceneErrorBoundary
-      fallbackTitle={`${props.symbol} Token Sanctuary`}
-      fallbackSubtitle={`Sky mood: ${props.weather.mood} · Vigil lanterns lit: ${props.lanternCount}`}
-    >
+    <SceneErrorBoundary>
       <div
         ref={hostRef}
         className="scene-viewport"

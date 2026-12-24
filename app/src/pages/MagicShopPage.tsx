@@ -29,6 +29,7 @@ import {
   type ShopItem,
 } from '../lib/magicShop';
 import { KEY_NOTE, buildKeyShelf } from '../lib/atalismanKeys';
+import { orMissing } from '../lib/missingFile';
 import { neighbourTile, type ArrowKey } from '../lib/shopGrid';
 import { readShopView, saveShopView, type ShopView } from '../lib/shopView';
 import { fetchGlbBufferCached } from '../scene/glbCache';
@@ -41,7 +42,7 @@ const VIEWS: ReadonlyArray<{ id: ShopView; label: string; title: string; icon: s
   { id: 'wide', label: 'Wide', title: 'Fills the window, one shelf at a time', icon: 'M2 3.5h16v13H2zM6 3.5v13M14 3.5v13' },
 ];
 
-const LazyShopStage = lazy(() => import('../components/ShopStage'));
+const LazyShopStage = lazy(orMissing(() => import('../components/ShopStage')));
 
 type ShelfId = 'chain' | 'offering' | 'relic' | 'decor' | 'key';
 const SHELVES: ReadonlyArray<{ id: ShelfId; label: string }> = [

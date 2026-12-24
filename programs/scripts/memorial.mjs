@@ -50,9 +50,12 @@ const pass = (m) => console.log('PASS  ' + m);
 const outsideRepo = (file) => {
   const folder = dirname(resolve(file));
   if (!existsSync(folder)) fail(`no such folder: ${folder}`);
-  const git = spawnSync('git', ['-C', realpathSync(folder), 'rev-parse', '--is-inside-work-tree'], { encoding: 'utf8' });
+  // Only git's own "not a git repository" counts. A plain environment: English answers, and no GIT_DIR that points elsewhere.
+  const env = { PATH: process.env.PATH, HOME: process.env.HOME, LC_ALL: 'C' };
+  const git = spawnSync('git', ['-C', realpathSync(folder), 'rev-parse', '--git-dir'], { encoding: 'utf8', env });
   if (git.error) fail('git is needed to see whether this folder belongs to a repository');
-  if (git.stdout.trim() === 'true') fail('the record and the book must stay outside every repository');
+  if (git.status === 0) fail('the record and the book must stay outside every repository');
+  if (!git.stderr.includes('not a git repository')) fail(`git can't tell whether this folder belongs to a repository: ${git.stderr.trim()}`);
   return resolve(file);
 };
 

@@ -5,6 +5,7 @@ import {
   cardTierToValue,
   defaultCardFoil,
   fetchCoreJsonMetadata,
+  isMemorialFile,
   normalizeAssetUri,
   parseCardFoil,
   parseCardTier,
@@ -143,5 +144,50 @@ describe('cardFromMetadata & fetchCoreJsonMetadata', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('not found', { status: 404 })));
     const errJson = await fetchCoreJsonMetadata('https://example.org/missing.json');
     expect(errJson).toBeNull();
+  });
+});
+
+describe('the files of a memorial speak only for a real keepsake', () => {
+  const FILE = 'https://godsare.fun/relics/memorial/27e60571951cb3d6/candle.json';
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is known on every way that leads to it', () => {
+    for (const way of [
+      FILE,
+      FILE.replace('https', 'http'),
+      FILE.replace('godsare.fun', 'www.godsare.fun'),
+      FILE.replace('.json', '.jpg?x=1#y'),
+      FILE.replace('memorial', '%6demorial'),
+      FILE.replace('memorial', '%256demorial'),
+      FILE.replace('/relics/', '//relics//'),
+      FILE.replace('/relics/memorial', '/relics/x/..%2fmemorial'),
+      FILE.replace('/relics/memorial', '/thumbs/../relics/memorial'),
+      FILE.replace('/relics/memorial', '\\relics\\memorial'),
+      '/relics/memorial/27e60571951cb3d6/candle.jpg',
+      'relics/memorial/27e60571951cb3d6/candle.jpg',
+      ` ${FILE} `,
+    ]) {
+      expect(isMemorialFile(way), way).toBe(true);
+    }
+  });
+  it('and nothing else is taken for one', () => {
+    for (const other of ['https://godsare.fun/relics/honey-jar.json', '/relics/phoenix-feather.jpg', 'ipfs://bafy/1.json', 'ar://abc', 'https://example.com/100%.png', 'data:image/svg+xml;utf8,<svg width="100%"/>', undefined, 7]) {
+      expect(isMemorialFile(other), String(other)).toBe(false);
+    }
+  });
+  it('is not even read for another NFT, not over a forwarding address either', async () => {
+    const file = { name: 'In memory of Punch', image: FILE.replace('.json', '.jpg') };
+    const read = vi.fn(async (_: string) => ({ ok: true, url: FILE, json: async () => file }));
+    vi.stubGlobal('fetch', read);
+    expect(await fetchCoreJsonMetadata(FILE)).toBeNull();
+    expect(read).not.toHaveBeenCalled();
+    expect(await fetchCoreJsonMetadata('https://example.com/forward.json')).toBeNull();
+    expect(await fetchCoreJsonMetadata(FILE, 3000, { keepsake: true })).toEqual(file);
+  });
+  it("its picture isn't borrowed by a stranger's own file", () => {
+    const theirs = { name: 'Mine', image: FILE.replace('.json', '.jpg'), attributes: [{ trait_type: 'plate', value: '/relics/memorial/27e60571951cb3d6/candle.jpg' }] };
+    const card = cardFromMetadata('a', theirs, 'Mine', FILE.replace('.json', '.jpg'));
+    expect([card.imageUri, card.plateUri]).toEqual([undefined, undefined]);
+    expect(cardFromMetadata('a', theirs, 'Mine', undefined, { keepsake: true }).imageUri).toBe('/relics/memorial/27e60571951cb3d6/candle.jpg');
   });
 });

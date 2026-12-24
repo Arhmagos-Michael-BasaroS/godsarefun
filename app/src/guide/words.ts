@@ -158,10 +158,12 @@ export const TODAY: readonly string[] = [
   'Propose a Moment or a quiet memorial',
 ];
 
+/** Stands under "later" until the chain says that a memorial sells offerings, then under "today". */
+export const MEMORIAL_OFFERINGS = 'Paid offerings in quiet memorials, with a keepsake for the giver';
+
 export const LATER: readonly string[] = [
   'Planned: receive Grace for offerings, and choose an NFT for Your Altar with it',
   'Open a space of Your own and be its keeper',
-  'Paid offerings in quiet memorials, with a keepsake for the giver',
   'More pieces that You can buy, not only look at',
   "Real SOL, on Solana's main network",
 ];
