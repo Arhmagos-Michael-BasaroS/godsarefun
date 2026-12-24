@@ -2,16 +2,23 @@ import { COSMETIC_CATALOG } from '../scene/cosmetics';
 import { OFFERING_CATALOG } from '../scene/offerings';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { PublicKey } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
 import { DEVNET_LIVE_SPACES, DEVNET_QUOTE_SIGNER } from '../config/shrine';
 import {
+  afterTakingIn,
+  buildAltarItems,
   buildLiveShopItems,
   buildStaticShopCatalog,
   findShopItem,
   listingPicture,
+  makerLine,
   matchesShopFilter,
   shopCostLabel,
+  studioWorkOf,
   validateUnbrandedListing,
+  withoutListed,
+  type AltarListingRef,
   type LiveRecord,
 } from './magicShop';
 import type { DecodedConfig, DecodedSpaceState } from './shrineClient';
@@ -165,7 +172,7 @@ describe('the on-chain items and their pictures', () => {
 
   it('quotes the description only from metadata We host', () => {
     const [candle] = chainItems();
-    expect(candle.summary).toBe('A small vigil candle. Listed in BONK_SHRINE · 0 placed so far.'.replace('BONK_SHRINE', DEVNET_LIVE_SPACES[0].name));
+    expect(candle.summary).toBe('A small vigil candle. Listed in the BONK_SHRINE · 0 placed so far.'.replace('BONK_SHRINE', DEVNET_LIVE_SPACES[0].name));
     const uri = 'https://example.com/mine.json';
     const [other] = buildLiveShopItems(CONFIG, [record(0, 0, 'Thing', 100n, 0n, uri)], new Map([[uri, { description: 'Anything at all.' }]]));
     expect(other.summary).not.toContain('Anything');
@@ -219,5 +226,81 @@ describe('one listing in many spaces', () => {
     }
     expect(findShopItem(after, 'live-nowhere-0')).toBeUndefined();
     expect(findShopItem(after, null)).toBeUndefined();
+  });
+});
+
+describe('pieces for the Altar in the shop', () => {
+  const at = (symbol: string) => DEVNET_LIVE_SPACES.find((s) => s.symbol === symbol)!;
+  const listing = (symbol: string, id: bigint, file: string, cost: bigint, over: object = {}): AltarListingRef => ({
+    config: CONFIG,
+    spaceMeta: at(symbol),
+    has: null,
+    piece: { id, name: String(readMetadata(file).name), uri: uriOf(file), cost, limit: 100, taken: 12, onSale: true, takenDown: false, network: 1n, creator, ...over } as AltarListingRef['piece'],
+  });
+  const files = new Map(['phoenix-feather', 'winged-key'].map((f) => [uriOf(f), readMetadata(f)]));
+  const items = buildAltarItems(
+    [listing('PYTH', 4n, 'winged-key', 10_000n), listing('LIGHT', 9n, 'phoenix-feather', 250_000n), listing('ORCA', 2n, 'winged-key', 10_000n), listing('SING', 3n, 'hourglass', 50_000n, { onSale: false })],
+    files,
+  );
+
+  it('stand there once each, the great one first, and what rests is not shown', () => {
+    expect(items.map((i) => [i.title, i.altar!.length, shopCostLabel(i)])).toEqual([['Phoenix Feather', 1, '250,000 Grace'], ['Winged Key', 2, '10,000 Embers']]);
+    expect(items[0].summary).toContain('Only in the Temple of Light.');
+    expect(items[1].summary).toContain('In 2 spaces.');
+    expect(findShopItem(items, 'altar-orca-2')?.title).toBe('Winged Key');
+    // A link to the old preview leads to the piece, now that it can be had.
+    expect(findShopItem(items, 'relic-phoenix_feather')?.id).toBe('altar-light-9');
+    expect(items[0].tryOnHref).toBe('/a/demo?try=artifactLeft.phoenix_feather');
+  });
+  it('after a take, only that space has less, and only that piece one more taken', () => {
+    const rows = [listing('LIGHT', 1n, 'light-seal', 10_000n), listing('LIGHT', 9n, 'phoenix-feather', 250_000n), listing('PYTH', 1n, 'winged-key', 10_000n)].map((l) => ({ ...l, has: 12_000n }));
+    expect(afterTakingIn(rows, at('LIGHT').spaceId, 1n).map((l) => [l.has, l.piece.taken])).toEqual([[2_000n, 13], [2_000n, 12], [12_000n, 12]]);
+  });
+  it('stand on the stage as Our own sculpture, found by Our file and never by the name', () => {
+    expect(items[0].glbUri).toMatch(/phoenix_feather/);
+    expect(items[0].richUri).toBeTruthy();
+    expect(studioWorkOf('https://godsare.fun.evil.example/relics/phoenix-feather.json')).toBeUndefined();
+    expect(studioWorkOf('https://example.com/relics/phoenix-feather.json')).toBeUndefined();
+    expect(studioWorkOf(uriOf('vigil-candle'))).toBeUndefined();
+  });
+  it('a stranger who links to Our file gets neither Our name, nor Our sculpture, nor Our visitors', () => {
+    const stranger = new PublicKey(new Uint8Array(32).fill(5));
+    const address = `${stranger.toBase58().slice(0, 4)}...${stranger.toBase58().slice(-4)}`;
+    const both = buildAltarItems([listing('LIGHT', 4n, 'phoenix-feather', 250_000n, { creator: stranger }), listing('LIGHT', 9n, 'phoenix-feather', 250_000n)], files);
+    expect(both.map((i) => [i.altar!.length, i.altar![0].piece.id, makerLine(i), Boolean(i.glbUri)])).toEqual([
+      [1, 4n, `Listed by ${address}, not by Us.`, false],
+      [1, 9n, 'Made by godsare.fun', true],
+    ]);
+    expect(both[0].summary).toBe('Only in the Temple of Light.');
+    expect([both[0].card?.lore, both[1].card?.lore]).toEqual([undefined, expect.stringContaining('A godsare.fun piece')]);
+    expect(findShopItem(both, 'relic-phoenix_feather')?.id).toBe('altar-light-9');
+    // The same with an offering: Our own preview stays, and its links don't lead to the stranger.
+    const honey = record(0, 1, 'Jar of Golden Honey', 200n, 0n, uriOf('honey-jar'));
+    const theirs = buildLiveShopItems(CONFIG, [{ ...honey, item: { ...honey.item, creator: stranger } }], new Map([[uriOf('honey-jar'), readMetadata('honey-jar')]]));
+    expect(makerLine(theirs[0])).toBe(`Listed by ${address}, not by Us.`);
+    expect(makerLine(chainItems()[0])).toBe('Made by godsare.fun');
+    expect([theirs[0].glbUri, theirs[0].workId, theirs[0].summary]).toEqual([undefined, undefined, `Listed in the ${DEVNET_LIVE_SPACES[0].name} · 0 placed so far.`]);
+    expect(withoutListed(buildStaticShopCatalog(), theirs).some((i) => i.id === 'offer-honey_jar')).toBe(true);
+  });
+  it('the same piece listed again in the same space has a tile of its own', () => {
+    const again = buildAltarItems([listing('LIGHT', 1n, 'phoenix-feather', 250_000n, { taken: 100 }), listing('LIGHT', 9n, 'phoenix-feather', 250_000n)], files);
+    expect(again.map((i) => i.id)).toEqual(['altar-light-1', 'altar-light-9']);
+  });
+  it('a listed work is not among the previews too', () => {
+    const studio = buildStaticShopCatalog();
+    const honey = buildLiveShopItems(CONFIG, [record(0, 1, 'Jar of Golden Honey', 200n, 0n, uriOf('honey-jar'))]);
+    const left = withoutListed(studio, [...items, ...honey]);
+    expect(studio.filter((i) => !left.includes(i)).map((i) => i.id).sort()).toEqual(['offer-honey_jar', 'relic-phoenix_feather', 'relic-winged_key']);
+  });
+  it('every new file on disk belongs to a work of Ours, has its picture, and says so itself', () => {
+    const slugs = readdirSync('public/relics').filter((f) => f.endsWith('.jpg')).map((f) => f.replace('.jpg', ''));
+    expect(slugs.length).toBe(19);
+    for (const slug of slugs) {
+      const file = readMetadata(slug);
+      expect(studioWorkOf(uriOf(slug))?.title, slug).toBeTruthy();
+      expect(file.image, slug).toBe(`https://godsare.fun/relics/${slug}.jpg`);
+      expect(Buffer.byteLength(String(file.name)), slug).toBeLessThanOrEqual(32);
+      expect(String(file.description), slug).toMatch(/no real money\.$/);
+    }
   });
 });

@@ -9,6 +9,7 @@ import './styles/shell.css';
 import './styles/shop.css';
 import './styles/fees.css';
 import './styles/guide.css';
+import './styles/news.css';
 import './styles/tour.css';
 
 reloadOnceForMissingFile(window);

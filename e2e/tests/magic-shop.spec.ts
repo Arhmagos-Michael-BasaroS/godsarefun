@@ -65,7 +65,7 @@ test.describe('The Open Magic Shop: one item on the stage', () => {
     await expect(tabs.getByRole('button', { name: /^Keys/ })).toHaveAttribute('aria-pressed', 'true');
     await expect(key).toBeVisible();
     await expect(relic).toBeHidden();
-    await tabs.getByRole('button', { name: /^Relics/ }).click();
+    await tabs.getByRole('button', { name: /^Altar/ }).click();
     await expect(relic).toBeVisible();
     await expect(key).toBeHidden();
 
@@ -75,21 +75,36 @@ test.describe('The Open Magic Shop: one item on the stage', () => {
 
     await page.getByRole('searchbox').fill('Celestial Star Canopy');
     await expect(tabs.getByRole('button', { name: 'Keys, 1 of 8 match' })).toBeVisible();
-    await expect(tabs.getByRole('button', { name: /^Relics, 0 of \d+ match$/ })).toBeVisible();
+    await expect(tabs.getByRole('button', { name: /^Altar, 0 of \d+ match$/ })).toBeVisible();
   });
 
   test('on a phone one shelf shows at a time and nothing runs off the side', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(CANDLE);
     await expect(page.locator('[data-tile="offer-hc_moon_sakura"]')).toBeVisible();
-    await page.getByRole('group', { name: 'Shelves' }).getByRole('button', { name: 'Relics' }).click();
+    await page.getByRole('group', { name: 'Shelves' }).getByRole('button', { name: 'Altar' }).click();
     await expect(page.locator('[data-tile="relic-talisman_wolf"]')).toBeVisible();
     await expect(page.locator('[data-tile="offer-hc_moon_sakura"]')).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 
+  test("the makers' form has two sides: an offering for SOL, a piece for the Altar for Grace", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/shop?item=key-46');
+    await page.getByRole('button', { name: /^List Your own/ }).click();
+    const form = page.getByRole('dialog');
+    await expect(form.getByLabel('Cost in dollars')).toBeVisible();
+    await expect(form.getByText('We take', { exact: false }).first()).toBeVisible();
+    await form.getByRole('button', { name: 'A piece for the Altar', exact: true }).click();
+    await expect(form.getByRole('heading', { name: 'Make a piece for the Altar' })).toBeVisible();
+    await expect(form.getByText('You receive no SOL for them.', { exact: false })).toBeVisible();
+    await expect(form.getByLabel(/^Cost in Grace/)).toBeVisible();
+    await expect(form.getByLabel('Cost in dollars')).toHaveCount(0);
+  });
+
   test('the visitor chooses between the wide and the compact shop, and it is remembered', async ({ page }) => {
-    await page.setViewportSize({ width: 2560, height: 1300 });
+    test.slow(); // the stage is drawn by the CPU here, twice because of the reload
+    await page.setViewportSize({ width: 2000, height: 850 });
     await page.goto('/shop?item=key-46');
     const size = page.getByRole('group', { name: 'Size of the shop' });
     const [tabs, shop] = [page.getByRole('group', { name: 'Shelves beside the stage' }), page.locator('.shop')];
@@ -97,14 +112,14 @@ test.describe('The Open Magic Shop: one item on the stage', () => {
     const shelves = page.locator('.shop__side--right .shelf');
     await expect(size.getByRole('button', { name: 'Wide' })).toHaveAttribute('aria-pressed', 'true');
     await expect(tabs).toBeVisible();
-    expect(await width()).toBeGreaterThan(2500);
+    expect(await width()).toBeGreaterThan(1960);
 
     await size.getByRole('button', { name: 'Compact' }).click();
     await expect(tabs).toHaveCount(0);
     for (const n of [0, 1, 2]) await expect(shelves.nth(n)).toBeVisible();
     expect(await width()).toBe(1600);
     const left = (await shop.boundingBox())!.x;
-    expect(Math.abs(left - (2560 - 1600) / 2)).toBeLessThan(12); // in the middle
+    expect(Math.abs(left - (2000 - 1600) / 2)).toBeLessThan(12); // in the middle
 
     await page.reload();
     await expect(size.getByRole('button', { name: 'Compact' })).toHaveAttribute('aria-pressed', 'true');

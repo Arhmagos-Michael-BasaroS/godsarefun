@@ -122,7 +122,7 @@ export function Card({ picture, x, y, size, glow = false, children }: { picture:
       </clipPath>
       <g clipPath={`url(#${id})`}>
         <rect x={x - size / 2} y={y - size - label} width={size} height={size + label} fill={ink('raised')} />
-        <image href={`/relics/${picture}.png`} x={x - size / 2} y={y - size - label} width={size} height={size} preserveAspectRatio="xMidYMid slice" />
+        <image href={`/relics/${picture}`} x={x - size / 2} y={y - size - label} width={size} height={size} preserveAspectRatio="xMidYMid slice" />
       </g>
       <rect x={x - size / 2} y={y - size - label} width={size} height={size + label} rx={size * 0.09} fill="none" stroke={ink('accent', 0.7)} strokeWidth={Math.max(2.5, size * 0.014)} />
       {children && (

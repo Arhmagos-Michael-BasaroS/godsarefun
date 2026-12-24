@@ -1,0 +1,34 @@
+{
+  "name": "Red Roses in Kraft Paper",
+  "symbol": "RELIC",
+  "description": "Deep red roses in kraft paper and twine, on a block of white marble. A godsare.fun offering for a Temple or Shrine, on Solana devnet: no real money.",
+  "image": "https://godsare.fun/relics/red-roses.jpg",
+  "external_url": "https://godsare.fun",
+  "attributes": [
+    {
+      "trait_type": "tier",
+      "value": "common"
+    },
+    {
+      "trait_type": "foil",
+      "value": "none"
+    },
+    {
+      "trait_type": "kind",
+      "value": "offering"
+    },
+    {
+      "trait_type": "network",
+      "value": "Solana devnet"
+    }
+  ],
+  "properties": {
+    "category": "image",
+    "files": [
+      {
+        "uri": "https://godsare.fun/relics/red-roses.jpg",
+        "type": "image/jpeg"
+      }
+    ]
+  }
+}

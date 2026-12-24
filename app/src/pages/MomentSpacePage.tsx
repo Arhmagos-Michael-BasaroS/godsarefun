@@ -9,7 +9,7 @@ import { MEMORIALS } from '../config/shrine';
 import { orMissing } from '../lib/missingFile';
 import { fetchCandles, isLitToday, lightCandle, rememberLit } from '../lib/candles';
 import { findMomentBySlug, readMomentVigilState, saveMomentVigilState } from '../lib/moments';
-import { readVigilStreak, recordVigilDay, type VigilStreakSnapshot } from '../lib/streak';
+import { daysInARow, readVigilStreak, recordVigilDay, type VigilStreakSnapshot } from '../lib/streak';
 import type { SkyWeather } from '../scene/types';
 
 const LazyMomentScene = lazy(
@@ -120,7 +120,7 @@ export function MomentSpacePage() {
         const nextStreak = recordVigilDay();
         setStreak(nextStreak);
         setStatusMsg(
-          `Your lantern is lit, and everyone who comes here sees it. Streak: ${nextStreak.currentStreak} day(s) · ${nextStreak.embers} Embers.`
+          `Your lantern is lit, and everyone who comes here sees it. That's ${daysInARow(nextStreak.currentStreak)}.`
         );
       }
     } else {
@@ -252,10 +252,6 @@ export function MomentSpacePage() {
                 <span className="stat-tile__label">Your Streak</span>
                 <span className="stat-tile__value">{streak.currentStreak}d ({streak.tierLabel})</span>
               </div>
-              <div className="stat-tile">
-                <span className="stat-tile__label">Vigil Embers</span>
-                <span className="stat-tile__value">{streak.embers}</span>
-              </div>
             </div>
           )}
 
@@ -339,7 +335,7 @@ export function MomentSpacePage() {
             statPrimaryValue: (total ?? candlesAdded).toLocaleString('en-US'),
             statSecondaryLabel: 'Sanctuary Mode',
             statSecondaryValue: 'Internet moment',
-            streakText: `${streak.currentStreak}d · ${streak.embers} Embers`,
+            streakText: daysInARow(streak.currentStreak),
             routePath: `/m/${moment.slug}`,
           }}
         />

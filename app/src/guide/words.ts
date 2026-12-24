@@ -56,7 +56,7 @@ export const FILM_WORDS: Readonly<Record<FilmId, { title: string; says: readonly
     title: 'How do I sell my own work?',
     says: [
       'In the Magic Shop, choose "List Your own".',
-      "Choose the space, and say if it's an offering or a relic.",
+      'Choose the Temple or Shrine where it will stand.',
       'Add a title, a cost in dollars, and a link to its image.',
       'Two rules keep the shop open for everyone: no brands, no real people.',
       'Your wallet signs, and Your work is listed on devnet.',
@@ -73,8 +73,8 @@ export interface Chapter {
   text: string;
   /** The moving picture beside it: one scene of a film, over and over. */
   picture: { film: FilmId | 'arena' | 'circle'; scene: number };
-  /** Arhmagos's frame (24 Dec 2026), step by step; `today` says whether a step already works. */
-  steps?: ReadonlyArray<{ do: string; rest: string; today: boolean }>;
+  /** Arhmagos's frame (24 Dec 2026), step by step. */
+  steps?: ReadonlyArray<{ do: string; rest: string }>;
   /** Where a visitor can try it at once. */
   go?: { to: string; label: string };
   /** Or a film that shows it. */
@@ -106,13 +106,13 @@ export const CHAPTERS: readonly Chapter[] = [
   },
   {
     id: 'offerings',
-    title: 'Offerings and relics',
+    title: 'Offerings, and pieces for Your Altar',
     steps: [
-      { do: 'Place an offering', rest: 'in a Temple or Shrine. It stays there.', today: true },
-      { do: 'Receive Grace', rest: 'for offerings.', today: false },
-      { do: 'Choose an NFT for Your Altar', rest: 'with Your Grace.', today: false },
+      { do: 'Place an offering', rest: 'in a Temple or Shrine. It stays there.' },
+      { do: 'Receive Grace', rest: 'in a Temple, or Embers in a Shrine.' },
+      { do: 'Choose a piece for Your Altar', rest: 'with it.' },
     ],
-    text: "Please don't buy for Grace: nobody receives it today. You can also buy some pieces directly.",
+    text: "You can't send or sell Grace or Embers. They work only in the space that gave them. This is a test, and the rules may still change.",
     picture: { film: 'circle', scene: 0 },
     go: { to: '/shop', label: 'Enter the Magic Shop' },
     watch: 'offering',
@@ -153,6 +153,7 @@ export const TODAY: readonly string[] = [
   'Visit Our Temples and Token Shrines in 3D',
   'Light a lantern once a day in each open space',
   'Buy an offering and place it in a Temple or Shrine',
+  'Receive Grace or Embers for offerings and prayers, and choose a piece for Your Altar',
   'List Your own work, and be paid in test SOL when it sells',
   'See which spaces are the liveliest, in the Arena',
   'Propose a Moment or a quiet memorial',
@@ -162,13 +163,10 @@ export const TODAY: readonly string[] = [
 export const MEMORIAL_OFFERINGS = 'Paid offerings in quiet memorials, with a keepsake for the giver';
 
 export const LATER: readonly string[] = [
-  'Planned: receive Grace for offerings, and choose an NFT for Your Altar with it',
   'Open a space of Your own and be its keeper',
   'More pieces that You can buy, not only look at',
   "Real SOL, on Solana's main network",
 ];
-
-export const GRACE_NOTE = "You may see the word Grace on some pages. We're still working on it.";
 
 export interface Question {
   ask: string;
@@ -212,7 +210,7 @@ export const QUESTIONS: readonly Question[] = [
     ask: 'Does a good Omen mean I should buy?',
     answer: "No. An Omen shows what can be read on the chain today. It can't see tomorrow, and it isn't advice.",
   },
-  { ask: 'What is Grace?', answer: "It's Our plan: You receive it for offerings, and choose NFTs for Your Altar with it. It isn't open and it may still change, so please don't buy for it." },
+  { ask: 'What is Grace?', answer: "What You receive in a Temple for offerings and prayers. In a Shrine it's called Embers. You choose pieces for Your Altar with it. You can't send or sell it or exchange it for money. This is a test on devnet, and the rules may still change." },
   {
     ask: 'Who is behind this?',
     answer: 'One founder, Yurii Volf from Odesa, Ukraine, with a team of named AI colleagues. The code is public, and so is the list of who did what.',

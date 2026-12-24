@@ -9,7 +9,7 @@ const lit = (page: Page) =>
     return document.elementsFromPoint(x, y).map((e) => e.closest('[data-tour]')?.getAttribute('data-tour')).find(Boolean) ?? null;
   });
 const HOME = ['search', 'temple', 'arena', 'shrine', 'altar', 'faucet', 'stage'];
-const SELL = ['list-your-own', 'form-presets', 'form-space', 'form-kind', 'form-title', 'form-cost', 'form-link', 'form-shares', 'form-publish'];
+const SELL = ['list-your-own', 'form-presets', 'form-space', 'form-title', 'form-cost', 'form-link', 'form-shares', 'form-publish'];
 
 test.describe('The guided walk', () => {
   test.beforeEach(async ({ page }) => {
@@ -39,9 +39,9 @@ test.describe('The guided walk', () => {
   test('listens to the keyboard, closes on Escape, and leaves the form open', async ({ page }) => {
     await page.goto('/shop');
     await page.getByRole('button', { name: /List Your own/ }).click();
-    const form = page.getByRole('dialog', { name: /List an Unbranded/ });
+    const form = page.getByRole('dialog', { name: 'List an offering' });
     await form.getByRole('button', { name: 'Show me' }).click();
-    const card = (n: number) => page.getByRole('dialog', { name: `Stop ${n} of 9` });
+    const card = (n: number) => page.getByRole('dialog', { name: `Stop ${n} of ${SELL.length}` });
     await expect(card(2)).toBeFocused();
     await page.keyboard.press('ArrowRight');
     await expect(card(3)).toBeFocused();

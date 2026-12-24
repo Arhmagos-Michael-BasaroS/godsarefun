@@ -9,7 +9,7 @@ const X = [70, 475, 880] as const;
 const MID = X.map((x) => x + W / 2);
 /** When each step begins, in seconds. */
 const AT = [0, 2.8, 5.4] as const;
-const STEPS = [['Place an offering'], ['Receive Grace'], ['Choose an NFT', 'for Your Altar']] as const;
+const STEPS = [['Place an offering'], ['Receive Grace'], ['Choose a piece', 'for Your Altar']] as const;
 
 const Arrow = ({ t, at, x }: { t: number; at: number; x: number }) => {
   const k = ease(t, at, 0.6);
@@ -89,10 +89,9 @@ const draw: FilmScene['draw'] = (t) => {
         </g>
       )}
 
-      {/* there from the first moment: nobody shall think that all three work */}
-      {(['today', 'planned', 'planned'] as const).map((when, i) => (
-        <Tag key={i} x={MID[i]} y={524} size={25} tone={i === 0 ? 'good' : 'violet'}>
-          {when}
+      {MID.map((x) => (
+        <Tag key={x} x={x} y={524} size={25} tone="good">
+          today
         </Tag>
       ))}
     </>
@@ -100,12 +99,12 @@ const draw: FilmScene['draw'] = (t) => {
 };
 
 /**
- * Arhmagos's frame (24 Dec 2026): "place an offering , receive Grace , buy NFT for Your Altar". The small signs say what
- * works already; change one as soon as its step opens. No amounts: they aren't decided.
+ * Arhmagos's frame (24 Dec 2026): "place an offering , receive Grace , buy NFT for Your Altar". All three
+ * steps are open. No amounts here: they stand beside the buttons.
  */
 export const CIRCLE: Film = {
   id: 'circle',
   title: 'Offering, Grace, Altar',
   poster: 8.9,
-  scenes: [{ seconds: 9.5, draw, say: 'Place an offering, receive Grace, choose an NFT for Your Altar. The first step works today. The others are planned.' }],
+  scenes: [{ seconds: 9.5, draw, say: 'Place an offering, receive Grace, choose a piece for Your Altar.' }],
 };

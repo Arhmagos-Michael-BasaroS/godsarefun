@@ -202,7 +202,7 @@ describe('Instruction & transaction builders', () => {
       quoteSigner: DEVNET_QUOTE_SIGNER.toBase58(),
     };
 
-    const args = { buyer, config, space, item, destination: 'Keep', quote: quotePayload, rentTopUp: null } as const;
+    const args = { buyer, config, space, item, destination: 'Gift', quote: quotePayload, rentTopUp: null } as const;
     const { transaction, assetKeypair, maxLamports } = buildPurchaseTx(args);
     expect(maxLamports).toBe(5_075_000n); // $1 at $200, and at most 1.5% more
     expect(transaction.instructions.map((ix) => ix.programId.toBase58())).toEqual([
@@ -217,7 +217,7 @@ describe('Instruction & transaction builders', () => {
 
     const ix = transaction.instructions[2];
     expect(Array.from(ix.data.subarray(0, 8))).toEqual(PURCHASE_DISCRIMINATOR);
-    expect(ix.data[16]).toBe(0); // Keep
+    expect(ix.data[16]).toBe(2); // Gift: a purchase always goes into the space
     expect(new DataView(ix.data.buffer, ix.data.byteOffset, ix.data.byteLength).getBigUint64(33, true)).toBe(maxLamports);
     expect(ix.keys).toHaveLength(14);
     const at = (n: number) => [ix.keys[n].pubkey.toBase58(), ix.keys[n].isWritable, ix.keys[n].isSigner];

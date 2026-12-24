@@ -12,34 +12,42 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { useConnection } from '@solana/wallet-adapter-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { AttributionBadge } from '../components/AttributionBadge';
 import { DevnetWalletModal } from '../components/DevnetWalletModal';
 import { ItemPicture } from '../components/ItemPicture';
 import { ListingStudio } from '../components/ListingStudio';
+import { usePieceFiles } from '../components/AltarShelf';
+import { ShopAltarActions } from '../components/ShopAltarActions';
 import { ShopStageActions } from '../components/ShopStageActions';
 import {
   SHOP_COST_CHOICES,
+  afterTakingIn,
+  buildAltarItems,
   buildStaticShopCatalog,
+  fetchAllAltarPieces,
   fetchAllLiveListings,
   findShopItem,
+  makerLine,
   matchesShopFilter,
   shopCostLabel,
+  withoutListed,
+  type AltarListingRef,
   type ShopItem,
 } from '../lib/magicShop';
 import { KEY_NOTE, buildKeyShelf } from '../lib/atalismanKeys';
-import { orMissing } from '../lib/missingFile';
 import { neighbourTile, type ArrowKey } from '../lib/shopGrid';
 import { readShopView, saveShopView, type ShopView } from '../lib/shopView';
+import { orMissing } from '../lib/missingFile';
 import { fetchGlbBufferCached } from '../scene/glbCache';
 import { fetchSolUsdQuote, formatUsdToSol } from '../lib/workerApi';
 import type { SolUsdQuote } from '../types/api';
 
 /** The two sizes of the shop, each with a small drawing of itself. */
 const VIEWS: ReadonlyArray<{ id: ShopView; label: string; title: string; icon: string }> = [
-  { id: 'compact', label: 'Compact', title: 'Small and in the middle, all shelves at once', icon: 'M2 3.5h16v13H2zM7 6.5h6v7H7z' },
-  { id: 'wide', label: 'Wide', title: 'Fills the window, one shelf at a time', icon: 'M2 3.5h16v13H2zM6 3.5v13M14 3.5v13' },
+  { id: 'compact', label: 'Compact', title: 'All shelves at once', icon: 'M2 3.5h16v13H2zM7 6.5h6v7H7z' },
+  { id: 'wide', label: 'Wide', title: 'The whole window, with tabs for some shelves', icon: 'M2 3.5h16v13H2zM6 3.5v13M14 3.5v13' },
 ];
 
 const LazyShopStage = lazy(orMissing(() => import('../components/ShopStage')));
@@ -48,13 +56,13 @@ type ShelfId = 'chain' | 'offering' | 'relic' | 'decor' | 'key';
 const SHELVES: ReadonlyArray<{ id: ShelfId; label: string }> = [
   { id: 'chain', label: 'On-chain now' },
   { id: 'offering', label: 'Offerings' },
-  { id: 'relic', label: 'Relics' },
+  { id: 'relic', label: 'For Your Altar' },
   { id: 'key', label: 'aTalisman-M Keys' },
   { id: 'decor', label: 'Sanctuary Decor' },
 ];
 const shelfOf = (item: ShopItem): ShelfId => (item.isLiveOnChain ? 'chain' : item.category);
 /** What a tab says: shorter than the shelf's title. */
-const TAB: Record<ShelfId, string> = { chain: 'On-chain', offering: 'Offerings', relic: 'Relics', decor: 'Decor', key: 'Keys' };
+const TAB: Record<ShelfId, string> = { chain: 'On-chain', offering: 'Offerings', relic: 'Altar', decor: 'Decor', key: 'Keys' };
 /** On a computer the shelves right of the stage share one place, one at a time. */
 type RightShelf = 'relic' | 'key' | 'decor';
 const RIGHT: readonly RightShelf[] = ['relic', 'key', 'decor'];
@@ -72,7 +80,9 @@ interface Hint {
 
 export function MagicShopPage() {
   const { connection } = useConnection();
+  const { publicKey } = useWallet();
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   // The address is the truth, but the router writes it at low priority: the frame and the stage answer the click at once.
   const [asked, askNow] = useOptimistic(params.get('item'));
 
@@ -80,6 +90,10 @@ export function MagicShopPage() {
   const keys = useMemo(() => buildKeyShelf(), []);
   const [live, setLive] = useState<ShopItem[]>([]);
   const [liveState, setLiveState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [altar, setAltar] = useState<AltarListingRef[]>([]);
+  const [altarFailed, setAltarFailed] = useState(false);
+  /** The space whose Grace the visitor is short of: the next offering goes there. */
+  const [offerSpace, setOfferSpace] = useState<string | null>(null);
   const [waited, setWaited] = useState(false);
   const [refreshNonce, setRefreshNonce] = useState(0);
   const [solUsd, setSolUsd] = useState<SolUsdQuote | null>(null);
@@ -125,11 +139,38 @@ export function MagicShopPage() {
     };
   }, [connection, refreshNonce]);
 
-  const all = useMemo(() => [...live, ...studio, ...keys], [live, studio, keys]);
+  useEffect(() => {
+    let gone = false;
+    fetchAllAltarPieces(connection, publicKey ?? undefined).then(
+      (rows) => {
+        if (gone) return;
+        setAltar(rows);
+        setAltarFailed(false);
+      },
+      (err: unknown) => {
+        if (gone) return;
+        console.warn('The shelf for the Altar did not load:', err);
+        setAltar((old) => old.map((a) => ({ ...a, has: null }))); // another wallet's number must not stay
+        setAltarFailed(true);
+      },
+    );
+    return () => {
+      gone = true;
+    };
+  }, [connection, publicKey, refreshNonce]);
+
+  const altarPieces = useMemo(() => altar.map((a) => a.piece), [altar]);
+  const altarFiles = usePieceFiles(altarPieces);
+  const forAltar = useMemo(() => buildAltarItems(altar, altarFiles), [altar, altarFiles]);
+  /** The works that aren't listed yet. A listed one stands on its shelf, not among the previews too. */
+  const previews = useMemo(() => withoutListed(studio, [...live, ...forAltar]), [studio, live, forAltar]);
+  const all = useMemo(() => [...live, ...forAltar, ...previews, ...keys], [live, forAltar, previews, keys]);
   const right = useMemo(
-    () => ({ relic: studio.filter((i) => i.category === 'relic'), key: keys, decor: studio.filter((i) => i.category === 'decor') }),
-    [studio, keys],
+    () => ({ relic: [...forAltar, ...previews.filter((i) => i.category === 'relic')], key: keys, decor: previews.filter((i) => i.category === 'decor') }),
+    [forAltar, previews, keys],
   );
+  const listings = useMemo(() => live.flatMap((i) => i.liveVariants ?? []), [live]);
+  const offerings = useMemo(() => previews.filter((i) => i.category === 'offering'), [previews]);
   const found = findShopItem(all, asked);
   const stillLooking = liveState === 'loading' && !waited;
   // The first thing on the stage is something that can really be bought.
@@ -158,6 +199,14 @@ export function MagicShopPage() {
     // On a phone the stage is above the icons: bring it back into view.
     const top = stageRef.current?.getBoundingClientRect().top ?? 0;
     if (top < 0) stageRef.current?.scrollIntoView({ block: 'start' });
+  };
+
+  /** From a piece that is still too dear to something to offer in the same space. */
+  const offerIn = (spaceId: string) => {
+    const offering = live.find((i) => i.category === 'offering' && i.liveVariants?.some((v) => v.spaceMeta.spaceId === spaceId));
+    if (!offering) return void navigate(`/s/${spaceId}`);
+    setOfferSpace(spaceId);
+    pick(offering);
   };
 
   // An item opened by a link may stand out of sight on the on-chain shelf.
@@ -303,20 +352,41 @@ export function MagicShopPage() {
               <div className="shop__about" aria-live="polite">
                 <h2>{selected.title}</h2>
                 <p className="shop__crafter">
-                  {selected.isLiveOnChain ? 'Listed by' : 'Made by'} {selected.crafter.name}
+                  {makerLine(selected)}
                 </p>
                 <p className="shop__line">{selected.summary}</p>
                 {missing && <p className="quiet-hint">The item in this link is no longer listed.</p>}
+                {selected.altar && selected.tryOnHref && (
+                  <Link to={selected.tryOnHref} className="btn btn--ghost btn--sm shop__try">
+                    Try it on the demo Altar
+                  </Link>
+                )}
               </div>
               <div className="shop__deal">
-                <p className={`shop__cost${selected.usdCents === null ? ' shop__cost--preview' : ''}`}>
-                  <strong>{shopCostLabel(selected)}</strong>
-                  {sol && <span>{sol} devnet</span>}
-                  {sol && <AttributionBadge meta={solUsd?.meta} pendingDetail="SOL/USD" />}
-                </p>
-                {selected.isLiveOnChain ? (
+                {/* An Altar piece says its own cost, beside what the visitor has. */}
+                {!selected.altar && (
+                  <p className={`shop__cost${selected.usdCents === null ? ' shop__cost--preview' : ''}`}>
+                    <strong>{shopCostLabel(selected)}</strong>
+                    {sol && <span>{sol} devnet</span>}
+                    {sol && <AttributionBadge meta={solUsd?.meta} pendingDetail="SOL/USD" />}
+                  </p>
+                )}
+                {selected.altar ? (
+                  <ShopAltarActions
+                    item={{ ...selected, altar: selected.altar }}
+                    failed={altarFailed}
+                    onOpenWalletModal={() => setWalletOpen(true)}
+                    onOffer={offerIn}
+                    onTaken={(spaceId, id) => {
+                      setAltar((old) => afterTakingIn(old, spaceId, id));
+                      for (const ms of [2500, 6000]) window.setTimeout(refresh, ms); // devnet's servers may still know the old state
+                    }}
+                    onRefresh={refresh}
+                  />
+                ) : selected.isLiveOnChain ? (
                   <ShopStageActions
                     item={selected}
+                    preferredSpaceId={offerSpace}
                     onOpenWalletModal={() => setWalletOpen(true)}
                     onPurchaseSuccess={refresh}
                   />
@@ -359,7 +429,7 @@ export function MagicShopPage() {
       </div>
 
       <div className="shop__side shop__side--left">
-        {shelf('offering', studio.filter((i) => i.category === 'offering'))}
+        {shelf('offering', offerings)}
       </div>
       <div className="shop__side shop__side--right">
         {view === 'wide' && (
@@ -434,6 +504,7 @@ export function MagicShopPage() {
 
       <ListingStudio
         open={listingOpen}
+        listings={liveState === 'ready' ? listings : null}
         onClose={() => setListingOpen(false)}
         onOpenWalletModal={() => setWalletOpen(true)}
         onListed={refresh}

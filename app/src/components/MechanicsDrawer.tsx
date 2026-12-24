@@ -67,12 +67,10 @@ export function MechanicsDrawer({ open, onClose }: MechanicsDrawerProps) {
           </section>
 
           <section className="mechanic-card">
-            <h3>One Unified Core NFT Path (Offerings &amp; Relics)</h3>
+            <h3>Two Kinds of Piece</h3>
             <p>
-              Every candle, incense bundle, talisman, and relic is minted as a Metaplex Core NFT.
-              When making an offering you choose <strong>Keep</strong> (unlit collectible on your
-              Altar) or <strong>Offer / Gift</strong> (illuminates the Shrine and remains as a
-              commemorative ember).
+              <strong>Offerings</strong> cost SOL and stand in a Temple or Shrine. <strong>Pieces for Your Altar</strong> cost
+              Grace or Embers of that space. Each one is a Metaplex Core NFT.
             </p>
           </section>
 
@@ -89,7 +87,9 @@ export function MechanicsDrawer({ open, onClose }: MechanicsDrawerProps) {
           <section className="mechanic-card">
             <h3>Grace</h3>
             <p>
-              We&apos;re still working on it. Nobody receives Grace today.
+              What You receive in a Temple for offerings and prayers. In a Shrine it&apos;s called Embers. You choose pieces for
+              Your Altar with it. You can&apos;t send or sell it or exchange it for money. This is a test on devnet, and the rules
+              may still change.
             </p>
           </section>
 

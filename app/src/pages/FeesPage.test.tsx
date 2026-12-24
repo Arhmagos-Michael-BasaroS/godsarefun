@@ -19,6 +19,7 @@ describe('What We take', () => {
     'Paid in SOL, straight to Your wallet, in the same moment as the sale.',
     'Today We keep all open spaces.',
     'Your work in a space We keep $47.50 $52.50 Our item in a space someone else keeps – $52.50 Our item in a space We keep – $100',
+    'Pieces for the Altar cost Grace or Embers. Nobody receives SOL for them: not the maker, not the keeper, and not We.',
     'Memorials Only Our own candle and incense are sold there.', // "not open yet" comes only after the chain has said so
     'Of a $1 candle, the keeper receives 47.5 cents and We receive 52.5 cents.',
     "The keeper's part waits 3 days after each sale, and in any case until the memorial is 7 days old.",

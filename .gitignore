@@ -10,7 +10,7 @@ wallet*.json
 **/target/deploy/*-keypair.json
 
 # --- build / deps ---
-node_modules/
+node_modules
 dist/
 .wrangler/
 target/

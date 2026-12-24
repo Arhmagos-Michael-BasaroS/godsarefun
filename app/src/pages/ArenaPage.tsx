@@ -4,7 +4,7 @@ import { useConnection } from '@solana/wallet-adapter-react';
 import { devnetExplorerUrl } from '../config/shrine';
 import { shortenAddress } from '../config/solana';
 import { ShareCardModal } from '../components/ShareCardModal';
-import { readVigilStreak } from '../lib/streak';
+import { daysInARow, readVigilStreak } from '../lib/streak';
 import {
   fetchArenaSpaces,
   formatInternalPower,
@@ -219,7 +219,7 @@ export function ArenaPage() {
           statPrimaryValue: ranked[0] ? `${ranked[0].name}` : 'Devnet Arena',
           statSecondaryLabel: 'Top Power',
           statSecondaryValue: ranked[0] ? formatInternalPower(ranked[0].internalPower, ranked[0].kind) : '0 TP',
-          streakText: `${streak.currentStreak}d · ${streak.embers} Embers`,
+          streakText: daysInARow(streak.currentStreak),
           routePath: '/arena',
         }}
       />

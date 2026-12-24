@@ -1,0 +1,233 @@
+/* The shelf "For Your Altar" (components/AltarShelf.tsx): one piece large, all pieces in a row below. */
+.altar-shelf {
+  display: grid;
+  gap: 14px;
+  container-type: inline-size;
+}
+.altar-shelf p {
+  margin: 0;
+}
+.altar-shelf__head h2 {
+  margin: 0 0 4px;
+}
+.altar-shelf__head p,
+.altar-shelf__line {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.altar-shelf__shown {
+  display: grid;
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: rgb(var(--c-panel));
+}
+.altar-shelf__about {
+  display: grid;
+  align-content: center;
+  gap: 10px;
+  padding: 14px 16px 16px;
+}
+.altar-shelf__about h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  color: rgb(var(--c-title));
+}
+.altar-shelf__about .altar-shelf__maker {
+  margin-top: -6px;
+  font-size: 0.84rem;
+  color: var(--accent-gold);
+}
+.altar-picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.altar-picture--large {
+  aspect-ratio: 5 / 4;
+  object-position: 50% 58%;
+}
+.altar-picture--none {
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  background: rgb(var(--c-well));
+}
+
+/* ---------- the cost, what You have, the button ---------- */
+.altar-deal {
+  display: grid;
+  gap: 10px;
+}
+.altar-deal p {
+  margin: 0;
+}
+.altar-deal__cost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+.altar-deal__cost strong {
+  font-size: 1.15rem;
+  color: rgb(var(--c-bright-text));
+}
+.altar-deal__cost span {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.altar-deal__have {
+  display: grid;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+.altar-deal__bar {
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgb(var(--c-line) / 0.12);
+}
+.altar-deal__bar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, rgb(var(--c-second)), rgb(var(--c-bright)));
+  transition: width 0.6s ease;
+}
+.altar-deal__missing {
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+/* The honest sentence beside the button: smaller than the rest, never hard to read. */
+.altar-deal__small {
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: rgb(var(--c-soft));
+}
+.altar-deal__ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.altar-deal__ways .btn {
+  padding-inline: 8px;
+}
+.altar-deal .btn {
+  width: 100%;
+  min-height: 44px;
+}
+.altar-deal .btn--sm {
+  width: auto;
+  min-height: 0;
+}
+.altar-deal__done {
+  padding: 10px 12px;
+  border: 1px solid rgb(var(--c-good) / 0.45);
+  border-radius: var(--radius-md);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.altar-deal__done a {
+  color: rgb(var(--c-bright-text));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- all pieces: a row to swipe on a phone, a grid where there is room ---------- */
+.altar-shelf__row {
+  display: flex;
+  gap: 10px;
+  margin: 0 -2px;
+  padding: 2px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.altar-tile {
+  position: relative;
+  display: flex;
+  flex: 0 0 clamp(92px, calc((100cqi - 30px) / 3.3), 130px); /* the next one always peeks in */
+  flex-direction: column;
+  min-width: 0;
+  padding: 0 0 8px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  font: inherit;
+  text-align: center;
+  color: inherit;
+  background: rgb(var(--c-panel));
+  cursor: pointer;
+}
+.altar-tile:hover {
+  border-color: rgb(var(--c-accent) / 0.6);
+}
+.altar-tile[aria-pressed='true'] {
+  border-color: rgb(var(--c-accent));
+  box-shadow: 0 0 0 1px rgb(var(--c-accent));
+}
+.altar-tile__name {
+  padding: 8px 6px 2px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.altar-tile__cost {
+  margin-top: auto;
+  padding: 0 2px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+.altar-tile__mark {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: rgb(var(--c-on-accent));
+  background: rgb(var(--c-fill));
+}
+.altar-tile--all-taken .altar-picture,
+.altar-tile--resting .altar-picture,
+.altar-tile--taken-down .altar-picture {
+  filter: grayscale(0.85) brightness(0.6);
+}
+.altar-shelf__rule {
+  padding-left: 12px;
+  border-left: 2px solid var(--border-gold);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: rgb(var(--c-soft));
+}
+
+/* Where there is room, the picture stands beside the words. */
+@container (min-width: 620px) {
+  .altar-shelf__shown {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .altar-picture--large {
+    height: 100%;
+    aspect-ratio: auto;
+    min-height: 340px;
+  }
+  .altar-shelf__row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+    overflow: visible;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .altar-deal__bar span {
+    transition: none;
+  }
+}

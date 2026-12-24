@@ -7,6 +7,7 @@ test('the Guide: a film plays with its sentences, and a chapter can be reached b
   if (!IS_DEVNET) await installMockApi(page);
   await page.goto('/guide');
   await expect(page.getByRole('heading', { level: 1, name: 'Guide' })).toBeVisible();
+  await expect(page).toHaveTitle('Guide · godsare.fun');
   await expect(page.getByRole('link', { name: 'Guide' }).first()).toHaveAttribute('aria-current', 'page');
 
   await page.getByRole('button', { name: 'Watch the first film' }).click();

@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { DevnetWalletModal } from '../components/DevnetWalletModal';
 import { useMemorialsOpen } from '../lib/memorialsOpen';
+import { usePageTitle } from '../lib/usePageTitle';
 import { FilmPlayer, SceneLoop } from '../guide/FilmPlayer';
 import { CIRCLE } from '../guide/circle';
 import { ARENA, FILMS } from '../guide/films';
 import { clock, filmSeconds } from '../guide/film';
-import { CHAPTERS, GRACE_NOTE, GUIDE_TOP, LATER, MEMORIAL_OFFERINGS, QUESTIONS, TODAY, type FilmId } from '../guide/words';
+import { CHAPTERS, GUIDE_TOP, LATER, MEMORIAL_OFFERINGS, QUESTIONS, TODAY, type FilmId } from '../guide/words';
 
 const PICTURES = { ...FILMS, arena: ARENA, circle: CIRCLE };
 const PARTS = [...CHAPTERS.map((c) => ({ id: c.id, title: c.title })), { id: 'today', title: 'Today and later' }, { id: 'questions', title: 'Questions' }];
@@ -39,6 +40,7 @@ function useReadingPlace(): string {
 
 /** The Guide (/guide): what the site is, chapter by chapter, with small moving pictures, and five short films as answers. */
 export function GuidePage() {
+  usePageTitle('Guide');
   const { hash } = useLocation();
   const place = useReadingPlace();
   const memorialsOpen = useMemorialsOpen();
@@ -117,7 +119,7 @@ export function GuidePage() {
                   <ol className="guide__steps">
                     {c.steps.map((s) => (
                       <li key={s.do}>
-                        <strong>{s.do}</strong> {s.rest} <span className={s.today ? 'pill pill--positive' : 'pill'}>{s.today ? 'works today' : 'planned'}</span>
+                        <strong>{s.do}</strong> {s.rest} <span className="pill pill--positive">works today</span>
                       </li>
                     ))}
                   </ol>
@@ -162,7 +164,6 @@ export function GuidePage() {
                     <li key={line}>{line}</li>
                   ))}
                 </ul>
-                <p className="quiet-hint">{GRACE_NOTE}</p>
               </div>
             </div>
           </section>

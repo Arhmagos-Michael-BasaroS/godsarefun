@@ -164,6 +164,7 @@ export function Layout({ children }: LayoutProps) {
             <h2>Learn</h2>
             <ul>
               <li><Link to="/guide">Guide</Link></li>
+              <li><Link to="/news">News</Link></li>
               <li><Link to="/fees">What We take</Link></li>
               <li>
                 <button type="button" className="site-footer__link-button" data-tour="faucet" onClick={openGuide}>

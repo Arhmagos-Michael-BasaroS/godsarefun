@@ -52,9 +52,11 @@ describe('A keepsake from a memorial', () => {
     /** An NFT of Our collection as Metaplex Core stores it: owner, collection, name, link, then its rights. */
     const core = (name: string, uri: string, ...rights: Uint8Array[]) =>
       Buffer.concat([Buffer.from([1]), owner.toBuffer(), Buffer.from([2]), Buffer.alloc(32, 7), text(name), text(uri), Buffer.from([0]), ...rights]);
+    const files: string[] = [];
     const altar = async (...nfts: Buffer[]) => {
       const connection = { getProgramAccounts: async () => nfts.map((data) => ({ pubkey: Keypair.generate().publicKey, account: { data } })) };
-      vi.stubGlobal('fetch', async (path: string) => ({ ok: true, url: `https://godsare.fun${path}`, json: async () => JSON.parse(readFileSync(`public${path}`, 'utf8')) as unknown }));
+      files.length = 0;
+      vi.stubGlobal('fetch', async (path: string) => (files.push(path), { ok: true, url: `https://godsare.fun${path}`, json: async () => JSON.parse(readFileSync(`public${path}`, 'utf8')) as unknown }));
       return (await fetchCoreAssetsByOwner(connection as never, owner)).map((e) => e.item);
     };
 
@@ -64,6 +66,20 @@ describe('A keepsake from a memorial', () => {
         expect([item.name, item.imageUri, item.keepsake, item.card?.lore, item.card?.imageUri]).toEqual(['Nice Candle', undefined, undefined, undefined, undefined]);
       }
     });
+    it('shows every piece of a full Altar with its picture, and reads each file only once', async () => {
+      const seen: string[] = [];
+      const candles = Array.from({ length: 30 }, () => core('Vigil Wax Candle', 'https://godsare.fun/relics/vigil-candle.json'));
+      const rights = [Buffer.from([5, 3]), deriveMemorialPda(punch).toBuffer()] as const;
+      const items = await altar(...candles, core('Memorial Candle', link, ...rights), core('Seal of Light', 'https://godsare.fun/relics/light-seal.json')).then((found) => {
+        seen.push(...found.map((i) => i.imageUri ?? 'none'));
+        return found;
+      });
+      expect(items).toHaveLength(32);
+      expect(seen.filter((x) => x === 'none')).toEqual([]);
+      expect(items[30].name).toBe('In memory of Punch');
+      expect(files).toHaveLength(3);
+    });
+
     it('a real keepsake still shows its words and its picture', async () => {
       const [item] = await altar(core('Memorial Candle', link, Buffer.from([5, 3]), deriveMemorialPda(punch).toBuffer()));
       expect(item.name).toBe('In memory of Punch');

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { computeStreakSnapshot, recordVigilDay, readVigilStreak } from './streak';
 
-describe('Vigil Streak & Embers', () => {
-  it('computes consecutive streaks, longest streak, and embers cleanly', () => {
+describe('Vigil Streak', () => {
+  it('computes consecutive streaks, and the longest streak', () => {
     const snap = computeStreakSnapshot(['2026-12-14', '2026-12-15', '2026-12-17'], 4, '2026-12-17');
     expect(snap.uniqueDays).toBe(3);
     expect(snap.totalVigils).toBe(4);
@@ -14,7 +14,6 @@ describe('Vigil Streak & Embers', () => {
     const threeDay = computeStreakSnapshot(['2026-12-15', '2026-12-16', '2026-12-17'], 3, '2026-12-17');
     expect(threeDay.currentStreak).toBe(3);
     expect(threeDay.tierLabel).toBe('Hearth');
-    expect(threeDay.embers).toBe(3 * 10 + 3 * 15);
   });
 
   it('records prayer vigils into injected storage idempotently per day count', () => {

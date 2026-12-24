@@ -92,6 +92,9 @@ export function FeesPage() {
             </tr>
           </tbody>
         </table>
+        <p>
+          Pieces for the Altar cost Grace or Embers. Nobody receives SOL for them: not the maker, not the keeper, and not We.
+        </p>
       </section>
 
       <section className="hero-panel fees__block">

@@ -13,7 +13,7 @@ Where this section and anything below disagree, this section is right.
 
 1. **One rule of shares, live since 23 Dec:** of every $100, $47.50 goes to the artist, $47.50 to the keeper of the space and $5 to Us, paid in SOL inside the purchase. It replaces the artist-first split and its bands.
 2. **No launchpad, no curve and no pool.** The launchpad, the Effort Reserve Refill, the Blessing Claim and the Bazaar named below aren't built, and they aren't part of this sprint.
-3. **Grace is planned, and its rule isn't decided.** Nobody receives it today.
+3. **Grace is a number in the visitor's record:** (US cents offered + prayers) × 100, minus what was spent on pieces for the Altar. It can't be sent or sold. This is a test, and the rules may still change.
 4. **Memorials:** a sale is final. The payment waits until the later of 3 days after the sale and 7 days after the opening; if We close a memorial first, its buyers can take back what still waits. The 14-day refund below doesn't hold any more. The giver receives a keepsake NFT.
 5. **The newcomer guide** is the page `/guide`: eight chapters, two guided walks and five short films.
 
@@ -68,7 +68,7 @@ Designed in Week 4 so any first-time visitor with zero Solana experience can com
   2. **Inspect a 3D WebGPU Temple** (change render look & lighting)
   3. **One-Click Devnet Wallet & Faucet Setup**
   4. **Light Your First Daily Prayer Lantern**
-  5. **Place or Keep a Core NFT Offering (`Keep` vs `Offer / Gift`)**
+  5. **Place an offering, then choose a piece for Your Altar**
   6. **Generate Your X Social Flex Card**
 
 ---

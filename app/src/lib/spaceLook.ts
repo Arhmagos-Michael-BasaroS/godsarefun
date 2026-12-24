@@ -27,7 +27,7 @@ export interface SpaceLook {
   hero: HeroKind;
   /** The space's own statue (the Temples): set by Our team, never by a visitor. */
   statue?: StatuePick;
-  /** The token's own picture when no market source has one (a Temple's Grace coin): set by Our team. */
+  /** The token's own picture when no market source has one (for a Temple): set by Our team. */
   iconUri?: string;
   /** Decor this visitor tried on (only on their screen). */
   decor?: Partial<Record<PropSlotId, string>>;

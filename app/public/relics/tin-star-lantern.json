@@ -1,0 +1,34 @@
+{
+  "name": "Tin Star Lantern",
+  "symbol": "RELIC",
+  "description": "A star of worn tin on iron feet, with warm light behind small star windows. A godsare.fun offering for a Temple or Shrine, on Solana devnet: no real money.",
+  "image": "https://godsare.fun/relics/tin-star-lantern.jpg",
+  "external_url": "https://godsare.fun",
+  "attributes": [
+    {
+      "trait_type": "tier",
+      "value": "common"
+    },
+    {
+      "trait_type": "foil",
+      "value": "none"
+    },
+    {
+      "trait_type": "kind",
+      "value": "offering"
+    },
+    {
+      "trait_type": "network",
+      "value": "Solana devnet"
+    }
+  ],
+  "properties": {
+    "category": "image",
+    "files": [
+      {
+        "uri": "https://godsare.fun/relics/tin-star-lantern.jpg",
+        "type": "image/jpeg"
+      }
+    ]
+  }
+}

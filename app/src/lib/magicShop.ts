@@ -4,6 +4,8 @@ import { COSMETIC_CATALOG, type CosmeticItem, type PropSlotId } from '../scene/c
 import { OFFERING_CATALOG, type OfferingCatalogItem } from '../scene/offerings';
 import type { NftCardData } from '../scene/types';
 import { cardFromMetadata, fetchCoreJsonMetadata, isDirectImageUri, isMemorialFile, normalizeAssetUri } from './cardMetadata';
+import { afterTaking, fetchAltarShelves, type AltarPiece } from './altarClient';
+import { amount, coinOf, makerLine as listedLine, shortAddress } from './altarShelf';
 import { isExcludedFromHeroDiscovery, isQuietListedToken } from './sacredFilter';
 import { tryOnHref } from './tryOn';
 import {
@@ -32,6 +34,14 @@ export interface LiveOnChainListingRef {
   space: DecodedSpaceState;
   spaceMeta: DevnetLiveSpace;
   item: DecodedItem;
+}
+
+/** One Altar piece in one space, and what the visitor has there (`null` = no wallet, or not read yet). */
+export interface AltarListingRef {
+  config: DecodedConfig;
+  spaceMeta: DevnetLiveSpace;
+  piece: AltarPiece;
+  has: bigint | null;
 }
 
 export type ShopCategory = 'offering' | 'relic' | 'decor' | 'key';
@@ -68,6 +78,10 @@ export interface ShopItem {
   card?: NftCardData;
   liveListing?: LiveOnChainListingRef;
   liveVariants?: LiveOnChainListingRef[];
+  /** The studio work that is listed here. Links to its preview lead to the listing from then on. */
+  workId?: string;
+  /** A piece for the visitor's own Altar: it costs Grace or Embers of one of these spaces, never SOL. */
+  altar?: AltarListingRef[];
 }
 
 export interface ShopFilter {
@@ -86,7 +100,8 @@ export const SHOP_COST_CHOICES: ReadonlyArray<{ label: string; maxCents: number 
 export const NOT_LISTED_LABEL = 'Preview · not listed yet';
 
 /** The one place that says what an item costs. */
-export function shopCostLabel(item: Pick<ShopItem, 'usdCents' | 'soldElsewhere'>): string {
+export function shopCostLabel(item: Pick<ShopItem, 'usdCents' | 'soldElsewhere' | 'altar'>): string {
+  if (item.altar) return `${amount(item.altar[0].piece.cost)} ${coinOf(item.altar[0].spaceMeta.kind)}`;
   if (item.soldElsewhere) return item.soldElsewhere.label;
   if (item.usdCents === null) return NOT_LISTED_LABEL;
   return item.usdCents === 0 ? 'Free' : `$${(item.usdCents / 100).toFixed(2)} USD`;
@@ -277,17 +292,27 @@ export function matchesShopFilter(item: ShopItem, { query, maxCents }: ShopFilte
   if (maxCents !== null && (item.usdCents === null || item.usdCents > maxCents)) return false;
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return true;
-  const spaces = item.liveVariants?.map((v) => `${v.spaceMeta.symbol} ${v.spaceMeta.name}`).join(' ') ?? '';
+  const spaces = [...(item.liveVariants ?? []), ...(item.altar ?? [])].map((v) => `${v.spaceMeta.symbol} ${v.spaceMeta.name}`).join(' ');
   const hay = `${item.title} ${item.summary} ${item.category} ${item.crafter.name} ${spaces}`.toLowerCase();
   return words.every((w) => hay.includes(w));
 }
 
+/** Whose work stands on the stage. A listing is Ours only by the wallet that signed it. */
+export function makerLine(item: ShopItem): string {
+  const [piece, live] = [item.altar?.[0], item.liveListing];
+  if (piece) return listedLine(piece.piece.creator, piece.config.admin);
+  if (live) return listedLine(live.item.creator, live.config.admin);
+  return `Made by ${item.crafter.name}`;
+}
+
 const listingId = (v: LiveOnChainListingRef): string => `live-${v.spaceMeta.symbol.toLowerCase()}-${v.item.itemId.toString()}`;
+
+const altarId = (a: AltarListingRef): string => `altar-${a.spaceMeta.symbol.toLowerCase()}-${a.piece.id.toString()}`;
 
 /** The item a `/shop?item=` address names. One listing sold in many spaces answers to the id it has in any of them. */
 export function findShopItem(items: readonly ShopItem[], id: string | null): ShopItem | undefined {
   if (!id) return undefined;
-  return items.find((i) => i.id === id) ?? items.find((i) => i.liveVariants?.some((v) => listingId(v) === id));
+  return items.find((i) => i.id === id) ?? items.find((i) => i.liveVariants?.some((v) => listingId(v) === id) || i.altar?.some((a) => altarId(a) === id) || i.workId === id);
 }
 
 const BRAND_CLAIM_RE = /\b(?:official|trademark(?:ed)?|verified\s+by|endorsed\s+by|affiliated\s+with)\b|[™®©]/i;
@@ -331,10 +356,10 @@ export function validateUnbrandedListing(
   const cleanUri = uri.trim();
 
   if (cleanTitle.length < 2 || cleanTitle.length > 32) {
-    errors.push('Title must be between 2 and 32 characters (on-chain limit).');
+    errors.push('The title needs 2 to 32 characters.');
   }
   if (cleanUri.length < 8 || cleanUri.length > 200 || !/^(?:https:\/\/|ar:\/\/|ipfs:\/\/)/i.test(cleanUri)) {
-    errors.push('Metadata or preview URI must use https://, ar://, or ipfs:// (up to 200 chars).');
+    errors.push('The link must start with https://, ar:// or ipfs:// and have at most 200 characters.');
   }
 
   if (
@@ -343,15 +368,15 @@ export function validateUnbrandedListing(
       .split(/[^a-zA-Z0-9]+/)
       .some((w) => w.length >= 2 && isQuietListedToken({ symbol: w }))
   ) {
-    errors.push('Open Magic Shop items must remain unbranded: no world-faith deities, real people, or memorial subjects.');
+    errors.push("Please choose a title without names from the world's faiths, real people or memorials.");
   }
 
   if (BRAND_CLAIM_RE.test(cleanTitle)) {
-    errors.push('Listings cannot claim official brand endorsement, trademarks, or sponsorship.');
+    errors.push('Please leave out words like "official" and signs like ™.');
   }
 
   if (UNSAFE_CLAIM_RE.test(cleanTitle)) {
-    errors.push('The title names the work only: no medical or financial claims.');
+    errors.push('The title only names the work: nothing about health or money.');
   }
 
   return { valid: errors.length === 0, errors };
@@ -367,9 +392,78 @@ export function listingPicture(uri: string, meta: ListingMetadata): string | und
 }
 
 /** The first sentence of the description, for listings whose metadata We host. Other people's text stays off the page. */
-function houseLine(uri: string, meta: ListingMetadata): string | undefined {
+export function ownFirstSentence(uri: string, meta: ListingMetadata): string | undefined {
   if (!normalizeAssetUri(uri)?.startsWith('/relics/') || typeof meta?.description !== 'string') return undefined;
   return /^.+?[.!?](?=\s|$)/.exec(meta.description.trim())?.[0];
+}
+
+let works: Map<string, ShopItem> | null = null;
+/**
+ * The studio work a file of Ours stands for: /relics/honey-jar.json -> the sculpted honey jar. The file alone proves
+ * nothing, because anybody can link to it: ask only for listings that Our own wallet signed (`isHouse`).
+ */
+export function studioWorkOf(uri: string): ShopItem | undefined {
+  const slug = /^\/relics\/([a-z0-9-]+)\.json$/.exec(normalizeAssetUri(uri) ?? '')?.[1];
+  if (!slug) return undefined;
+  works ??= new Map(buildStaticShopCatalog().map((i) => [i.id.replace(/^(?:offer|relic|decor)-/, ''), i]));
+  return works.get(slug.replace(/-/g, '_'));
+}
+
+/** Signed by the wallet that keeps godsare.fun. */
+const isHouse = (creator: PublicKey, config: DecodedConfig): boolean => creator.equals(config.admin);
+
+/** What a listing's card says. A stranger who links to a file of Ours doesn't get Our text on the back of it. */
+const cardMeta = (uri: string, meta: ListingMetadata, own: boolean): ListingMetadata =>
+  meta && !own && normalizeAssetUri(uri)?.startsWith('/relics/') ? { ...meta, description: undefined } : meta;
+
+/** The previews that aren't on a shelf yet: a listed work of Ours stands there once, not twice. */
+export function withoutListed(studio: readonly ShopItem[], listings: readonly ShopItem[]): ShopItem[] {
+  const listed = new Set(listings.map((i) => i.workId));
+  return studio.filter((i) => !listed.has(i.id));
+}
+
+/** The pieces for the Altar of all spaces. The same piece of the same maker in several spaces stands there once, with a choice of the space. */
+export function buildAltarItems(listings: readonly AltarListingRef[], metadata: ReadonlyMap<string, ListingMetadata>): ShopItem[] {
+  const groups = new Map<string, AltarListingRef[]>();
+  for (const l of listings) {
+    // What rests or was taken off is seen in its own space; the shop shows what can be had, and what is all taken.
+    if (!l.piece.onSale) continue;
+    let key = [l.piece.creator.toBase58(), l.piece.uri, l.piece.name, l.piece.cost, coinOf(l.spaceMeta.kind)].join('|');
+    // Listed again in the same space, for example after all were taken: a tile of its own, or nobody could reach it.
+    while (groups.get(key)?.some((g) => g.spaceMeta.spaceId === l.spaceMeta.spaceId)) key += '+';
+    groups.set(key, [...(groups.get(key) ?? []), l]);
+  }
+  return [...groups.values()]
+    .sort((a, b) => Number(b[0].piece.cost - a[0].piece.cost) || a[0].piece.name.localeCompare(b[0].piece.name))
+    .map((altar) => {
+      const { name, uri, creator } = altar[0].piece;
+      const own = isHouse(creator, altar[0].config);
+      const meta = metadata.get(uri);
+      const work = own ? studioWorkOf(uri) : undefined;
+      const pictureUri = listingPicture(uri, meta);
+      const id = altarId(altar[0]);
+      const where = altar.length > 1 ? `In ${altar.length} spaces.` : `Only in the ${altar[0].spaceMeta.name}.`;
+      return {
+        id,
+        title: name,
+        category: 'relic' as const,
+        summary: [own && ownFirstSentence(uri, meta), where].filter(Boolean).join(' '),
+        pictureUri,
+        picturePending: !pictureUri && !metadata.has(uri),
+        workId: work?.id,
+        glbUri: work?.glbUri,
+        richUri: work?.richUri,
+        tryOnHref: work?.tryOnHref,
+        usdCents: null,
+        powerWeight: 1,
+        lifetimeLabel: 'Permanent Core NFT',
+        tint: work?.tint ?? '#7dd3fc',
+        crafter: work?.crafter ?? { name: own ? HOUSE : shortAddress(creator), discipline: 'Altar pieces', intention: '' },
+        isLiveOnChain: false,
+        card: cardFromMetadata(id, cardMeta(uri, meta, own), name, pictureUri),
+        altar,
+      };
+    });
 }
 
 export interface LiveRecord {
@@ -424,9 +518,11 @@ export function buildLiveShopItems(
     const meta = metadata.get(uri);
     const pictureUri = listingPicture(uri, meta);
     const picturePending = !pictureUri && !metadata.has(uri);
-    const where = isMultiSpace ? `Listed in ${sortedVariants.length} devnet spaces` : `Listed in ${primary.spaceMeta.name}`;
+    const where = isMultiSpace ? `Listed in ${sortedVariants.length} devnet spaces` : `Listed in the ${primary.spaceMeta.name}`;
     const placed = `${where} · ${totalSold.toString()} placed so far.`;
-    const line = houseLine(uri, meta);
+    const own = isHouse(primary.item.creator, config);
+    const line = own ? ownFirstSentence(uri, meta) : undefined;
+    const work = own ? studioWorkOf(uri) : undefined;
 
     items.push({
       id,
@@ -435,6 +531,9 @@ export function buildLiveShopItems(
       summary: line ? `${line} ${placed}` : placed,
       pictureUri,
       picturePending,
+      workId: work?.id,
+      glbUri: work?.glbUri,
+      richUri: work?.richUri,
       usdCents,
       powerWeight: Math.max(1, Math.round(usdCents / 100)),
       lifetimeLabel: category === 'offering' ? 'Seasonal Devotion' : 'Permanent Core NFT',
@@ -445,11 +544,11 @@ export function buildLiveShopItems(
           ? `Devnet Crafter (${sortedVariants.length} Spaces)`
           : `Devnet Crafter (${primary.spaceMeta.symbol})`,
         intention: isMultiSpace
-          ? `On-chain ${primary.item.kind} ready to keep on My Altar or offer into any of ${sortedVariants.length} devnet Spaces.`
-          : `On-chain ${primary.item.kind} ready to keep on My Altar or offer into ${primary.spaceMeta.name}.`,
+          ? `On-chain ${primary.item.kind} to place in any of ${sortedVariants.length} devnet Spaces.`
+          : `On-chain ${primary.item.kind} to place in the ${primary.spaceMeta.name}.`,
       },
       isLiveOnChain: true,
-      card: cardFromMetadata(id, meta, primary.item.name, pictureUri),
+      card: cardFromMetadata(id, cardMeta(uri, meta, own), primary.item.name, pictureUri),
       liveListing: primary,
       liveVariants: sortedVariants,
     });
@@ -530,4 +629,29 @@ export async function fetchAllLiveListings(
       show();
     })
   );
+}
+
+/** The shelves as they are right after a piece was taken in one space: a server may need some seconds until it knows. */
+export function afterTakingIn(listings: readonly AltarListingRef[], spaceId: string, id: bigint): AltarListingRef[] {
+  const here = listings.filter((l) => l.spaceMeta.spaceId === spaceId);
+  const next = afterTaking({ pieces: here.map((l) => l.piece), has: here[0]?.has ?? null }, id);
+  return listings.map((l) => (here.includes(l) ? { ...l, has: next.has, piece: next.pieces[here.indexOf(l)] } : l));
+}
+
+/** The Altar pieces of every open space, and what the visitor has in each. Throws when devnet can't be read. */
+export async function fetchAllAltarPieces(connection: Connection, wallet: PublicKey | undefined, programId: PublicKey = SHRINE_PROGRAM_ID): Promise<AltarListingRef[]> {
+  const spacePdas = DEVNET_LIVE_SPACES.map((s) => deriveSpacePda(new PublicKey(s.spaceId), programId));
+  const [configInfo, ...infos] = await connection.getMultipleAccountsInfo([deriveConfigPda(programId), ...spacePdas], 'confirmed');
+  if (!configInfo?.owner.equals(programId)) return [];
+  const config = decodeConfigAccount(configInfo.data);
+  const open = infos.flatMap((info, i) => {
+    if (!info?.owner.equals(programId)) return [];
+    const space = decodeSpaceStateAccount(spacePdas[i], info.data);
+    return space.opened && space.nextItemId > 0n ? [{ spaceMeta: DEVNET_LIVE_SPACES[i], space }] : [];
+  });
+  const shelves = await fetchAltarShelves(connection, open.map((o) => o.space), wallet, programId);
+  return open.flatMap(({ spaceMeta, space }) => {
+    const shelf = shelves.get(space.address.toBase58());
+    return (shelf?.pieces ?? []).map((piece) => ({ config, spaceMeta, piece, has: shelf!.has }));
+  });
 }

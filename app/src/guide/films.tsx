@@ -280,17 +280,17 @@ const OFFERING = film('offering', 30.6, [
     <>
       <Tag x={270} y={90} size={36}>On-chain now</Tag>
       <Shelf y={490} />
-      <Card picture="lotus-incense" x={250} y={490} size={210} />
-      <Card picture="light-seal" x={770} y={490} size={210} />
-      <Card picture="victory-seal" x={1030} y={490} size={210} />
-      <Card glow={t > 3.2} picture="vigil-candle" x={510} y={490} size={mix(210, 280, glide(t, 3, 0.6))}>Vigil Wax Candle</Card>
+      <Card picture="lotus-incense.png" x={250} y={490} size={210} />
+      <Card picture="honey-cakes.jpg" x={770} y={490} size={210} />
+      <Card picture="tin-star-lantern.jpg" x={1030} y={490} size={210} />
+      <Card glow={t > 3.2} picture="vigil-candle.png" x={510} y={490} size={mix(210, 280, glide(t, 3, 0.6))}>Vigil Wax Candle</Card>
       <Show t={t} at={4}><Tag x={790} y={150} size={44}>$1.00</Tag></Show>
       <Mouse t={t} path={[[0.7, 1120, 130], [2.8, 560, 380], [4.4, 690, 330]]} press={[3]} />
     </>
   )],
   [9, (t) => (
     <>
-      <Card picture="vigil-candle" x={230} y={330} size={210} />
+      <Card picture="vigil-candle.png" x={230} y={330} size={210} />
       <Button x={230} y={410} w={250}>Offer it</Button>
       {([['/previews/space_light.webp', 'Temple of Light'], ['/previews/space_bonk.webp', 'BONK Shrine'], ['/previews/space_wif.webp', 'WIF Shrine']] as const).map(([src, name], i) => (
         <Show key={name} t={t} at={2.6 + i * 0.35} dx={40} dy={0}>
@@ -306,7 +306,7 @@ const OFFERING = film('offering', 30.6, [
     <>
       <Panel x={400} y={30} w={480} h={520} tone="raised" />
       <Words x={MID} y={100} size={42} color="title">Approve?</Words>
-      <Card picture="vigil-candle" x={MID} y={308} size={180} />
+      <Card picture="vigil-candle.png" x={MID} y={308} size={180} />
       <Words x={MID} y={376} size={58}>$1.00</Words>
       <Words x={MID} y={420} size={30} color="soft" weight={650}>in test SOL</Words>
       <Button x={MID} y={488} w={300}>Approve</Button>
@@ -317,7 +317,7 @@ const OFFERING = film('offering', 30.6, [
   [9, (t) => (
     <>
       <Room src="/previews/space_light.webp" x={190} y={40} w={900} h={500} t={t} />
-      <Card glow picture="vigil-candle" x={MID} y={510 - 4 * Math.sin(t * 1.8)} size={180} />
+      <Card glow picture="vigil-candle.png" x={MID} y={510 - 4 * Math.sin(t * 1.8)} size={180} />
       {[0, 1, 2, 3].map((i) => {
         const k = glide(t, 1 + i * 0.5, 4.5);
         return k > 0 && <circle key={i} cx={MID - 60 + i * 40 + 14 * Math.sin(t * 1.4 + i)} cy={mix(330, 120, k)} r={6 - i} fill={ink('bright', 0.9 * (1 - k))} />;
@@ -415,8 +415,8 @@ const MONEY = film('money', 33, [
 
 // ---- 5. How do I sell my own work? ----
 
-const FIELDS = [['Space', 'BONK Shrine'], ['Kind', 'Offering'], ['Title', 'Amber Lotus Lantern'], ['Cost', '$3.00'], ['Image', 'https://…/lantern.png']] as const;
-const rowY = (i: number) => 62 + i * 96;
+const FIELDS = [['Space', 'BONK Shrine'], ['Title', 'Amber Lotus Lantern'], ['Cost', '$3.00'], ['Image', 'https://…/lantern.png']] as const;
+const rowY = (i: number) => 74 + i * 118;
 
 /** The form while it fills: row `i` is written from second `from[i]` on; the row being written is lit. */
 const Form = ({ t, from, lit }: { t: number; from: readonly number[]; lit?: number }) => {
@@ -447,8 +447,8 @@ const SELL = film('sell', 24.5, [
   [8, (t) => (
     <>
       <Shelf y={490} />
-      <Card picture="vigil-candle" x={300} y={490} size={210} />
-      <Card picture="light-seal" x={580} y={490} size={210} />
+      <Card picture="vigil-candle.png" x={300} y={490} size={210} />
+      <Card picture="red-roses.jpg" x={580} y={490} size={210} />
       <Panel x={760} y={240} w={300} h={244} tone="raised" />
       <Words x={910} y={376} size={110} color="bright-text">+</Words>
       <Words x={910} y={446} size={36} color="title">List Your own</Words>
@@ -458,21 +458,21 @@ const SELL = film('sell', 24.5, [
   )],
   [9, (t) => (
     <>
-      <Form t={t} from={t < 4.2 ? [0.6] : [DONE, 4.2]} />
-      <g opacity={t < 4.2 ? 1 : 0.4}><Room src="/previews/space_bonk.webp" x={850} y={60} w={360} h={220} t={t} /></g>
-      <Show t={t} at={4.4}><Piece glow name={LAMP} x={1030} y={540} size={210} /></Show>
+      <Form t={t} from={[0.8]} />
+      <Room src="/previews/space_bonk.webp" x={850} y={60} w={360} h={220} t={t} />
+      <Show t={t} at={3.6} dy={-60}><Piece glow name={LAMP} x={1030} y={540} size={210} /></Show>
     </>
   )],
   [10, (t) => (
     <>
-      <Form t={t} from={[DONE, DONE, 0.4, ...(t > 3.4 ? [3.4] : []), ...(t > 5.8 ? [5.8] : [])]} />
+      <Form t={t} from={[DONE, 0.4, ...(t > 3.4 ? [3.4] : []), ...(t > 5.8 ? [5.8] : [])]} />
       <g opacity={t > 5.8 ? 1 : 0.45}><Piece glow={t > 6.6} name={LAMP} x={1030} y={400} size={270} /></g>
       <Show t={t} at={3.9}><Tag x={1030} y={490} size={44}>$3.00</Tag></Show>
     </>
   )],
   [8, (t) => (
     <>
-      <Form t={t} from={[DONE, DONE, DONE, DONE, DONE]} lit={2} />
+      <Form t={t} from={[DONE, DONE, DONE, DONE]} lit={1} />
       <Piece glow name={LAMP} x={1030} y={330} size={240} />
       {(['No brands', 'No real people'] as const).map((rule, i) => (
         <Show key={rule} t={t} at={2 + i}><Tag x={1030} y={420 + i * 88} size={36} tone="good">{rule}</Tag></Show>
@@ -485,8 +485,8 @@ const SELL = film('sell', 24.5, [
       <>
         <Tag x={270} y={80} size={36}>On-chain now</Tag>
         <Shelf y={490} />
-        <Card picture="vigil-candle" x={300} y={490} size={210} />
-        <Card picture="light-seal" x={580} y={490} size={210} />
+        <Card picture="vigil-candle.png" x={300} y={490} size={210} />
+        <Card picture="red-roses.jpg" x={580} y={490} size={210} />
         <Show t={t} at={0.2} until={3.6} dy={0}><Button x={900} y={230} w={480}>Publish to Devnet</Button></Show>
         <Mouse t={t} path={[[0.5, 400, 130], [2, 920, 246]]} press={[2.3]} />
         {k > 0 && <Piece glow name={LAMP} x={900} y={mix(230, 494, k)} size={mix(120, 240, k)} />}

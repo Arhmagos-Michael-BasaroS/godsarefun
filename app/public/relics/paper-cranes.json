@@ -1,0 +1,34 @@
+{
+  "name": "A Flight of Paper Cranes",
+  "symbol": "RELIC",
+  "description": "Folded cranes in soft colours, gathered on a round white stone. A godsare.fun offering for a Temple or Shrine, on Solana devnet: no real money.",
+  "image": "https://godsare.fun/relics/paper-cranes.jpg",
+  "external_url": "https://godsare.fun",
+  "attributes": [
+    {
+      "trait_type": "tier",
+      "value": "common"
+    },
+    {
+      "trait_type": "foil",
+      "value": "none"
+    },
+    {
+      "trait_type": "kind",
+      "value": "offering"
+    },
+    {
+      "trait_type": "network",
+      "value": "Solana devnet"
+    }
+  ],
+  "properties": {
+    "category": "image",
+    "files": [
+      {
+        "uri": "https://godsare.fun/relics/paper-cranes.jpg",
+        "type": "image/jpeg"
+      }
+    ]
+  }
+}

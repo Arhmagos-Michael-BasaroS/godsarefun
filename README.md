@@ -4,7 +4,7 @@
 
 **Three kinds of space.** Every Solana token has a **Shrine**: before You buy, open it and **read the Omens**, plain-language signs drawn from live market data, under a sky that follows the market. Our own gods live in **Temples**. In both, light a lantern and place an offering. **Your own Altar** is a room in 3D for the pieces You collect.
 
-> Spiritual-culture entertainment. **Devnet only** during the hackathons, with no real money. Omens are signs, not advice. Grace is planned: nobody receives it today, so please don't buy for it.
+> Spiritual-culture entertainment. **Devnet only** during the hackathons, with no real money. Omens are signs, not advice. Grace and Embers are test points: You can't send or sell them.
 
 ---
 
@@ -15,15 +15,16 @@
 | **Browse** | Temples of Our own gods, live Token Shrines from Solana's trending and new pools (plus **Welcome New Shrines**), **The God Arena** live leaderboard (`/arena`), **Open Magic Shop** (`/shop`), **Moments & Quiet Memorials** (`/m`), *Stormy skies*, or paste any token address |
 | **Read the Omens** | Three plain cards: can more tokens still be minted or holdings of it be frozen, who holds the supply, how old and deep the pools are, and how activity is moving |
 | **Pray** | Once a day per Shrine or Temple: light a lantern for everyone to see. It costs only the network's small fee in test SOL |
-| **Offer** | Choose an offering or a relic: its cost is shown in USD (via Coingecko) and paid in devnet SOL. Each one is a Metaplex Core NFT: place it in a Shrine or Temple, where every visitor sees it, or keep it on Your Altar. Pieces marked *Preview* can't be bought yet |
+| **Offer** | Choose an offering: its cost is shown in USD (via Coingecko) and paid in devnet SOL. Each one is a Metaplex Core NFT. It stands in that Shrine or Temple, where every visitor sees it. Pieces marked *Preview* can't be bought yet |
+| **Choose** | Offerings and prayers bring Grace in a Temple, Embers in a Shrine: 10,000 for $1, 100 for a prayer. With them, choose a piece for Your Altar in that same space; its maker receives no SOL |
 | **Sell** | List Your own work in the Magic Shop: a title, a link to its image and a cost in USD. Of every $100, $47.50 goes to the artist, $47.50 to the keeper of the space and $5 to Us; today We keep all open spaces. The whole rule: [What We take](https://godsare.fun/fees) |
 | **Propose** | A Moment or a quiet memorial (`/m`): for a memorial, two articles from two different sites. A person reads both before anything opens |
-| **My Altar** | The pieces You keep, with their pictures, Your daily Vigil Streak & Embers, and a one-click `1200×630` PNG **Share Card**, in Your own 3D Altar |
+| **My Altar** | The pieces You chose, with their pictures, Your daily Vigil Streak, and a one-click `1200×630` PNG **Share Card**, in Your own 3D Altar |
 
 **New to crypto? Start here.** Open **https://godsare.fun**.
 1. Install a Solana wallet (Phantom or Solflare) and set it to **Devnet**: the app's **Devnet Guide & Faucet** button shows where that setting is in each wallet.
 2. In the same panel, **Get Devnet SOL for This Wallet** opens the official Solana faucet with Your address filled in. Test SOL has no value; no real money is used.
-3. From the main page's **Temples** or **Shrines** section, open a Temple or a devnet Shrine (**BONK**, **WIF**, **JUP** and nine more), and press **Pray**. On a Shrine, read its Omens first. Then make an offering in **Offer / Relics**: it stands in that space for every visitor.
+3. From the main page's **Temples** or **Shrines** section, open a Temple or a devnet Shrine (**BONK**, **WIF**, **JUP** and nine more), and press **Pray**. On a Shrine, read its Omens first. Then make an offering in **Offer**: it stands in that space for every visitor.
 
 *Omens work for any Solana token You paste. Praying and offering on-chain work where a space is open on devnet: today 12 Token Shrines (opened at their real token addresses) and 5 Temples.*
 
@@ -33,10 +34,10 @@
 |---|---|
 | ![The main page: Omens for any Solana token, and the Temples](docs/screenshots/1-main-page.jpg) | ![A Token Shrine: BONK under its market sky](docs/screenshots/2-token-shrine-bonk.jpg) |
 | *The main page: Omens for any Solana token, and the Temples* | *A Token Shrine: BONK under its market sky* |
-| ![A Temple: the Temple of Light](docs/screenshots/3-temple-of-light.jpg) | ![Offerings and relics: costs in USD, paid in devnet SOL](docs/screenshots/4-offerings.jpg) |
-| *A Temple: the Temple of Light* | *Offerings and relics: costs in USD, paid in devnet SOL* |
-| ![An Altar: relics kept in 3D (the demo preview)](docs/screenshots/5-my-altar.jpg) | ![A Token Shrine: Raydium](docs/screenshots/6-token-shrine-raydium.jpg) |
-| *An Altar: relics kept in 3D (the demo preview)* | *A Token Shrine: Raydium* |
+| ![A Temple: the Temple of Light](docs/screenshots/3-temple-of-light.jpg) | ![Offerings: costs in USD, paid in devnet SOL](docs/screenshots/4-offerings.jpg) |
+| *A Temple: the Temple of Light* | *Offerings: costs in USD, paid in devnet SOL* |
+| ![An Altar: pieces in 3D (the demo preview)](docs/screenshots/5-my-altar.jpg) | ![A Token Shrine: Raydium](docs/screenshots/6-token-shrine-raydium.jpg) |
+| *An Altar: pieces in 3D (the demo preview)* | *A Token Shrine: Raydium* |
 | ![A Token Shrine: Jito](docs/screenshots/7-token-shrine-jito.jpg) | ![A Temple: the Temple of Victory](docs/screenshots/8-temple-of-victory.jpg) |
 | *A Token Shrine: Jito* | *A Temple: the Temple of Victory* |
 
@@ -48,7 +49,7 @@ Coingecko data is the ground every Shrine stands on. The main page lists live To
 
 ## How Solana is used
 
-godsare.fun runs on Solana devnet with our Anchor program, `shrine`. It knows two kinds of space, a **Shrine** for a token and a **Temple**, and each is a PDA with its own Grace coin: a fixed supply minted once (then the mint authority is removed), held in a demo curve and an Effort Reserve. No purchase touches it. Temples are opened by our team (`init_space`); a Token Shrine opens on first use (`open_shrine`, in the same transaction as the first prayer or purchase). Both kinds run the same `pray` and `purchase`. `pray` works once per wallet per space per UTC day: it lights a lantern, counted on-chain. The program also records an unvested amount of Grace; nothing pays it out today, and the rules for it aren't decided. `purchase` takes an item's USD cost in devnet SOL, with no fee on top, at a SOL/USD quote our Worker signs; the program verifies that Ed25519 signature in the same transaction, pays the artist, the Temple's keeper and godsare.fun in SOL, and mints the item as a Metaplex Core NFT, kept in the buyer's wallet or gifted to the space. Of every $100, $47.50 goes to the artist, $47.50 to the keeper of the space and $5 to godsare.fun, the same in every Temple, Shrine and memorial; today we keep all open spaces ourselves. A quiet memorial can sell a candle and an incense: the giver receives the NFT for their own Altar, and it can't be sold or passed on. That payment waits in escrow, at least 3 days after the sale and at least until the memorial is 7 days old, and its buyers can take it back if we close the memorial before it was sent out. My Altar reads those NFTs from the wallet: an Altar is not a separate account. The Omens read mint and freeze authority with `getAccountInfo`. Today 12 Token Shrines (BONK, WIF, JUP and nine more) and 5 Temples (Singularity, Light, Victory, Michaelism and Satoshi) are open on devnet; for any other token, the Omens work and prayer is a preview.
+godsare.fun runs on Solana devnet with our Anchor program, `shrine`. It knows two kinds of space, a **Shrine** for a token and a **Temple**, and each is a PDA. (Each still opens with the old test coin of our first build: a fixed supply in a demo curve and a reserve, which no purchase touches.) Temples are opened by our team (`init_space`); a Token Shrine opens on first use (`open_shrine`, in the same transaction as the first prayer or purchase). Both kinds run the same `pray` and `purchase`. `pray` works once per wallet per space per UTC day: it lights a lantern, counted on-chain. `purchase` takes an item's USD cost in devnet SOL, with no fee on top, at a SOL/USD quote our Worker signs; the program verifies that Ed25519 signature in the same transaction, pays the artist, the Temple's keeper and godsare.fun in SOL, and mints the item as a Metaplex Core NFT that belongs to the space. Of every $100, $47.50 goes to the artist, $47.50 to the keeper of the space and $5 to godsare.fun, the same in every Temple, Shrine and memorial; today we keep all open spaces ourselves. **Grace is a number in the visitor's record, not a coin:** (US cents offered + prayers) × 100, minus what was spent, counted for each space on its own. `take_for_altar` spends it on a piece for the visitor's Altar and mints that piece as a Core NFT into their wallet; nobody receives SOL for it. An artist can list such a piece (`list_altar_piece`) only in a space where they also have an offering on sale, and every piece ends after 1 to 10,000. A quiet memorial can sell a candle and an incense: the giver receives the NFT for their own Altar, and it can't be sold or passed on. That payment waits in escrow, at least 3 days after the sale and at least until the memorial is 7 days old, and its buyers can take it back if we close the memorial before it was sent out. My Altar reads those NFTs from the wallet: an Altar is not a separate account. The Omens read mint and freeze authority with `getAccountInfo`. Today 12 Token Shrines (BONK, WIF, JUP and nine more) and 5 Temples (Singularity, Light, Victory, Michaelism and Satoshi) are open on devnet; for any other token, the Omens work and prayer is a preview.
 
 ## Built for
 
@@ -99,7 +100,7 @@ cd programs && cargo test                    # the Anchor program (LiteSVM again
 | `programs/shrine/` | the Anchor program: spaces, daily prayer, the shop (Metaplex Core NFTs, every sale split in SOL), quiet memorials |
 | `e2e/` | Playwright journeys and the public-copy checks |
 
-**On devnet:** program `BdEJT5Mpzuohn79vMoivnUQGDhPAP9nf1GbkC69Fgjur`, **built from commit `ec06213`** (SBPF v3, 24 Dec 2026).
+**On devnet:** program `BdEJT5Mpzuohn79vMoivnUQGDhPAP9nf1GbkC69Fgjur`, **built from commit `d3b7a82`** (SBPF v3, 24 Dec 2026).
 
 ## Team
 

@@ -135,9 +135,6 @@
   content: '✓';
   color: rgb(var(--c-good));
 }
-.guide__now .quiet-hint {
-  margin-top: 0.9rem;
-}
 .guide__later li::before {
   content: '○';
   color: rgb(var(--c-violet-text));

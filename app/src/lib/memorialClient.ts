@@ -310,8 +310,8 @@ export function receiptState(
 }
 
 /** Metaplex Core's own fee per NFT, which stays with the network when the NFT is burned (measured 19 Dec 2026). */
-const CORE_ASSET_FEE = 1_500_000n;
-const SIGNATURE_FEE = 5_000n;
+export const CORE_ASSET_FEE = 1_500_000n;
+export const SIGNATURE_FEE = 5_000n;
 /**
  * An mpl-core NFT in a collection, without its name and link: 75 bytes, and 105 for the two permanent rights that bind it to
  * its giver (measured with the real Core program on 23 Dec 2026).

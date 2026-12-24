@@ -1,0 +1,34 @@
+{
+  "name": "Filigree Key",
+  "symbol": "RELIC",
+  "description": "A bronze key with an open filigree bow and small wings, on a carved plinth. A godsare.fun piece for Your Altar, on Solana devnet: no real money.",
+  "image": "https://godsare.fun/relics/filigree-key.jpg",
+  "external_url": "https://godsare.fun",
+  "attributes": [
+    {
+      "trait_type": "tier",
+      "value": "rare"
+    },
+    {
+      "trait_type": "foil",
+      "value": "spectrum"
+    },
+    {
+      "trait_type": "kind",
+      "value": "altar piece"
+    },
+    {
+      "trait_type": "network",
+      "value": "Solana devnet"
+    }
+  ],
+  "properties": {
+    "category": "image",
+    "files": [
+      {
+        "uri": "https://godsare.fun/relics/filigree-key.jpg",
+        "type": "image/jpeg"
+      }
+    ]
+  }
+}

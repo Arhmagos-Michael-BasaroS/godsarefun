@@ -13,7 +13,7 @@ import { altarCentre } from '../scene/hero';
 import { DEVNET_RELICS_COLLECTION } from '../config/shrine';
 import { isValidSolanaAddress, shortenAddress } from '../config/solana';
 import { computeAltarPowerSummary } from '../lib/arena';
-import { readVigilStreak } from '../lib/streak';
+import { daysInARow, readVigilStreak } from '../lib/streak';
 import { readTryOn } from '../lib/tryOn';
 import { fetchCoreAssetsByOwner, type AltarHoldingEntry } from '../lib/shrineClient';
 import type { AltarRelicItem } from '../scene/types';
@@ -243,9 +243,7 @@ export function AltarPage() {
             </div>
             <div className="stat-tile">
               <span className="stat-tile__label">Vigil Streak</span>
-              <span className="stat-tile__value">
-                {streak.currentStreak}d · {streak.embers} Embers
-              </span>
+              <span className="stat-tile__value">{daysInARow(streak.currentStreak)}</span>
             </div>
           </div>
           <p className="quiet-hint">
@@ -308,7 +306,7 @@ export function AltarPage() {
               <span>
                 {loadError
                   ? `Could not load Core NFT holdings (${loadError}).`
-                  : 'No kept offerings or relics found in this devnet wallet yet.'}
+                  : 'Nothing stands here yet. Place an offering in a Temple or Shrine, then choose a piece for Your Altar.'}
               </span>
               <Link to="/" className="btn btn--secondary btn--sm">
                 Explore Token Shrines
@@ -377,7 +375,7 @@ export function AltarPage() {
           statPrimaryValue: `${powerSummary.ggf.toLocaleString('en-US')} GGF`,
           statSecondaryLabel: 'Astral Tier',
           statSecondaryValue: `${powerSummary.astralTierLabel} · ${powerSummary.astralPerHour.toFixed(1)}/hr`,
-          streakText: `${streak.currentStreak}d · ${streak.embers} Embers`,
+          streakText: daysInARow(streak.currentStreak),
           routePath: isDemo ? '/a/demo' : `/a/${wallet}`,
         }}
       />

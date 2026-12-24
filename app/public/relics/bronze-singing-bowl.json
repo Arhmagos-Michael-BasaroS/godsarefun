@@ -1,0 +1,34 @@
+{
+  "name": "Bronze Singing Bowl",
+  "symbol": "RELIC",
+  "description": "A hammered bronze bowl on a red cushion, its wooden striker across the rim. A godsare.fun offering for a Temple or Shrine, on Solana devnet: no real money.",
+  "image": "https://godsare.fun/relics/bronze-singing-bowl.jpg",
+  "external_url": "https://godsare.fun",
+  "attributes": [
+    {
+      "trait_type": "tier",
+      "value": "common"
+    },
+    {
+      "trait_type": "foil",
+      "value": "none"
+    },
+    {
+      "trait_type": "kind",
+      "value": "offering"
+    },
+    {
+      "trait_type": "network",
+      "value": "Solana devnet"
+    }
+  ],
+  "properties": {
+    "category": "image",
+    "files": [
+      {
+        "uri": "https://godsare.fun/relics/bronze-singing-bowl.jpg",
+        "type": "image/jpeg"
+      }
+    ]
+  }
+}

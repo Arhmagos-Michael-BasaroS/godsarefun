@@ -61,7 +61,8 @@ const SECONDS_PER_DAY = 86_400;
 const MAX_ITEMS_SCAN = 100;
 
 export type ShrineItemKind = 'Offering' | 'Relic';
-export type ShrineDestination = 'Keep' | 'Offer' | 'Gift';
+/** Where a purchase goes: always into the space (freeze v1.17). */
+export type ShrineDestination = 'Offer' | 'Gift';
 
 export interface DecodedCurveConfig {
   supplyRaw: bigint;
@@ -184,6 +185,12 @@ export function u64LeBytes(value: bigint): Uint8Array {
   const buf = new Uint8Array(8);
   new DataView(buf.buffer).setBigUint64(0, value, true);
   return buf;
+}
+
+export function u32LeBytes(value: number): Uint8Array {
+  const out = new Uint8Array(4);
+  new DataView(out.buffer).setUint32(0, value, true);
+  return out;
 }
 
 export function i64LeBytes(value: bigint): Uint8Array {
@@ -553,11 +560,8 @@ export function currentUtcDay(nowMs: number = Date.now()): bigint {
   return BigInt(Math.floor(nowMs / 1000 / SECONDS_PER_DAY));
 }
 
-export function validateListItemInput(
-  name: string,
-  uri: string,
-  usdCents: bigint
-): string | null {
+/** The program's rules for the name and the link of anything that is listed. */
+export function validateNameAndUri(name: string, uri: string): string | null {
   const trimmedName = name.trim();
   if (!trimmedName || textEncoder.encode(name).length > 32) {
     return 'Name must be 1–32 bytes.';
@@ -570,6 +574,16 @@ export function validateListItemInput(
   ) {
     return 'URI must start with https://, ar://, or ipfs:// (1–200 chars, no spaces).';
   }
+  return null;
+}
+
+export function validateListItemInput(
+  name: string,
+  uri: string,
+  usdCents: bigint
+): string | null {
+  const wrong = validateNameAndUri(name, uri);
+  if (wrong) return wrong;
   if (usdCents <= 0n || usdCents > 100_000_000n) {
     return 'USD cost must be between $0.01 and $1,000,000.';
   }
@@ -587,7 +601,7 @@ export function concatBytes(chunks: Uint8Array[]): Uint8Array {
   return out;
 }
 
-function encodeBorshString(value: string): Uint8Array {
+export function encodeBorshString(value: string): Uint8Array {
   const raw = textEncoder.encode(value);
   const len = new Uint8Array(4);
   new DataView(len.buffer).setUint32(0, raw.length, true);
@@ -771,10 +785,9 @@ export async function prepareListItemTx(
 }
 
 function destinationByte(kind: ShrineItemKind, destination: ShrineDestination): number {
-  if (destination === 'Keep') return 0;
   if (kind === 'Offering' && destination === 'Offer') return 1;
   if (kind === 'Relic' && destination === 'Gift') return 2;
-  throw new Error('Offerings can be Kept or Offered; Relics can be Kept or Gifted.');
+  throw new Error('An offering is offered into the space, and a relic is gifted to it.');
 }
 
 /**
@@ -885,7 +898,8 @@ export async function fetchShrineConfig(
   return decodeConfigAccount(info.data);
 }
 
-const MAX_CORE_METADATA_FETCH = 16;
+/** Different files, not pieces: thirty candles share one. */
+const MAX_CORE_METADATA_FILES = 40;
 
 export async function fetchCoreAssetsByOwner(
   connection: Connection,
@@ -910,15 +924,16 @@ export async function fetchCoreAssetsByOwner(
   }
 
   const shouldFetchMeta = options?.fetchMetadata !== false;
-  const metaResults = shouldFetchMeta
-    ? await Promise.all(
-        decodedRows.map((asset, index) =>
-          index < MAX_CORE_METADATA_FETCH
-            ? fetchCoreJsonMetadata(asset.uri, undefined, { keepsake: asset.keepsake !== null }).catch(() => null)
-            : Promise.resolve(null)
-        )
-      )
-    : decodedRows.map(() => null);
+  // Each file is read once. A keepsake's reading is its own: only a real one may speak with a memorial's file.
+  const fileOf = (asset: (typeof decodedRows)[number]) => `${asset.keepsake !== null}|${asset.uri}`;
+  const files = new Map<string, ReturnType<typeof fetchCoreJsonMetadata>>();
+  if (shouldFetchMeta) {
+    for (const asset of decodedRows) {
+      if (files.has(fileOf(asset)) || files.size >= MAX_CORE_METADATA_FILES) continue;
+      files.set(fileOf(asset), fetchCoreJsonMetadata(asset.uri, undefined, { keepsake: asset.keepsake !== null }).catch(() => null));
+    }
+  }
+  const metaResults = await Promise.all(decodedRows.map((asset) => files.get(fileOf(asset)) ?? null));
 
   return decodedRows.map((decoded, index) => {
     const id = decoded.pubkey.toBase58();
@@ -1108,7 +1123,7 @@ const SHRINE_ERROR_MESSAGES: Record<number, string> = {
   6007: 'This mint is not an initialized SPL Token or Token-2022 mint on devnet.',
   6008: 'This Shrine has not been opened on devnet yet.',
   6009: 'This item is no longer active.',
-  6010: 'Offerings can be Kept or Offered; Relics can be Kept or Gifted.',
+  6010: 'Offerings are placed in a Temple or Shrine. Pieces for Your Altar stand on their own shelf.',
   6011: 'Signed SOL/USD quote instruction is missing.',
   6012: 'The signed SOL/USD quote was rejected by the program.',
   6013: 'The signed SOL/USD quote expired. Please retry.',
@@ -1130,6 +1145,11 @@ const SHRINE_ERROR_MESSAGES: Record<number, string> = {
   6032: 'A keeper needs a share of at most half, and a share needs a keeper.',
   6033: 'There is nothing to collect yet.',
   6034: "A wallet that shares in this sale can't receive its part yet, so nothing was sold.",
+  6035: "That isn't enough Grace yet. No Grace was spent.",
+  6036: 'The last one has just been taken. Your Grace is untouched.',
+  6037: 'You have no offering on sale here yet. List one first, then come back.',
+  6038: 'A piece for the Altar costs at least 10,000 Grace.',
+  6039: 'Say how many there will be: 1 to 10,000.',
   // Anchor ConstraintSeeds: the item id moved on (someone listed at the same moment).
   2006: 'Someone just listed an item in this Shrine. Please try again.',
 };

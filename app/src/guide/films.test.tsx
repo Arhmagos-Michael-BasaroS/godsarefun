@@ -57,7 +57,7 @@ describe('the words of the Guide', () => {
   it('each chapter is short, and each film answers one question', () => {
     for (const c of CHAPTERS) {
       const words = [...(c.steps ?? []).map((s) => `${s.do} ${s.rest}`), c.text].join(' ').split(' ').length;
-      expect(words, c.title).toBeLessThanOrEqual(45);
+      expect(words, c.title).toBeLessThanOrEqual(c.steps ? 60 : 45); // the circle also says what Grace can't do
     }
     expect(QUESTIONS.filter((q) => q.film).map((q) => q.film)).toEqual(Object.keys(FILMS));
     for (const q of QUESTIONS) if (q.film) expect(FILMS[q.film].title).toBe(q.ask);

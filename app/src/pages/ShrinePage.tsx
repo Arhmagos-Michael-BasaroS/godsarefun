@@ -8,12 +8,14 @@ import { MechanicsDrawer } from '../components/MechanicsDrawer';
 import { ShareCardModal } from '../components/ShareCardModal';
 import { BrandMark } from '../components/BrandMark';
 import { SpaceLookBar, useBrightness, useQuality, useSpaceLook } from '../components/SpaceLookBar';
+import { SpaceAltarShelf } from '../components/SpaceAltarShelf';
+import { coinOf, offeringNotice, ownWorkLine } from '../lib/altarShelf';
 import { SceneHoverLabel, SceneToast, SpaceInspector, useSceneInspector } from '../components/SpaceInspector';
 import { heroChoice } from '../scene/hero';
 import { DEVNET_LIVE_SPACES, devnetExplorerUrl } from '../config/shrine';
 import { orMissing } from '../lib/missingFile';
 import { computeInternalPowerUnits, formatInternalPower } from '../lib/arena';
-import { readVigilStreak, recordVigilDay, type VigilStreakSnapshot } from '../lib/streak';
+import { daysInARow, readVigilStreak, recordVigilDay, type VigilStreakSnapshot } from '../lib/streak';
 import {
   isValidSolanaAddress,
   SAMPLE_TOKEN_SHRINES,
@@ -50,8 +52,7 @@ const LazyShrineScene = lazy(
   orMissing(() => import('../scene/ShrineWebGPUScene').then((mod) => ({ default: mod.ShrineScene })))
 );
 
-type ShrineTab = 'omens' | 'pray' | 'offer';
-type MintDisposition = 'keep' | 'gift';
+type ShrineTab = 'omens' | 'pray' | 'offer' | 'altar';
 
 interface PreviewCatalogEntry {
   id: string;
@@ -115,7 +116,6 @@ export function ShrinePage() {
   const [activeTab, setActiveTab] = useState<ShrineTab>('omens');
   const [localLanternBonus, setLocalLanternBonus] = useState<number>(0);
   const [prayerText, setPrayerText] = useState('');
-  const [disposition, setDisposition] = useState<MintDisposition>('keep');
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const [txLink, setTxLink] = useState<{ signature: string; assetPubkey?: string; label: string } | null>(
     null
@@ -272,6 +272,9 @@ export function ShrinePage() {
     onChain?.space?.kind === 'Temple' || knownDevnetSpace?.kind === 'Temple';
   /** The page's own word: a Temple is never called a Shrine (S2, 12-12). */
   const spaceWord = isTempleSpace ? 'Temple' : 'Shrine';
+  // One's own work, and offerings in a space one keeps, bring no Grace; the page says so where one would offer.
+  const keepsHere = publicKey !== null && Boolean(onChain?.space?.keeper.equals(publicKey));
+  const sellsHere = publicKey !== null && Boolean(onChain?.items.some((i) => i.creator.equals(publicKey)));
 
   const canTransactOnDevnet = Boolean(
     onChain && (onChain.space?.opened || onChain.isTokenMintOnDevnet)
@@ -387,7 +390,7 @@ export function ShrinePage() {
         const msg = quoteErr instanceof Error ? quoteErr.message : '';
         throw new Error(`Signed SOL/USD quote endpoint (/api/quote) is unavailable right now${msg ? ` (${msg})` : ''}.`);
       });
-      const destination = disposition === 'keep' ? 'Keep' : item.kind === 'Offering' ? 'Offer' : 'Gift';
+      const destination = item.kind === 'Offering' ? 'Offer' : 'Gift';
       const record = deriveWorshipperPda(onChain.space.address, publicKey);
       const { transaction, assetKeypair } = buildPurchaseTx({
         buyer: publicKey,
@@ -404,7 +407,7 @@ export function ShrinePage() {
       setTxLink({
         signature,
         assetPubkey: assetKeypair.publicKey.toBase58(),
-        label: `Minted Core NFT "${item.name}" (${destination})`,
+        label: `"${item.name}" stands in this ${spaceWord} now`,
       });
       refreshOnChain();
     } catch (err) {
@@ -457,48 +460,37 @@ export function ShrinePage() {
   };
 
   const handlePreviewOffer = (entry: PreviewCatalogEntry) => {
-    const modeLabel =
-      entry.kind === 'offering'
-        ? disposition === 'keep'
-          ? 'Keep unlit on My Altar'
-          : `Offer (burns on this ${spaceWord} and leaves an ember)`
-        : disposition === 'keep'
-          ? 'Keep Relic on My Altar'
-          : `Gift Relic to this ${spaceWord}`;
-
-    if (disposition === 'gift') {
-      if (entry.kind === 'offering') {
-        setPreviewOfferings((prev) => [
-          ...prev.slice(-23),
-          {
-            id: `${entry.id}-${Date.now()}`,
-            design: {
-              id: entry.id,
-              kind: entry.slot === 'incense' ? 'incense' : 'candle',
-              effect: entry.effect,
-              tint: entry.tint,
-            },
-            giver: publicKey ? shortenAddress(publicKey.toBase58(), 4, 4) : 'Guest',
-            litAtMs: Date.now(),
-            lifetimeSec: 3600,
+    if (entry.kind === 'offering') {
+      setPreviewOfferings((prev) => [
+        ...prev.slice(-23),
+        {
+          id: `${entry.id}-${Date.now()}`,
+          design: {
+            id: entry.id,
+            kind: entry.slot === 'incense' ? 'incense' : 'candle',
+            effect: entry.effect,
+            tint: entry.tint,
           },
-        ]);
-      } else {
-        setPreviewRelics((prev) => [
-          ...prev.slice(-3),
-          {
-            id: `${entry.id}-${Date.now()}`,
-            name: entry.label,
-            slot: entry.slot,
-            tierValue: entry.usdCost,
-            relicType: entry.slot === 'talisman' ? 'talisman' : 'artifact',
-          },
-        ]);
-      }
+          giver: publicKey ? shortenAddress(publicKey.toBase58(), 4, 4) : 'Guest',
+          litAtMs: Date.now(),
+          lifetimeSec: 3600,
+        },
+      ]);
+    } else {
+      setPreviewRelics((prev) => [
+        ...prev.slice(-3),
+        {
+          id: `${entry.id}-${Date.now()}`,
+          name: entry.label,
+          slot: entry.slot,
+          tierValue: entry.usdCost,
+          relicType: entry.slot === 'talisman' ? 'talisman' : 'artifact',
+        },
+      ]);
     }
 
     setStatusNote(
-      `Preview selected: "${entry.label}" ($${entry.usdCost} USD · ${modeLabel}). Open a devnet Shrine below to mint on-chain Core NFTs.`
+      `Preview: "${entry.label}" ($${entry.usdCost} USD) stands here only on Your screen. To place a real offering, open one of the devnet spaces.`
     );
   };
 
@@ -546,9 +538,7 @@ export function ShrinePage() {
               <span className="pill pill--subtle">
                 {isTempleSpace ? 'Temple' : 'Token Shrine'}
               </span>
-              {/* A Temple's coin is Our own devnet Grace coin: no "$", which would read like a real token. */}
               <h1 className="stage-title">{isTempleSpace ? displayName : `$${displaySymbol} · ${displayName}`}</h1>
-              {isTempleSpace && <span className="grace-chip">Grace coin {displaySymbol} · devnet</span>}
               <code className="mint-chip">{mint}</code>
               <div className="stage-market-pills">
                 {onChain?.space?.opened && (
@@ -646,10 +636,10 @@ export function ShrinePage() {
         <SpaceLookBar kind={isTempleSpace ? 'temple' : 'shrine'} look={look} onChange={setLook} changed={lookChanged} brightness={brightness} onBrightness={setBrightness} quality={quality} onQuality={setQuality} />
 
         <aside className="shrine-hud" aria-label={`${spaceWord} interactions`}>
-          <p className="notice-banner">
+          <p className="quiet-hint">
             {isTempleSpace
-              ? "A Temple's Grace is its own devnet coin."
-              : "A Shrine's Grace is its own devnet coin, never the real token it honors."}
+              ? "You can use Grace only in the Temple that gave it."
+              : "Embers have nothing to do with the token this Shrine honors."}
           </p>
 
           <div className="tab-strip" role="tablist" aria-label={`${spaceWord} sections`}>
@@ -678,8 +668,19 @@ export function ShrinePage() {
               className={`tab-btn${activeTab === 'offer' ? ' tab-btn--active' : ''}`}
               onClick={() => setActiveTab('offer')}
             >
-              Offer / Relics
+              Offer
             </button>
+            {onChain?.space?.opened && onChain.config && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'altar'}
+                className={`tab-btn${activeTab === 'altar' ? ' tab-btn--active' : ''}`}
+                onClick={() => setActiveTab('altar')}
+              >
+                For Your Altar
+              </button>
+            )}
           </div>
 
           {activeTab === 'omens' && (
@@ -716,7 +717,7 @@ export function ShrinePage() {
               )}
 
               <p className="quiet-hint">
-                Your Daily Vigil Streak: <strong>{streak.currentStreak} day(s)</strong> ({streak.tierLabel} · {streak.embers} Embers).
+                Your Daily Vigil Streak: <strong>{daysInARow(streak.currentStreak)}</strong> ({streak.tierLabel}).
               </p>
               {!isTempleSpace && (
                 <>
@@ -795,7 +796,7 @@ export function ShrinePage() {
               <h2>Daily Prayer Lantern</h2>
               <p className="hud-copy">Once a day, You can light a lantern here for every visitor to see.</p>
               <p className="quiet-hint">
-                Your Daily Vigil Streak: <strong>{streak.currentStreak} day(s)</strong> ({streak.tierLabel} · {streak.embers} Embers).
+                Your Daily Vigil Streak: <strong>{daysInARow(streak.currentStreak)}</strong> ({streak.tierLabel}).
               </p>
               {!isTempleSpace && (
                 <p className="quiet-hint">
@@ -892,38 +893,22 @@ export function ShrinePage() {
           {activeTab === 'offer' && (
             <div className="hud-section" role="tabpanel">
               <div className="hud-section__head">
-                <h2>Offerings &amp; Relics (Core NFTs)</h2>
+                <h2>Place an offering</h2>
                 <AttributionBadge meta={solUsd?.meta} pendingDetail="SOL/USD" />
               </div>
               <p className="hud-copy">
-                Costs are listed in USD and settled in devnet SOL. Choose whether to keep the Core
-                NFT on My Altar or offer/gift it to this {spaceWord}.
+                Costs are in USD and paid in devnet SOL. Your offering stands here for every visitor.
               </p>
+              {!keepsHere && <p className="quiet-hint">{offeringNotice(spaceWord)}</p>}
+              {(keepsHere || sellsHere) && <p className="quiet-hint">{ownWorkLine(coinOf(spaceWord))}</p>}
               <p className="quiet-hint">
-                Your Daily Vigil Streak: <strong>{streak.currentStreak} day(s)</strong> ({streak.tierLabel} · {streak.embers} Embers).
+                Your Daily Vigil Streak: <strong>{daysInARow(streak.currentStreak)}</strong> ({streak.tierLabel}).
               </p>
               {!isTempleSpace && (
                 <p className="quiet-hint">
                   First prayer or offering opens this Shrine on Solana devnet in the same transaction.
                 </p>
               )}
-
-              <div className="disposition-toggle" role="group" aria-label="Core NFT disposition">
-                <button
-                  type="button"
-                  className={`tab-btn${disposition === 'keep' ? ' tab-btn--active' : ''}`}
-                  onClick={() => setDisposition('keep')}
-                >
-                  Keep on My Altar
-                </button>
-                <button
-                  type="button"
-                  className={`tab-btn${disposition === 'gift' ? ' tab-btn--active' : ''}`}
-                  onClick={() => setDisposition('gift')}
-                >
-                  Offer / Gift to {spaceWord}
-                </button>
-              </div>
 
               {canTransactOnDevnet ? (
                 <>
@@ -948,13 +933,7 @@ export function ShrinePage() {
                               disabled={txBusy}
                               onClick={() => void handleOnChainBuy(item)}
                             >
-                              {txBusy
-                                ? 'Sending...'
-                                : disposition === 'keep'
-                                  ? 'Keep'
-                                  : item.kind === 'Offering'
-                                    ? 'Offer'
-                                    : 'Gift'}
+                              {txBusy ? 'Sending...' : 'Offer it'}
                             </button>
                           </div>
                         );
@@ -1043,17 +1022,29 @@ export function ShrinePage() {
                           className="btn btn--secondary btn--sm"
                           onClick={() => handlePreviewOffer(item)}
                         >
-                          {disposition === 'keep'
-                            ? 'Keep'
-                            : item.kind === 'offering'
-                              ? 'Offer'
-                              : 'Gift'}
+                          Try it here
                         </button>
                       </div>
                     );
                   })}
                 </div>
               )}
+            </div>
+          )}
+
+          {activeTab === 'altar' && onChain?.space?.opened && onChain.config && (
+            <div className="hud-section" role="tabpanel">
+              <SpaceAltarShelf
+                key={mint}
+                space={onChain.space}
+                config={onChain.config}
+                spaceWord={isTempleSpace ? 'Temple' : 'Shrine'}
+                sellsHere={sellsHere}
+                onConnect={() => setWalletModalOpen(true)}
+                onOffer={() => setActiveTab('offer')}
+                onPray={() => setActiveTab('pray')}
+                onTaken={refreshOnChain}
+              />
             </div>
           )}
 
@@ -1113,7 +1104,7 @@ export function ShrinePage() {
             : `0 ${isTempleSpace ? 'TP' : 'SP'}`,
           statSecondaryLabel: 'Lanterns Lit',
           statSecondaryValue: onChain?.space ? onChain.space.prayersTotal.toString() : String(lanternCount),
-          streakText: `${streak.currentStreak}d · ${streak.embers} Embers`,
+          streakText: daysInARow(streak.currentStreak),
           routePath: `/s/${mint}`,
         }}
       />

@@ -25,7 +25,7 @@ const HOME: TourStop[] = [
   { at: 'shrine', path: '/', say: 'Every token has its Shrine. Read the signs before You trust it.' },
   { at: 'altar', path: '/', say: 'An example of an Altar. Yours is empty, until You fill it.' },
   { at: 'faucet', path: '/', say: 'Start here if You want to take part. Test SOL is free.' },
-  { at: 'stage', path: '/shop', say: 'Offerings and relics. Some can be bought, others are previews.' },
+  { at: 'stage', path: '/shop', say: 'Offerings for Temples and Shrines. Some can be bought, others are previews.' },
 ];
 
 const field = (at: string, say: string): TourStop => ({ at, say, path: '/shop', open: 'list-your-own' });
@@ -33,7 +33,6 @@ const SELL: TourStop[] = [
   { at: 'list-your-own', path: '/shop', shut: 'form-close', say: 'Here You put Your own work on the shelf. Press Next, and the form opens.' },
   field('form-presets', 'Would You like to try it first? Each of these fills in the whole form.'),
   field('form-space', 'Choose the Temple or Shrine where Your work will stand.'),
-  field('form-kind', 'An offering is something to give. A relic is something to keep.'),
   field('form-title', 'At most 32 characters. No brands and no real people.'),
   field('form-cost', 'In dollars. The buyer pays the same amount in test SOL.'),
   field('form-link', 'Where Your image is stored. It starts with https, ar or ipfs.'),

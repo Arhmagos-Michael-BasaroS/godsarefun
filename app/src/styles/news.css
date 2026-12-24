@@ -1,0 +1,264 @@
+/* News (/news): the days in a line, notices and "Tell Us" beside them where there is room. */
+.news {
+  display: grid;
+  gap: 1.4rem;
+}
+.news__head h1 {
+  margin: 0 0 0.4rem;
+}
+.news__head p {
+  margin: 0;
+  max-width: 62ch;
+  color: rgb(var(--c-soft));
+}
+.news__jump {
+  margin-top: 0.9rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.news .news__jump a {
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--border-gold);
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.news .news__jump a:hover {
+  background: rgb(var(--c-accent) / 0.12);
+}
+/* The header stays on top while the page scrolls. */
+.news h2[id] {
+  scroll-margin-top: 84px;
+}
+.news h2 {
+  margin: 0 0 0.9rem;
+  font-size: 1.25rem;
+  color: rgb(var(--c-title));
+}
+.news a {
+  color: rgb(var(--c-bright-text));
+  text-underline-offset: 3px;
+}
+.news__record {
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+  color: rgb(var(--c-soft));
+}
+
+.news-day {
+  margin-bottom: 1rem;
+  padding: 1.1rem 1.2rem 1.2rem;
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, rgb(var(--c-glow) / 0.6), rgb(var(--c-panel) / 0.9));
+}
+.news-day__date {
+  margin: 0 0 0.9rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.8rem;
+  font-size: 1.08rem;
+  color: rgb(var(--c-title));
+}
+.news-day__date span {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.news-day ul {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.7rem;
+  list-style: none;
+}
+.news-day li {
+  display: grid;
+  grid-template-columns: 4.6rem minmax(0, 1fr);
+  gap: 0.7rem;
+  align-items: start;
+}
+.news-day li p {
+  margin: 0;
+  max-width: 74ch;
+  line-height: 1.55;
+}
+.news-sort {
+  margin-top: 0.12rem;
+  padding: 0.16rem 0;
+  border: 1px solid currentcolor;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+}
+.news-sort--new {
+  color: rgb(var(--c-bright-text));
+}
+.news-sort--better {
+  color: rgb(var(--c-info));
+}
+.news-sort--fixed {
+  color: rgb(var(--c-good));
+}
+.news-day__works {
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 108px));
+  gap: 8px;
+}
+.news-day__works a {
+  aspect-ratio: 1;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 44%, rgb(var(--c-stage)), rgb(var(--c-glow)) 52%, rgb(var(--c-panel)));
+}
+.news-day__works a:hover {
+  border-color: rgb(var(--c-accent));
+}
+.news-day__works img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* A memorial stands by itself: no colours, no frame, room around it. */
+.news-day--quiet {
+  margin: 1.8rem 0;
+  padding: 0 1.2rem;
+  border: 0;
+  background: none;
+}
+.news-day--quiet .news-day__date {
+  margin-bottom: 0.3rem;
+  font-size: 0.95rem;
+  color: rgb(var(--c-soft));
+}
+.news-day--quiet li {
+  display: block;
+}
+
+.news__side {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+.news-card {
+  padding: 1.1rem 1.2rem;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background: rgb(var(--c-panel) / 0.85);
+  line-height: 1.55;
+}
+.news-card h2 {
+  margin-bottom: 0.6rem;
+}
+.news-card h3 {
+  margin: 1rem 0 0.2rem;
+  font-size: 1rem;
+}
+.news-card h2 + h3 {
+  margin-top: 0;
+}
+.news-card p {
+  margin: 0 0 0.7rem;
+  font-size: 0.95rem;
+}
+.news-card p:last-child {
+  margin-bottom: 0;
+}
+.news-card .news-notice p {
+  margin-bottom: 0.9rem;
+}
+.news-card__none {
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--radius-md);
+  background: rgb(var(--c-well));
+}
+.news-card__care {
+  color: rgb(var(--c-soft));
+}
+
+@media (min-width: 1000px) {
+  .news {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 25rem);
+    gap: 1.4rem 1.8rem;
+  }
+  .news__head {
+    grid-column: 1 / -1;
+  }
+  .news__side {
+    position: sticky;
+    top: 80px;
+    padding-top: 2.55rem; /* level with the first day, under "What's new" */
+  }
+}
+/* A big screen: the works stand beside the day's lines, larger, and the words grow a little. */
+@media (min-width: 1760px) {
+  .news {
+    --r: clamp(1rem, calc(0.64rem + 0.33vw), 1.25rem);
+    grid-template-columns: minmax(0, 1fr) minmax(400px, 25%);
+    max-width: none;
+    margin-inline: clamp(1.25rem, 4vw, 9rem);
+    font-size: var(--r);
+  }
+  .news__side {
+    padding-top: calc(2.7 * var(--r));
+  }
+  .news-card p,
+  .news-card h3 {
+    font-size: calc(0.98 * var(--r));
+  }
+  .news-day__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 36%);
+    gap: 2rem;
+  }
+  .news-day--quiet .news-day__body,
+  .news-day__body:not(:has(.news-day__works)) {
+    display: block;
+  }
+  .news-day li {
+    grid-template-columns: calc(4.8 * var(--r)) minmax(0, 1fr);
+    gap: calc(0.8 * var(--r));
+  }
+  .news-day__works {
+    margin-top: 0;
+    align-content: center;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* One column: the notices are the reason to come here for whoever misses a piece, so they stand first when there is one. */
+@media (max-width: 999px) {
+  .news__side {
+    display: contents;
+  }
+  .news--notice .news__days {
+    order: 2;
+  }
+  .news--notice .news-card--notices {
+    order: 1;
+  }
+  .news--notice .news-card--tell {
+    order: 3;
+  }
+}
+@media (max-width: 560px) {
+  .news-day li {
+    grid-template-columns: 1fr;
+    gap: 0.3rem;
+  }
+  .news-sort {
+    justify-self: start;
+    padding-inline: 0.7rem;
+  }
+  .news-day__works {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

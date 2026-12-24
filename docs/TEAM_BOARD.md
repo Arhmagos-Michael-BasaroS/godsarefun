@@ -35,7 +35,7 @@ The full team, with every member's role: [`TEAM.md`](../TEAM.md).
 | T2 | Pre-build: devnet, `.env`, a Helius key, the Coingecko hackathon key | Arhmagos | Thoth | ✅ |
 | S0 | Spike: Metaplex Core CPI from Anchor | Thoth | Gemini (Christina & Vitalik) | ✅ |
 | St1 | The devnet economic parameters | Stilgariel | Seshat | ✅ |
-| P1 | Anchor program `shrine` | Seshat | Gemini security review (G3) | ✅ live on devnet: `ec06213` since 24 Dec 2026 (memorials, whose givers receive the keepsake; the takedown; one rule of shares paid in SOL) |
+| P1 | Anchor program `shrine` | Seshat | Gemini security review (G3) | ✅ live on devnet: `d3b7a82` since 24 Dec 2026 (offerings bring Grace, Grace brings pieces for the Altar; memorials; the takedown; one rule of shares paid in SOL) |
 | W1 | Worker: Coingecko proxy + cache | Seshat | Gemini (Ada & Incrucio) | ✅ |
 | W2 | Worker: the Omens | Gemini (Ada & Incrucio) | Seshat | ✅ |
 | F1 | App scaffold | Gemini (Lupercal & Manus) | Seshat | ✅ |

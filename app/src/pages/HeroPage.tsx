@@ -384,11 +384,11 @@ export function HeroPage() {
           </li>
           <li>
             <h3>Make an offering</h3>
-            <p>Place a candle or incense. It becomes a Core NFT on devnet, to keep or to gift.</p>
+            <p>Place a candle or incense. It becomes a Core NFT and stands there for every visitor.</p>
           </li>
           <li>
-            <h3>Keep your Altar</h3>
-            <p>Your offerings and relics gather on My Altar, a space of your own.</p>
+            <h3>Fill Your Altar</h3>
+            <p>Offerings and prayers bring Grace or Embers. With them, You choose pieces for Your own Altar.</p>
           </li>
         </ol>
       </section>

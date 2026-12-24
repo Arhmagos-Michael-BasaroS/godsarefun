@@ -28,7 +28,7 @@ const space = { address, keeper, graceMint: key(), curve: { feeBps: 100 } } as D
 const item = { address: key(), itemId: 0n, kind: 'Relic', usdCents: 100n, creator } as DecodedItem;
 const quote = { solUsdMicro: 200_000_000n, expiresAt: 1_800_000_000n, signature: new Uint8Array(64).fill(9), quoteSigner: quoteSigner.toBase58() };
 const topUp = SystemProgram.transfer({ fromPubkey: buyer, toPubkey: record, lamports: 2_144_265 });
-const buy = (rentTopUp: typeof topUp | null) => buildPurchaseTx({ buyer, config, space, item, destination: 'Keep', quote, rentTopUp }).transaction;
+const buy = (rentTopUp: typeof topUp | null) => buildPurchaseTx({ buyer, config, space, item, destination: 'Gift', quote, rentTopUp }).transaction;
 
 const NAMES: Record<string, string> = {
   ComputeBudget111111111111111111111111111111: 'compute',

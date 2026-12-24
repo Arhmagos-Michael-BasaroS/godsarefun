@@ -1,0 +1,34 @@
+{
+  "name": "Brass Compass",
+  "symbol": "RELIC",
+  "description": "An old brass compass with a blue needle, its lid open on a wooden base. A godsare.fun piece for Your Altar, on Solana devnet: no real money.",
+  "image": "https://godsare.fun/relics/brass-compass.jpg",
+  "external_url": "https://godsare.fun",
+  "attributes": [
+    {
+      "trait_type": "tier",
+      "value": "common"
+    },
+    {
+      "trait_type": "foil",
+      "value": "none"
+    },
+    {
+      "trait_type": "kind",
+      "value": "altar piece"
+    },
+    {
+      "trait_type": "network",
+      "value": "Solana devnet"
+    }
+  ],
+  "properties": {
+    "category": "image",
+    "files": [
+      {
+        "uri": "https://godsare.fun/relics/brass-compass.jpg",
+        "type": "image/jpeg"
+      }
+    ]
+  }
+}

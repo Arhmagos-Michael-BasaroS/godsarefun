@@ -73,8 +73,7 @@ const SECTIONS: Record<SpaceKindName, { id: string; title: string; sub: ReactNod
     title: 'Temples',
     sub: (
       <>
-        Houses of Our own gods. Each Temple has its own Grace coin on devnet: pray, make an offering, and see what the
-        Temple has gathered. Everything runs on Solana devnet with test SOL, through program{' '}
+        Houses of Our own gods. Pray, place an offering, and see what the Temple has gathered. Everything runs on Solana devnet with test SOL, through program{' '}
         <a href={devnetExplorerUrl('address', SHRINE_PROGRAM_ID.toBase58())} target="_blank" rel="noreferrer" className="link-muted">
           {shortenAddress(SHRINE_PROGRAM_ID.toBase58(), 6, 6)} ↗
         </a>
@@ -90,7 +89,7 @@ const SECTIONS: Record<SpaceKindName, { id: string; title: string; sub: ReactNod
   altar: {
     id: 'altars',
     title: 'Altars',
-    sub: 'Where relics are kept: the Core NFTs You were given or bought. Connect a devnet wallet for Your own, or visit the Altars Our team dressed.',
+    sub: 'Your own room in 3D. Connect a devnet wallet for Yours, or visit the Altars Our team dressed.',
   },
 };
 
@@ -124,7 +123,6 @@ export function SpaceSection({ kind, children }: { kind: SpaceKindName; children
                 <h3 className="space-card__name">
                   {c.symbol && c.kind === 'shrine' && <span className="space-card__symbol">${c.symbol}</span>} {c.name}
                 </h3>
-                {c.kind === 'temple' && c.symbol && <span className="grace-chip">Grace coin {c.symbol} · devnet</span>}
                 <p className="space-card__note">{c.note}</p>
                 <Link to={c.to} className={`btn btn--full ${c.kind === 'altar' ? 'btn--secondary' : 'btn--primary'}`}>
                   {c.action}

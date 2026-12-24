@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { DEVNET_LIVE_SPACES, devnetExplorerUrl } from '../config/shrine';
+import { coinOf, offeringNotice, ownWorkLine } from '../lib/altarShelf';
 import type { ShopItem } from '../lib/magicShop';
 import {
   buildPurchaseTx,
@@ -13,36 +14,36 @@ import {
 } from '../lib/shrineClient';
 import { fetchSignedSolUsdQuote } from '../lib/workerApi';
 
-type DestinationMode = 'altar' | 'space';
-
-/** What a visitor can do with the on-chain item on the stage: keep it on their Altar, or offer it in a space. */
+/** What a visitor can do with the on-chain item on the stage: place it in a Temple or Shrine that carries it. */
 export function ShopStageActions({
   item,
+  preferredSpaceId,
   onOpenWalletModal,
   onPurchaseSuccess,
 }: {
   item: ShopItem;
+  /** Where the visitor comes from: the space whose Grace they are short of. */
+  preferredSpaceId?: string | null;
   onOpenWalletModal: () => void;
   onPurchaseSuccess: () => void;
 }) {
   const { connection } = useConnection();
   const { connected, publicKey, sendTransaction } = useWallet();
 
-  const [destinationMode, setDestinationMode] = useState<DestinationMode>('altar');
   const [targetSpaceId, setTargetSpaceId] = useState<string>(DEVNET_LIVE_SPACES[0].spaceId);
   const [txBusy, setTxBusy] = useState(false);
   const [statusNote, setStatusNote] = useState<string | null>(null);
-  const [txResult, setTxResult] = useState<{ signature: string; assetPubkey: string; label: string } | null>(null);
+  const [txResult, setTxResult] = useState<{ signature: string; assetPubkey: string; label: string; spaceId: string } | null>(null);
 
   // By id: after a purchase the listings refresh, and the same item in a new object must not wipe its own receipt.
-  const homeSpaceId = item.liveListing?.spaceMeta.spaceId ?? DEVNET_LIVE_SPACES[0].spaceId;
+  const carries = (id?: string | null) => item.liveVariants?.some((v) => v.spaceMeta.spaceId === id);
+  const homeSpaceId = carries(preferredSpaceId) ? preferredSpaceId! : (item.liveListing?.spaceMeta.spaceId ?? DEVNET_LIVE_SPACES[0].spaceId);
   useEffect(() => {
-    setDestinationMode('altar');
     setTargetSpaceId(homeSpaceId);
     setStatusNote(null);
     setTxResult(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [item.id]);
+  }, [item.id, preferredSpaceId]);
 
   const activeLiveListing = useMemo(
     () => item?.liveVariants?.find((v) => v.spaceMeta.spaceId === targetSpaceId) ?? item?.liveListing,
@@ -50,7 +51,9 @@ export function ShopStageActions({
   );
 
   if (!activeLiveListing) return null;
-  const isOffering = activeLiveListing.item.kind === 'Offering';
+  const { spaceMeta, space } = activeLiveListing;
+  const coin = coinOf(spaceMeta.kind);
+  const isOwn = publicKey !== null && [activeLiveListing.item.creator, space.keeper].some((who) => who?.equals(publicKey));
   const cost = `$${(Number(activeLiveListing.item.usdCents) / 100).toFixed(2)}`;
 
   const handleBuyLiveItem = async () => {
@@ -71,8 +74,7 @@ export function ShopStageActions({
         const msg = err instanceof Error ? err.message : '';
         throw new Error(`Signed SOL/USD quote is unavailable right now${msg ? ` (${msg})` : ''}.`);
       });
-      const destination: ShrineDestination =
-        destinationMode === 'altar' ? 'Keep' : live.item.kind === 'Offering' ? 'Offer' : 'Gift';
+      const destination: ShrineDestination = live.item.kind === 'Offering' ? 'Offer' : 'Gift';
       const record = deriveWorshipperPda(live.space.address, publicKey);
       const { transaction, assetKeypair } = buildPurchaseTx({
         buyer: publicKey,
@@ -91,7 +93,8 @@ export function ShopStageActions({
       setTxResult({
         signature,
         assetPubkey: assetKeypair.publicKey.toBase58(),
-        label: `Minted "${live.item.name}" (${destination === 'Keep' ? 'Kept on My Altar' : `Placed in ${live.spaceMeta.name}`})`,
+        label: `"${live.item.name}" stands in the ${live.spaceMeta.name} now.`,
+        spaceId: live.spaceMeta.spaceId,
       });
       onPurchaseSuccess();
     } catch (err) {
@@ -103,49 +106,30 @@ export function ShopStageActions({
 
   return (
     <div className="shop-actions">
-      <div className="disposition-toggle" role="group" aria-label="Where should it go?">
-        <button
-          type="button"
-          className={`tab-btn${destinationMode === 'altar' ? ' tab-btn--active' : ''}`}
-          aria-pressed={destinationMode === 'altar'}
-          onClick={() => setDestinationMode('altar')}
-        >
-          Keep on My Altar
-        </button>
-        <button
-          type="button"
-          className={`tab-btn${destinationMode === 'space' ? ' tab-btn--active' : ''}`}
-          aria-pressed={destinationMode === 'space'}
-          onClick={() => setDestinationMode('space')}
-        >
-          {isOffering ? 'Offer it' : 'Gift it'}
+      <div className="shop-actions__row">
+        {item.liveVariants && item.liveVariants.length > 1 ? (
+          <select
+            id="shop-space-select"
+            className="text-input"
+            aria-label={`Which Temple or Shrine? ${item.liveVariants.length} spaces carry it`}
+            value={targetSpaceId}
+            onChange={(e) => setTargetSpaceId(e.target.value)}
+          >
+            {item.liveVariants.map((variant) => (
+              <option key={variant.spaceMeta.spaceId} value={variant.spaceMeta.spaceId}>
+                {variant.spaceMeta.name} · {variant.item.sold.toString()} placed
+              </option>
+            ))}
+          </select>
+        ) : (
+          <span className="shop-actions__where">to the {spaceMeta.name}</span>
+        )}
+        <button type="button" className="btn btn--primary shop-actions__get" onClick={() => void handleBuyLiveItem()} disabled={txBusy}>
+          {txBusy ? 'Confirming on devnet...' : connected ? `Offer it for ${cost}` : 'Connect a devnet wallet'}
         </button>
       </div>
 
-      {/* The space stands beside the button, so choosing "Offer" never moves the stage above. */}
-      <div className="shop-actions__row">
-        {destinationMode === 'space' &&
-          (item.liveVariants && item.liveVariants.length > 1 ? (
-            <select
-              id="shop-space-select"
-              className="text-input"
-              aria-label={`Which Temple or Shrine? ${item.liveVariants.length} spaces carry it`}
-              value={targetSpaceId}
-              onChange={(e) => setTargetSpaceId(e.target.value)}
-            >
-              {item.liveVariants.map((variant) => (
-                <option key={variant.spaceMeta.spaceId} value={variant.spaceMeta.spaceId}>
-                  {variant.spaceMeta.name} · {variant.item.sold.toString()} placed
-                </option>
-              ))}
-            </select>
-          ) : (
-            <span className="shop-actions__where">to {activeLiveListing.spaceMeta.name}</span>
-          ))}
-        <button type="button" className="btn btn--primary shop-actions__get" onClick={() => void handleBuyLiveItem()} disabled={txBusy}>
-          {txBusy ? 'Confirming on devnet...' : connected ? `Get it for ${cost}` : 'Connect a devnet wallet'}
-        </button>
-      </div>
+      <p className="shop-actions__rule">{isOwn ? ownWorkLine(coin) : offeringNotice(spaceMeta.kind)}</p>
 
       {statusNote && (
         <p className="helper-box helper-box--inline" role="status">
@@ -158,17 +142,15 @@ export function ShopStageActions({
           <strong>{txResult.label}</strong>
           <span>
             <a href={devnetExplorerUrl('tx', txResult.signature)} target="_blank" rel="noreferrer">
-              View Transaction on Devnet Explorer
+              See it on the chain
             </a>
             {' · '}
             <a href={devnetExplorerUrl('address', txResult.assetPubkey)} target="_blank" rel="noreferrer">
-              View Core NFT Asset
+              See the NFT
             </a>
           </span>
           <span>
-            <Link to={connected && publicKey ? `/a/${publicKey.toBase58()}` : '/a/demo'}>
-              Open My Altar
-            </Link>
+            <Link to={`/s/${txResult.spaceId}`}>See it there</Link>
           </span>
         </div>
       )}

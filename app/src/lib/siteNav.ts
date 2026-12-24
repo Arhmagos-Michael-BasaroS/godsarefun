@@ -1,5 +1,5 @@
-/** The site's main places (the three kinds of space, Arena, Magic Shop, Moments, and the Guide), and which one a path belongs to. */
-export type NavPlace = 'temples' | 'shrines' | 'arena' | 'shop' | 'moments' | 'altars' | 'guide';
+/** The site's main places (the three kinds of space, Arena, Magic Shop, Moments, the Guide, and the News), and which one a path belongs to. */
+export type NavPlace = 'temples' | 'shrines' | 'arena' | 'shop' | 'moments' | 'altars' | 'guide' | 'news';
 
 /** The parts of the main page a `#name` can lead to. */
 export type HomeSection = 'temples' | 'shrines' | 'altars' | 'how';
@@ -20,6 +20,7 @@ const PLACES: ReadonlyArray<readonly [NavPlace, string, string]> = [
   ['moments', 'Moments', '/m'],
   ['altars', 'Altars', '/#altars'],
   ['guide', 'Guide', '/guide'],
+  ['news', 'News', '/news'],
 ];
 
 /** Every top-nav item points to its main section or dedicated route. */
@@ -39,6 +40,7 @@ export function activePlace(pathname: string, hash = '', isTemple: (spaceId: str
     return section === 'how' ? 'guide' : section;
   }
   if (pathname === '/guide') return 'guide';
+  if (pathname === '/news') return 'news';
   if (pathname === '/arena') return 'arena';
   if (pathname === '/shop') return 'shop';
   if (pathname === '/m' || pathname.startsWith('/m/')) return 'moments';

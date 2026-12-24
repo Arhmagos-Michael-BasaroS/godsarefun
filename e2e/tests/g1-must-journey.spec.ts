@@ -55,7 +55,7 @@ test.describe('Q1 G1 MUST User Journey', () => {
     // 4 primary public pillars visible across nav + Shrine tabs
     await expect(page.getByRole('tab', { name: /^Omens$/i })).toBeVisible();
     await expect(page.getByRole('tab', { name: /^Pray$/i })).toBeVisible();
-    await expect(page.getByRole('tab', { name: /Offer\s*\/\s*Relics/i })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Offer', exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: /My Altar/i }).first()).toBeVisible();
 
     // Three plain-English Omen cards + Coingecko attribution
@@ -103,21 +103,18 @@ test.describe('Q1 G1 MUST User Journey', () => {
     expect(violations).toEqual([]);
   });
 
-  test('Offer / Relics tab enforces Keep vs Offer/Gift disposition and opens My Altar + Temple mechanics drawer', async ({
+  test('the Offer tab only places things in the space, and leads to My Altar + the Temple mechanics drawer', async ({
     page,
   }) => {
     test.slow();
     const violations = attachNetworkGuards(page);
     await page.goto(`/s/${SAMPLE_MINTS.BONK}`);
 
-    await page.getByRole('tab', { name: /Offer\s*\/\s*Relics/i }).click();
-    await expect(page.getByRole('button', { name: /Keep on My Altar/i })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Offer \/ Gift to Shrine/i })).toBeVisible();
-
-    // Toggle Keep -> Offer/Gift updates action labels cleanly
-    await page.getByRole('button', { name: /Offer \/ Gift to Shrine/i }).click();
-    await expect(page.getByRole('button', { name: /^Offer$/i }).first()).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Gift$/i }).first()).toBeVisible();
+    await page.getByRole('tab', { name: 'Offer', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Place an offering' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^(Offer it|Try it here)$/ }).first()).toBeVisible();
+    // Freeze v1.17: nothing is bought for the Altar with SOL.
+    await expect(page.getByRole('button', { name: /Keep|Gift/i })).toHaveCount(0);
 
     // Open and close "Temple mechanics ?" progressive-disclosure drawer
     await page.getByRole('button', { name: /Temple mechanics \?/i }).first().click();

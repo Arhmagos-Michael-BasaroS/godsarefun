@@ -3,10 +3,12 @@ export interface VigilStreakSnapshot {
   uniqueDays: number;
   currentStreak: number;
   longestStreak: number;
-  embers: number;
   tierLabel: 'Spark' | 'Hearth' | 'Lantern Keeper' | 'Eternal Flame';
   litToday: boolean;
 }
+
+/** "7 days in a row" */
+export const daysInARow = (days: number): string => `${days} ${days === 1 ? 'day' : 'days'} in a row`;
 
 interface StoredStreakData {
   days: string[];
@@ -64,7 +66,6 @@ export function computeStreakSnapshot(
     cursor = addUtcDays(cursor, -1);
   }
 
-  const embers = Math.max(totalVigils, sorted.length) * 10 + currentStreak * 15;
   const tierLabel: VigilStreakSnapshot['tierLabel'] =
     currentStreak >= 21
       ? 'Eternal Flame'
@@ -79,7 +80,6 @@ export function computeStreakSnapshot(
     uniqueDays: sorted.length,
     currentStreak,
     longestStreak: longest,
-    embers,
     tierLabel,
     litToday,
   };
