@@ -133,7 +133,8 @@ pub enum ItemKind {
 /// Where the bought NFT goes. The owner is DERIVED from this, never taken from the caller (S0-2).
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Destination {
-    /// To the buyer's wallet (My Altar).
+    /// To the buyer's wallet. Refused since freeze v1.17: only Grace brings pieces to an Altar. It keeps its place, so that no
+    /// other number moves.
     Keep,
     /// An offering given into the space (it burns for its lifetime, then stays as an ember).
     Offer,
@@ -145,7 +146,7 @@ impl Destination {
     pub fn valid_for(self, kind: ItemKind) -> bool {
         matches!(
             (kind, self),
-            (_, Destination::Keep) | (ItemKind::Offering, Destination::Offer) | (ItemKind::Relic, Destination::Gift)
+            (ItemKind::Offering, Destination::Offer) | (ItemKind::Relic, Destination::Gift)
         )
     }
 }
@@ -165,6 +166,59 @@ pub struct Item {
     pub uri: String,
     pub sold: u64,
     pub active: bool,
+}
+
+/// A piece for the Altar. It costs Grace of its space and no SOL, so its maker is paid only by the offerings around it.
+#[account]
+#[derive(InitSpace)]
+pub struct AltarPiece {
+    pub bump: u8,
+    pub space: Pubkey,
+    /// From the space's one counter (`next_item_id`), which it shares with the items.
+    pub id: u64,
+    pub creator: Pubkey,
+    /// In whole Grace.
+    pub cost: u64,
+    /// How many there will ever be, and how many are gone.
+    pub limit: u32,
+    pub taken: u32,
+    /// The maker's switch.
+    pub active: bool,
+    /// Ours, for a takedown.
+    pub blocked: bool,
+    /// Reserved for rarity: always 0 today.
+    pub tier: u8,
+    #[max_len(32)]
+    pub name: String,
+    #[max_len(200)]
+    pub uri: String,
+    pub _reserved: [u8; 32],
+}
+
+/// What a visitor has spent in one space, in whole Grace. What they have left is `math::grace_left` of their `Worshipper` record
+/// and this. There must never be a way to close it.
+#[account]
+#[derive(InitSpace)]
+pub struct Purse {
+    pub bump: u8,
+    pub space: Pubkey,
+    pub wallet: Pubkey,
+    pub spent_paid: u64,
+    pub spent_prayer: u64,
+    pub _reserved: [u8; 32],
+}
+
+/// How much Grace other people spent on one maker's pieces in one space. Nothing reads it yet: it counts from the first day, so
+/// that a later rule can start from real numbers.
+#[account]
+#[derive(InitSpace)]
+pub struct Pull {
+    pub bump: u8,
+    pub space: Pubkey,
+    pub creator: Pubkey,
+    pub paid: u64,
+    pub prayed: u64,
+    pub _reserved: [u8; 32],
 }
 
 /// A creator's platform-wide lifetime USD-at-sale (non-self sales), for the marginal bands.

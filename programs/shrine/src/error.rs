@@ -24,7 +24,7 @@ pub enum ShrineError {
     SpaceNotOpen,
     #[msg("The item is not for sale")]
     ItemInactive,
-    #[msg("Offerings can be kept or offered; relics can be kept or gifted")]
+    #[msg("An offering is offered into the space and a relic is gifted to it; nothing is bought for the Altar with SOL")]
     InvalidDestination,
     #[msg("A signed SOL/USD quote must directly precede this instruction")]
     QuoteMissing,
@@ -75,6 +75,16 @@ pub enum ShrineError {
     NothingToClaim,
     #[msg("A wallet that shares in this sale can't receive its part yet")]
     WalletCannotReceive,
+    #[msg("You don't have enough Grace in this space yet")]
+    NotEnoughGrace,
+    #[msg("The last one of these has been taken")]
+    AllTaken,
+    #[msg("You can list a piece for the Altar only where You also have an offering on sale")]
+    NoOfferingHere,
+    #[msg("A piece for the Altar costs at least 10,000 Grace")]
+    AltarCostTooLow,
+    #[msg("Say how many there will be: 1 to 10,000")]
+    AltarLimitInvalid,
 }
 
 impl From<MathError> for ShrineError {

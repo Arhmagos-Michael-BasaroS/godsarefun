@@ -25,10 +25,11 @@ fn go(env: &mut Env, buyer: &Keypair, s: &Sale) -> Result<Pubkey, String> {
     env.send(&ixs, buyer, &[&asset]).map(|_| asset.pubkey())
 }
 fn price(cents: u64) -> u64 { math::usd_cents_to_lamports(cents, RATE).unwrap() }
-/// For the memorial tests: one relic, kept by the buyer.
-pub fn keep_one(env: &mut Env, buyer: &Keypair, t: &Temple) -> Pubkey { go(env, buyer, &sale(t)).expect("purchase") }
+/// For the other suites: the Temple's one relic, or another item of its keeper, given to the space.
+pub fn gift_one(env: &mut Env, buyer: &Keypair, t: &Temple) -> Pubkey { go(env, buyer, &sale(t)).expect("purchase") }
+pub fn gift(env: &mut Env, buyer: &Keypair, t: &Temple, item_id: u64, artist: Pubkey) -> Pubkey { go(env, buyer, &Sale { item_id, artist, ..sale(t) }).expect("purchase") }
 fn sale(t: &Temple) -> Sale {
-    Sale { space: t.space, item_id: 0, artist: t.creator.pubkey(), keeper: Some(t.keeper.pubkey()), dest: Destination::Keep, max: 10 * SOL, rate: RATE }
+    Sale { space: t.space, item_id: 0, artist: t.creator.pubkey(), keeper: Some(t.keeper.pubkey()), dest: Destination::Gift, max: 10 * SOL, rate: RATE }
 }
 fn refused(r: Result<impl Sized, String>, e: ShrineError) {
     let want = code(e);
@@ -123,13 +124,32 @@ fn everyone_is_paid_in_sol_inside_the_purchase() {
     assert_eq!(coin(&env, &t.space), coin0, "the Temple's coin is not touched");
 
     let acc = env.svm.get_account(&asset).unwrap();
-    assert_eq!(&acc.data[1..33], buyer.pubkey().to_bytes().as_slice(), "the buyer owns the NFT");
+    assert_eq!(&acc.data[1..33], t.space.to_bytes().as_slice(), "the NFT stands in the Temple");
     assert_eq!(&acc.data[34..66], env.collection.to_bytes().as_slice(), "in the relics collection");
     // The visitor's record keeps counting: later Grace is given from it.
     let (s, w): (SpaceState, Worshipper) = (env.state(&t.space), env.state(&worshipper_pda(&t.space, &buyer.pubkey())));
     assert_eq!((s.tp_cents, s.paid_cents_total, w.paid_cents_total, env.state::<Item>(&item_pda(&t.space, 0)).sold), (500, 500, 500, 1));
     go(&mut env, &buyer, &sale(&t)).expect("a second one");
     assert_eq!(env.state::<Worshipper>(&worshipper_pda(&t.space, &buyer.pubkey())).paid_cents_total, 1_000);
+}
+
+/// Nothing is bought for the Altar with SOL any more (freeze v1.17): a purchase always goes into the space.
+#[test]
+fn nothing_can_be_bought_for_the_altar() {
+    let mut env = setup();
+    let t = temple_with_relic(&mut env, 500);
+    let maker = t.creator.insecure_clone();
+    env.send(&[list_item_ix(&maker.pubkey(), t.space, 1, ItemKind::Offering, 100, "Candle", "https://godsare.fun/relics/c.json")], &maker, &[]).unwrap();
+    let (buyer, w0) = (env.user(5), env.lamports(&maker.pubkey()));
+    // Offerings are offered and relics are gifted; each other way is refused, and nobody is paid.
+    for (item_id, dest) in [(0, Destination::Keep), (1, Destination::Keep), (0, Destination::Offer), (1, Destination::Gift)] {
+        refused(go(&mut env, &buyer, &Sale { item_id, dest, ..sale(&t) }), ShrineError::InvalidDestination);
+    }
+    assert_eq!(env.lamports(&maker.pubkey()), w0);
+    for (item_id, dest) in [(0, Destination::Gift), (1, Destination::Offer)] {
+        let asset = go(&mut env, &buyer, &Sale { item_id, dest, ..sale(&t) }).expect("into the space");
+        assert_eq!(&env.svm.get_account(&asset).unwrap().data[1..33], t.space.to_bytes().as_slice());
+    }
 }
 
 #[test]
@@ -221,7 +241,7 @@ fn a_part_that_a_wallet_cannot_hold_refuses_the_purchase_and_nobody_is_paid() {
     for (s, who) in [
         (sale(&t), &t.creator),
         (sale(&k), &k.keeper),
-        (Sale { space: shrine, item_id: 0, artist: artist.pubkey(), keeper: None, dest: Destination::Keep, max: SOL, rate: RATE }, &artist),
+        (Sale { space: shrine, item_id: 0, artist: artist.pubkey(), keeper: None, dest: Destination::Gift, max: SOL, rate: RATE }, &artist),
     ] {
         empty(&mut env, who);
         let all = [Some(s.artist), s.keeper, Some(house), Some(s.space)].into_iter().flatten().collect::<Vec<_>>();
@@ -264,7 +284,7 @@ fn every_wallet_receives_exactly_its_parts() {
         env.send(&[list_item_ix(&maker.pubkey(), space, 0, ItemKind::Relic, 100, "Case", "https://godsare.fun/relics/case.json")], &maker, &[]).expect("list");
         let had = |env: &Env| [maker.pubkey(), someone.pubkey(), house, admin.pubkey()].map(|k| env.lamports(&k));
         let w0 = had(&env);
-        let s = Sale { space, item_id: 0, artist: maker.pubkey(), keeper: Some(named).filter(|k| *k != Pubkey::default()), dest: Destination::Keep, max: 17325018, rate: 57_720_000 };
+        let s = Sale { space, item_id: 0, artist: maker.pubkey(), keeper: Some(named).filter(|k| *k != Pubkey::default()), dest: Destination::Gift, max: 17325018, rate: 57_720_000 };
         go(&mut env, &buyer, &s).unwrap_or_else(|e| panic!("{case}: {e}"));
         let w1 = had(&env);
         assert_eq!([w1[0] - w0[0], w1[1] - w0[1], w1[2] - w0[2]], [artist, keeper, treasury], "{case}");
@@ -330,7 +350,7 @@ fn the_artist_and_the_keeper_earn_no_power_with_their_own_purchases() {
     }
     // Where We are the keeper, the same holds for Our own wallet.
     let (space, artist) = shrine_with_relic(&mut env, 500);
-    go(&mut env, &us, &Sale { space, item_id: 0, artist: artist.pubkey(), keeper: None, dest: Destination::Keep, max: SOL, rate: RATE }).expect("it still buys");
+    go(&mut env, &us, &Sale { space, item_id: 0, artist: artist.pubkey(), keeper: None, dest: Destination::Gift, max: SOL, rate: RATE }).expect("it still buys");
     let (s, w): (SpaceState, Worshipper) = (env.state(&space), env.state(&worshipper_pda(&space, &us.pubkey())));
     assert_eq!((s.tp_cents, s.paid_cents_total, w.paid_cents_total), (0, 0, 0));
 }
@@ -432,7 +452,7 @@ fn the_admin_takes_an_item_off_sale_and_puts_it_back() {
     assert_eq!((off.usd_cents, off.creator, off.sold, &off.name, &off.uri), (before.usd_cents, before.creator, before.sold, &before.name, &before.uri));
     let e = buy(&mut env, 0).unwrap_err();
     assert!(e.contains(&code(ShrineError::ItemInactive)), "{e}");
-    assert_eq!(&env.svm.get_account(&kept).unwrap().data[1..33], buyer.pubkey().to_bytes().as_slice(), "what was sold stays the buyer's");
+    assert_eq!(&env.svm.get_account(&kept).unwrap().data[1..33], t.space.to_bytes().as_slice(), "what was sold stays where it stands");
     buy(&mut env, 1).expect("the other item is untouched");
     env.send(&[set_item_active_ix(&admin.pubkey(), t.space, 0, true)], &admin, &[]).expect("back on sale");
     buy(&mut env, 0).expect("and it sells again");
@@ -448,7 +468,7 @@ fn the_quote_must_be_ours_fresh_and_untampered() {
     let mut with = |signed: (u64, i64), claimed: (u64, i64)| {
         let mut ixs = honest.clone();
         ixs[0] = quote_ix(&quote, signed.0, signed.1);
-        ixs[1].data = shrine::instruction::Purchase { item_id: 0, destination: Destination::Keep, sol_usd_micro: claimed.0, quote_expires_at: claimed.1, max_lamports: 10 * SOL }.data();
+        ixs[1].data = shrine::instruction::Purchase { item_id: 0, destination: Destination::Gift, sol_usd_micro: claimed.0, quote_expires_at: claimed.1, max_lamports: 10 * SOL }.data();
         env.send(&ixs, &buyer, &[&asset])
     };
     let ok = now + 60;

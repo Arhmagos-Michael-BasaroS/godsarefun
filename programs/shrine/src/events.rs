@@ -39,7 +39,7 @@ pub struct Purchased {
     pub lamports_paid: u64,
     pub each_lamports: u64,
     pub us_lamports: u64,
-    /// 0 = Keep, 1 = Offer, 2 = Gift
+    /// 1 = Offer, 2 = Gift (0 = Keep ended with freeze v1.17)
     pub destination: u8,
     pub self_purchase: bool,
 }
@@ -131,4 +131,34 @@ pub struct MemorialKeeperPaid {
     pub memorial: Pubkey,
     pub keeper: Pubkey,
     pub lamports: u64,
+}
+
+#[event]
+pub struct AltarPieceListed {
+    pub space: Pubkey,
+    pub id: u64,
+    pub creator: Pubkey,
+    pub cost: u64,
+    pub limit: u32,
+}
+
+/// The maker's switch and Ours: it can be taken only while `active && !blocked`.
+#[event]
+pub struct AltarPieceSwitched {
+    pub space: Pubkey,
+    pub id: u64,
+    pub active: bool,
+    pub blocked: bool,
+}
+
+/// `paid + prayed` is the cost, in whole Grace.
+#[event]
+pub struct AltarPieceTaken {
+    pub space: Pubkey,
+    pub id: u64,
+    pub visitor: Pubkey,
+    pub asset: Pubkey,
+    pub paid: u64,
+    pub prayed: u64,
+    pub taken: u32,
 }

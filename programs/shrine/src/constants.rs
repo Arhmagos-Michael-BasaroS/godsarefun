@@ -13,6 +13,10 @@ pub const SEED_TITHE_VAULT: &[u8] = b"tithe_vault";
 pub const SEED_ITEM: &[u8] = b"item";
 pub const SEED_CREATOR: &[u8] = b"creator";
 pub const SEED_WORSHIPPER: &[u8] = b"worshipper";
+// The circle (freeze v1.17).
+pub const SEED_ALTAR_PIECE: &[u8] = b"altar_piece";
+pub const SEED_PURSE: &[u8] = b"purse";
+pub const SEED_PULL: &[u8] = b"pull";
 // Memorials (freeze v1.15): their own accounts, never a SpaceState.
 pub const SEED_MEMORIAL_CONFIG: &[u8] = b"memorial_config";
 pub const SEED_MEMORIAL: &[u8] = b"memorial";
@@ -41,6 +45,11 @@ pub const MEMORIAL_MAX_KEEPER_BPS: u16 = 5_000;
 /// that leaves an account under its CURRENT rent, and rent moves (6,960 lamports per byte until early December 2026,
 /// 2,575 on the 19th). This covers about 56,000 per byte; above that, anyone can add lamports to the escrow.
 pub const MEMORIAL_ESCROW_BASE: u64 = 10_000_000;
+
+/// The least a piece for the Altar may cost: as much Grace as $1 of offerings brings.
+pub const MIN_ALTAR_COST: u64 = 10_000;
+/// Every piece ends: nobody can list an endless series.
+pub const MAX_ALTAR_LIMIT: u32 = 10_000;
 
 // The signed SOL/USD quote: b"godsarefun:solusd:v1" ‖ sol_usd_micro (u64 LE) ‖ expires_at (i64 LE).
 pub const QUOTE_DOMAIN: &[u8; 20] = b"godsarefun:solusd:v1";

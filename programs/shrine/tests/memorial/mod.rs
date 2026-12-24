@@ -285,8 +285,7 @@ fn a_memorial_nft_stays_with_its_giver_for_good() {
     assert_eq!((before.data, before.lamports), (after.data, after.lamports), "a release doesn't touch the NFT");
     nobody_can(&mut b, "after the payment went out");
     // An ordinary NFT of the shop can be passed on: the instruction above is a real one, and only the freeze refuses it.
-    let t = temple_with_relic(&mut b.env, 500);
-    let y = purchase::keep_one(&mut b.env, &giver, &t);
+    let y = altar::take_one(&mut b.env, &giver);
     let [(_, pass_on), ..] = core_ixs(&b, &y, &giver.pubkey(), &stranger.pubkey());
     b.env.send(&[pass_on], &giver, &[]).expect("a relic of the shop can be given away");
 }

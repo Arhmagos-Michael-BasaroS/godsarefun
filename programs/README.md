@@ -32,6 +32,9 @@ The SBF build reports three mpl-core functions over the 4 KB stack frame (`hooke
 | `list_item(kind, usd_cents, name, uri)` | anyone | an offering or relic at `item_id = space.next_item_id`; https/ar/ipfs URIs only |
 | `set_item_active(active)` | admin | the takedown: an item off sale, or back on. What was sold stays with its owners |
 | `purchase(item_id, destination, sol_usd_micro, quote_expires_at, max_lamports)` | worshipper | freeze v1.16: everyone paid in SOL at once, see "The purchase transaction" |
+| `list_altar_piece(cost, limit, name, uri)` | an artist who also has an item on sale in that space | freeze v1.17: a piece for the Altar at `id = space.next_item_id`; it costs Grace, no SOL, see "The circle" |
+| `take_for_altar()` | a visitor with enough Grace there | spends the Grace; the piece goes into the visitor's wallet as a Core NFT. Nobody is paid |
+| `set_altar_piece_active(active)` | its maker, or the admin | two switches: the maker's (`active`) and the admin's for a takedown (`blocked`). It can be taken only while both allow it |
 | `sell(grace_in, min_lamports)` | Grace holder | back to the curve; **F1**: never more than the curve sold. The 1% stays in the curve |
 | `pray()` | anyone | once per UTC day per space: Effort (daily cap, never beyond the reserve) + Astral + a `Prayed` event |
 | `set_memorial_goods(candle, incense)` | admin | the only two things a memorial sells: a neutral name, USD price, and a link that must hold `{id}`, where each offering puts the start of its memorial's id |
@@ -52,7 +55,8 @@ The SBF build reports three mpl-core functions over the 4 KB stack frame (`hooke
 | Collection authority | `[b"authority"]` |
 | SpaceState | `[b"space", space_id]` (Token Shrine: `space_id` = the token mint) |
 | Grace mint · vaults | `[b"grace", space]` · `[b"curve_vault", space]` · `[b"reserve_vault", space]` · `[b"tithe_vault", space]` |
-| Item | `[b"item", space, item_id u64 LE]` (items are `0..space.next_item_id`) |
+| Item · piece for the Altar | `[b"item", space, id u64 LE]` · `[b"altar_piece", space, id u64 LE]` (both take their ids from `0..space.next_item_id`; each id is exactly one of the two) |
+| Purse · pull | `[b"purse", space, wallet]` · `[b"pull", space, maker]` |
 | Creator (lifetime band) | `[b"creator", wallet]` |
 | Worshipper | `[b"worshipper", space, wallet]` |
 | MemorialConfig · Memorial | `[b"memorial_config"]` · `[b"memorial", memorial_id]` |
@@ -67,7 +71,7 @@ In this order, in one transaction:
 3. **The Ed25519 quote instruction, DIRECTLY before `purchase`:** signed by `config.quote_signer` (the Worker), message (36 bytes) = `b"godsarefun:solusd:v1"` ‖ `sol_usd_micro` u64 LE ‖ `expires_at` i64 LE. Rate within $1–$100,000; `now ≤ expires_at ≤ now + 300 s`. **The Worker must never sign a stale rate** (G3 W1-1: not from `meta.cache = "stale"` or `age_s > 60`).
 4. `purchase`. The price is `ceil(usd_cents · 10^13 / sol_usd_micro)` lamports.
 
-**Destinations:** offerings → `Keep` | `Offer`; relics → `Keep` | `Gift`. The NFT owner is derived on-chain (Keep → buyer; Offer/Gift → the space PDA), never passed by the client (S0-2).
+**Destinations:** offerings → `Offer`; relics → `Gift`. The NFT's owner is always the space's PDA, never passed by the client (S0-2). Since freeze v1.17 `Keep` is refused (`InvalidDestination`); its number stays taken.
 No coin accounts and no preparation step: with a top-up it is about 945 bytes. Signers: the buyer and a fresh `asset` keypair.
 
 | Of the price | Who |
@@ -81,7 +85,20 @@ No coin accounts and no preparation step: with a top-up it is about 945 bytes. S
 - **All or nobody.** The parts are added up per wallet. If a wallet would end below today's rent minimum, the purchase is refused (`WalletCannotReceive`) and nobody is paid. It takes an empty wallet and an item under about 4 cents. A missing or wrong address refuses it too.
 - The artist or the keeper buying earns no Power, and it doesn't count in `paid_cents_total`. The wallets that are paid decide: where We are the keeper or the artist, that is the treasury.
 - `keeper` is optional: pass the program id when the space names none.
-- `paid_cents_total` and `prayers` in the visitor's record keep counting paid amounts and prayers. Grace for visitors is planned, and the rule isn't decided. Nothing gives out Grace today.
+- `paid_cents_total` and `prayers` in the visitor's record are what Grace is counted from, see the next section.
+
+## The circle (freeze v1.17)
+
+An offering or a prayer brings Grace in that space, and Grace brings pieces for one's own Altar. Nothing is bought for the Altar with SOL.
+
+**Grace is a number, not a coin:** `(paid_cents_total + prayers) · 100`, minus what the visitor's `Purse` has spent there. $1 of offerings brings 10,000, a prayer 100. It can't be sent, and it counts only in the space that gave it. The site calls it Embers in a Shrine; the numbers are the same. It has nothing to do with the token mint that every space still opens with.
+
+- **Prayers first.** `take_for_altar` uses up Grace from prayers before Grace from offerings, and `Purse` and `Pull` count the two apart: prayers cost almost nothing, so they must never move money.
+- **A purse can't be closed.** That would bring all the spent Grace back.
+- **One's own offerings bring no Grace,** nor do a keeper's purchases in their own space: they never reach `paid_cents_total`.
+- **The makers of these pieces receive no SOL.** A piece is a reason to place offerings. So it can be listed only where the same maker has an active item, at a cost of at least 10,000, and with an end: 1 to 10,000 pieces, which nobody can raise later.
+- **`Pull`** counts how much Grace other people spent on one maker's pieces in one space. Nothing reads it yet.
+- `take_for_altar` needs the visitor's `Worshipper` record: whoever never offered or prayed there gets Anchor's 3012. Signers: the visitor and a fresh `asset` keypair. The client tops up the `Purse`'s rent when the network has raised it.
 
 ## Memorials
 
@@ -128,6 +145,6 @@ A memorial has no Grace coin, no curve and no ranking. It is its own account typ
 
 - **The admin = the upgrade authority at `init_config`.** Nobody can front-run the deploy (a LiteSVM test proves it). Deploy with the intended admin wallet as the upgrade authority; making the program immutable before `init_config` would leave it uninitializable (by design).
 - **The Grace mint has no Metaplex metadata:** wallets show "Unknown token". The app shows names from the Space.
-- **Effort Grace is only a record** (`unvested_effort`, `reserve_committed`): each prayer adds to it, and nothing pays it out today. Grace for visitors is planned, and the rule isn't decided.
+- **Effort Grace is only an old record** (`unvested_effort`, `reserve_committed`): each prayer still adds to it, and nothing pays it out. What a prayer brings is counted from `prayers` ("The circle").
 - **Not yet on-chain:** charity links and verified-owner stages (always 0 in G1), the keeper booster, LM/GGF/PP reads (computed client-side from the stored rings and holdings).
 - **Before freeze v1.16 there was `buy`:** it paid everyone in the space's coin, with 1% on top, and stopped when a coin was sold out. It is gone, and with it its event. To read old transactions: `Offered`, discriminator `[79, 127, 13, 217, 178, 234, 1, 56]`, then these Borsh fields in order: `space` pubkey, `item_id` u64, `buyer` pubkey, `asset` pubkey, `usd_cents` u64, `lamports_paid` u64, `fee_lamports` u64, `grace_out` u64, `burned` u64, `destination` u8 (0 = Keep, 1 = Offer, 2 = Gift), `self_purchase` bool. `CurveComplete` keeps its error number.

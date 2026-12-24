@@ -75,6 +75,20 @@ pub mod shrine {
         instructions::list_item::handle_set_item_active(ctx, active)
     }
 
+    // ---- The circle (freeze v1.17) ----
+
+    pub fn list_altar_piece(ctx: Context<ListAltarPiece>, cost: u64, limit: u32, name: String, uri: String) -> Result<()> {
+        instructions::altar::handle_list_altar_piece(ctx, cost, limit, name, uri)
+    }
+
+    pub fn take_for_altar(ctx: Context<TakeForAltar>) -> Result<()> {
+        instructions::altar::handle_take_for_altar(ctx)
+    }
+
+    pub fn set_altar_piece_active(ctx: Context<SetAltarPieceActive>, active: bool) -> Result<()> {
+        instructions::altar::handle_set_altar_piece_active(ctx, active)
+    }
+
     // ---- Memorials (freeze v1.15) ----
 
     pub fn set_memorial_goods(ctx: Context<SetMemorialGoods>, candle: MemorialGood, incense: MemorialGood) -> Result<()> {

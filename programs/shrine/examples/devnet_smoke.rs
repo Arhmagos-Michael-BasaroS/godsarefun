@@ -4,9 +4,10 @@
 //!   cargo run --release --example devnet_smoke -- <rpc_url> <admin_keypair> <quote_signer_keypair> <token_mint>
 //! Prints PASS/FAIL per check and exits 1 on any failure. Never prints a secret key.
 //!
-//! Since freeze v1.16 a purchase pays everyone in SOL: it asserts every party's lamports, that no coin is touched, the Keep / Gift /
-//! Offer destinations, a purchase in a Token Shrine (We are its keeper), and `update_config`.
+//! Since freeze v1.16 a purchase pays everyone in SOL: it asserts every party's lamports, that no coin is touched, the Gift / Offer
+//! destinations, a purchase in a Token Shrine (We are its keeper), and `update_config`.
 //! `sell` needs coins that somebody holds: name a space with SMOKE_SELL_SPACE and it sells 1% of the admin's coins there.
+//! Since freeze v1.17 the circle: "Keep" is refused, an offering brings Grace, and Grace brings a piece for the Altar.
 //! Since 20 Dec 2026 also a memorial: the free candle, the escrow, an early release refused, a refund, voiding.
 use {
     anchor_lang::{
@@ -21,7 +22,7 @@ use {
         quote::quote_message,
         state::*,
         INSTRUCTIONS_SYSVAR_ID, MPL_CORE_ID, SEED_AUTHORITY, SEED_CONFIG, SEED_CREATOR, SEED_CURVE_VAULT, SEED_GRACE,
-        SEED_ITEM, SEED_RESERVE_VAULT, SEED_SPACE, SEED_TITHE_VAULT, SEED_WORSHIPPER,
+        SEED_ALTAR_PIECE, SEED_ITEM, SEED_PULL, SEED_PURSE, SEED_RESERVE_VAULT, SEED_SPACE, SEED_TITHE_VAULT, SEED_WORSHIPPER,
     },
     solana_commitment_config::CommitmentConfig,
     solana_keypair::Keypair,
@@ -349,15 +350,15 @@ fn main() {
     ctx.send(&[list_item_ix(&creator.pubkey(), space, 0, ItemKind::Relic, 100, "Smoke Candle")], &[&creator], "list_item");
     check("relic listed", ctx.state::<Item>(&pda(&[SEED_ITEM, space.as_ref(), &0u64.to_le_bytes()])).usd_cents == 100, "");
 
-    // 3. A purchase (Keep): every party's lamports, the NFT in the collection, and the coin left alone.
+    // 3. A purchase (Gift): every party's lamports, the NFT in the collection, and the coin left alone.
     let value = math::usd_cents_to_lamports(100, RATE).unwrap();
     let sol = |k: &Pubkey| ctx.rpc.get_balance(k).unwrap();
     let (asset, expires, split) = (Keypair::new(), ctx.now() + 120, math::split_price(value, 2));
     let (c0, a0, t0) = (sol(&creator.pubkey()), sol(&admin.pubkey()), sol(&treasury));
-    let ixs = purchase_ixs(&s, &quote, &buyer.pubkey(), &asset.pubkey(), space, 0, creator.pubkey(), Some(admin.pubkey()), Destination::Keep, expires, value);
+    let ixs = purchase_ixs(&s, &quote, &buyer.pubkey(), &asset.pubkey(), space, 0, creator.pubkey(), Some(admin.pubkey()), Destination::Gift, expires, value);
     let sig = ctx.send(&ixs, &[&buyer, &asset], "purchase");
     let (owner, in_collection) = asset_owner_and_collection(&ctx, &asset.pubkey());
-    check("Keep: the relic is in the collection, owned by the buyer", in_collection && owner == buyer.pubkey(), &sig);
+    check("Gift: the relic is in the collection, owned by the Temple PDA", in_collection && owner == space, &sig);
     let one_wallet = treasury == admin.pubkey(); // the keeper of this Temple is the admin
     let st: SpaceState = ctx.state(&space);
     check(
@@ -376,18 +377,50 @@ fn main() {
 
     // 4. A forged quote is refused on the real runtime too.
     let asset2 = Keypair::new();
-    let mut forged = purchase_ixs(&s, &quote, &buyer.pubkey(), &asset2.pubkey(), space, 0, creator.pubkey(), Some(admin.pubkey()), Destination::Keep, expires, value);
+    let mut forged = purchase_ixs(&s, &quote, &buyer.pubkey(), &asset2.pubkey(), space, 0, creator.pubkey(), Some(admin.pubkey()), Destination::Gift, expires, value);
     let n = forged.len();
-    forged[n - 1].data = shrine::instruction::Purchase { item_id: 0, destination: Destination::Keep, sol_usd_micro: RATE * 10, quote_expires_at: expires, max_lamports: value }.data();
+    forged[n - 1].data = shrine::instruction::Purchase { item_id: 0, destination: Destination::Gift, sol_usd_micro: RATE * 10, quote_expires_at: expires, max_lamports: value }.data();
     let err = ctx.expect_err(&forged, &[&buyer, &asset2]);
     check("a forged SOL/USD rate is refused (QuoteInvalid 6012)", err.contains("0x177c") || err.contains("6012"), "");
 
-    // 5. Gift (G3 §6.3-1): the relic goes to the SPACE, derived on-chain.
+    // 5. Nothing is bought for the Altar with SOL (freeze v1.17).
     let asset3 = Keypair::new();
-    let ixs = purchase_ixs(&s, &quote, &buyer.pubkey(), &asset3.pubkey(), space, 0, creator.pubkey(), Some(admin.pubkey()), Destination::Gift, ctx.now() + 120, value);
-    ctx.send(&ixs, &[&buyer, &asset3], "purchase (Gift)");
-    let (owner, in_collection) = asset_owner_and_collection(&ctx, &asset3.pubkey());
-    check("Gift: the relic is in the collection, owned by the Temple PDA", in_collection && owner == space, "");
+    let ixs = purchase_ixs(&s, &quote, &buyer.pubkey(), &asset3.pubkey(), space, 0, creator.pubkey(), Some(admin.pubkey()), Destination::Keep, ctx.now() + 120, value);
+    let err = ctx.expect_err(&ixs, &[&buyer, &asset3]);
+    check("Keep is refused (InvalidDestination 6010)", err.contains("0x177a") || err.contains("6010"), "");
+
+    // 5b. The circle: the $1 above brought 10,000 Grace, which is exactly one piece of the same maker.
+    let (piece, pull) = (pda(&[SEED_ALTAR_PIECE, space.as_ref(), &1u64.to_le_bytes()]), pda(&[SEED_PULL, space.as_ref(), creator.pubkey().as_ref()]));
+    let purse = pda(&[SEED_PURSE, space.as_ref(), buyer.pubkey().as_ref()]);
+    let list = Instruction::new_with_bytes(
+        shrine::ID,
+        &shrine::instruction::ListAltarPiece { cost: shrine::MIN_ALTAR_COST, limit: 5, name: "Smoke Owl".into(), uri: "https://godsare.fun/relics/smoke.json".into() }.data(),
+        shrine::accounts::ListAltarPiece {
+            maker: creator.pubkey(), space_state: space, offering: pda(&[SEED_ITEM, space.as_ref(), &0u64.to_le_bytes()]), piece, pull, system_program: sys(),
+        }
+        .to_account_metas(None),
+    );
+    ctx.send(&[list], &[&creator], "list_altar_piece");
+    let take = |asset: &Pubkey| Instruction::new_with_bytes(
+        shrine::ID,
+        &shrine::instruction::TakeForAltar {}.data(),
+        shrine::accounts::TakeForAltar {
+            visitor: buyer.pubkey(), config: config_key, worshipper: pda(&[SEED_WORSHIPPER, space.as_ref(), buyer.pubkey().as_ref()]), purse, piece, pull,
+            asset: *asset, collection: config.collection, authority: pda(&[SEED_AUTHORITY]), system_program: sys(), mpl_core_program: MPL_CORE_ID,
+        }
+        .to_account_metas(None),
+    );
+    let asset4 = Keypair::new();
+    let (c0, a0, t0) = (sol(&creator.pubkey()), sol(&admin.pubkey()), sol(&treasury));
+    let sig = ctx.send(&[take(&asset4.pubkey())], &[&buyer, &asset4], "take_for_altar");
+    let (owner, in_collection) = asset_owner_and_collection(&ctx, &asset4.pubkey());
+    check("the piece is in the collection, owned by the visitor", in_collection && owner == buyer.pubkey(), &sig);
+    check("nobody was paid for it", (sol(&creator.pubkey()), sol(&admin.pubkey()), sol(&treasury)) == (c0, a0, t0), "");
+    let (p, w, g) = (ctx.state::<Purse>(&purse), ctx.state::<Pull>(&pull), ctx.state::<AltarPiece>(&piece));
+    check("10,000 Grace spent, and the maker's piece counts as wanted", (p.spent_paid, p.spent_prayer, w.paid, w.prayed, g.taken) == (10_000, 0, 10_000, 0, 1), "");
+    let asset5 = Keypair::new();
+    let err = ctx.expect_err(&[take(&asset5.pubkey())], &[&buyer, &asset5]);
+    check("the same Grace doesn't work twice (NotEnoughGrace 6035)", err.contains("0x1793") || err.contains("6035"), "");
 
     // 6. Pray.
     let wk = pda(&[SEED_WORSHIPPER, space.as_ref(), buyer.pubkey().as_ref()]);

@@ -133,12 +133,9 @@ pub fn handle_purchase(
         )?;
     }
 
-    // 4. The item as a Core NFT INTO the relics collection (S0-1). The owner is DERIVED from the destination, never taken
-    //    from the caller (S0-2): Keep → the buyer; Offer/Gift → the space.
-    let owner_ai = match destination {
-        Destination::Keep => buyer_ai.clone(),
-        Destination::Offer | Destination::Gift => a.space_state.to_account_info(),
-    };
+    // 4. The item as a Core NFT INTO the relics collection (S0-1). Its owner is always the space, never somebody the caller names
+    //    (S0-2): for one's own Altar there are pieces that cost Grace (freeze v1.17).
+    let owner_ai = a.space_state.to_account_info();
     let authority_bump = [a.config.authority_bump];
     let authority_seeds: &[&[u8]] = &[SEED_AUTHORITY, &authority_bump];
     CreateV2CpiBuilder::new(&a.mpl_core_program.to_account_info())
@@ -153,7 +150,7 @@ pub fn handle_purchase(
         .invoke_signed(&[authority_seeds])?;
 
     // 5. State. A purchase by the artist or the keeper pays everyone as usual, but earns no Power and isn't counted in the
-    //    visitor's record. Nothing gives out Grace today; it is planned, and the rule isn't decided.
+    //    visitor's record, so it brings no Grace.
     let (buyer, asset, space) = (a.buyer.key(), a.asset.key(), a.space_state.key());
     let self_purchase = buyer == a.item.creator || buyer == artist_key || buyer == keeper_key;
     let worshipper_bump = ctx.bumps.worshipper;

@@ -566,4 +566,5 @@ fn p1_4_list_item_refuses_control_characters() {
 }
 
 mod memorial;
+mod altar;
 mod purchase;

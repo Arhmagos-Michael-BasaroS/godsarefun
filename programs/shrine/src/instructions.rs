@@ -1,4 +1,5 @@
 pub mod admin;
+pub mod altar;
 pub mod list_item;
 pub mod memorial;
 pub mod pray;
@@ -7,6 +8,7 @@ pub mod sell;
 pub mod spaces;
 
 pub use admin::*;
+pub use altar::*;
 pub use list_item::*;
 pub use memorial::*;
 pub use pray::*;

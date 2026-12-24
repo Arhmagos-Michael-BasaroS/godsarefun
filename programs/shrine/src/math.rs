@@ -1,4 +1,4 @@
-//! Pure integer math for `shrine`: the curve, USD → lamports, the split of a purchase and the Astral tiers. No accounts, no Anchor: every function is unit-tested natively against
+//! Pure integer math for `shrine`: the curve, USD → lamports, the split of a purchase, Grace and the Astral tiers. No accounts, no Anchor: every function is unit-tested natively against
 //! Stilgariel's St1 vectors (`st1_g1_params.json`, 2026-12-04). All intermediate math is u128.
 
 pub const BPS: u128 = 10_000;
@@ -82,6 +82,32 @@ pub fn split_price(price: u64, parties: u64) -> Split {
     Split { each, us: price - each * n }
 }
 
+/// What a visitor receives for one cent of offerings, and for one prayer. The same in every space while there is one round.
+pub const GRACE_PER_CENT: u64 = 100;
+
+/// Grace by where it came from. Offerings cost money and prayers almost nothing, so the two are never mixed: paid Grace may one
+/// day move shares between the artist and the keeper, and prayers must not.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Grace {
+    pub paid: u64,
+    pub prayer: u64,
+}
+
+/// What a visitor still has in one space.
+pub fn grace_left(paid_cents: u64, prayers: u64, spent_paid: u64, spent_prayer: u64) -> Grace {
+    Grace {
+        paid: paid_cents.saturating_mul(GRACE_PER_CENT).saturating_sub(spent_paid),
+        prayer: prayers.saturating_mul(GRACE_PER_CENT).saturating_sub(spent_prayer),
+    }
+}
+
+/// The parts that make up `cost`, prayers first. None = not enough.
+pub fn spend_grace(left: Grace, cost: u64) -> Option<Grace> {
+    let prayer = left.prayer.min(cost);
+    let paid = cost - prayer;
+    (paid <= left.paid).then_some(Grace { paid, prayer })
+}
+
 /// Astral per hour (milli-Astral) by God's Grace Force tier (GGF in USD cents at mint).
 /// Freeze §6 / St1: $20 → 0.1 · $100 → 0.2 · $250 → 0.4 · $500 → 0.8 · $1,000 → 2.5; below $20 → 0.
 pub fn astral_milli_per_hour(ggf_cents: u64) -> u64 {
@@ -104,6 +130,21 @@ mod tests {
 
     fn grace_raw(g: f64) -> u64 {
         (g * 1_000_000.0).round() as u64
+    }
+
+    #[test]
+    fn grace_is_spent_from_prayers_first_and_never_twice() {
+        let left = grace_left(500, 3, 0, 0);
+        assert_eq!(left, Grace { paid: 50_000, prayer: 300 });
+        assert_eq!(spend_grace(left, 10_000), Some(Grace { paid: 9_700, prayer: 300 }));
+        assert_eq!(spend_grace(left, 200), Some(Grace { paid: 0, prayer: 200 }));
+        assert_eq!(spend_grace(left, 50_300), Some(Grace { paid: 50_000, prayer: 300 }), "to the last one");
+        assert_eq!(spend_grace(left, 50_301), None);
+        assert_eq!(grace_left(500, 3, 9_700, 300), Grace { paid: 40_300, prayer: 0 });
+        // Numbers nobody can reach don't wrap around: neither what came in nor what went out.
+        assert_eq!(grace_left(u64::MAX, u64::MAX, 0, 0), Grace { paid: u64::MAX, prayer: u64::MAX });
+        assert_eq!(grace_left(1, 1, 101, 101), Grace { paid: 0, prayer: 0 });
+        assert_eq!(spend_grace(Grace { paid: 0, prayer: 0 }, u64::MAX), None);
     }
 
     #[test]
