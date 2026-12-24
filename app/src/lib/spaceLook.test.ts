@@ -64,7 +64,7 @@ describe('the Temples', () => {
 describe('the cat Shrines', () => {
   const byName = (re: RegExp) => DEVNET_LIVE_SPACES.find((s) => re.test(s.name))!.spaceId;
   it('POPCAT stands the cat statue; MEW keeps its icon but its statue is the cat too', () => {
-    expect(ownLook(byName(/POPCAT/i))).toMatchObject({ hero: 'statue', statue: { uri: '/models/heroes/hero_cat.glb' } });
+    expect(ownLook(byName(/POPCAT/i))).toMatchObject({ hero: 'statue', statue: { uri: '/models/heroes/hero_popcat.glb' } });
     expect(ownLook(byName(/MEW|cat in a dogs world/i))).toMatchObject({ hero: 'icon', statue: { uri: '/models/heroes/hero_cat.glb' } });
   });
 });

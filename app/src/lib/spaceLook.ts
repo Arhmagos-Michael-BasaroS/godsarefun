@@ -55,9 +55,19 @@ const CHOSEN: Record<string, Partial<SpaceLook>> = {
   orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE: { styleId: 's5_lagoon', floorMode: 'water', hero: 'statue', statue: { uri: '/models/heroes/hero_orca.glb' } }, // ORCA
   rndrizKT3MK1iimdxRdWabcF7Zg7AR5T4nud4EkHBof: { styleId: 's8_cogforge', renderAppearance: 'photoreal', floorMode: 'water', hero: 'statue', statue: { uri: '/models/heroes/hero_render.glb' } }, // RENDER (its address drew pixel art, which hid the statue)
   hntyVP6YFm1Hg25TN9WGLqM12b8TQmcknKrdu1oxWux: { styleId: 's9_circuiticus', floorMode: 'water', hero: 'statue', statue: { uri: '/models/heroes/hero_hnt.glb' } }, // HNT
-  '7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr': { styleId: 's4_crimson', floorMode: 'grass', hero: 'statue', statue: { uri: '/models/heroes/hero_cat.glb' } }, // POPCAT (the cat)
+  '7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr': { styleId: 's4_crimson', floorMode: 'grass', hero: 'statue', statue: { uri: '/models/heroes/hero_popcat.glb' } }, // POPCAT
   '2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv': { styleId: 's11_liberty', floorMode: 'grass', hero: 'statue', statue: { uri: '/models/heroes/hero_pengu.glb' } }, // PENGU
   MEW1gQWJ3nEXg2qgERiKu7FAFj79PHvQVREQUzScPP5: { styleId: 's5_lagoon', floorMode: 'grass', statue: { uri: '/models/heroes/hero_cat.glb' } }, // MEW (its statue is the cat)
+  // Tokens whose Shrine isn't open on devnet yet: their statue is ready, in a style that suits it. Addresses from Coingecko's list, 24 Dec 2026, never from memory.
+  So11111111111111111111111111111111111111112: { styleId: 's6_cyber_violet', floorMode: 'water', hero: 'statue', statue: { uri: '/models/heroes/hero_sol.glb' } }, // SOL (wrapped)
+  '85VBFQZC9TZkfaptBWjvUw7YbZjy52A6mjtPGjstQAmQ': { hero: 'statue', statue: { uri: '/models/heroes/hero_w.glb' } }, // W (Wormhole)
+  TNSRxcUxoT9xBG3de7PiJyTDYu7kskLqcpddxnEJAS6: { hero: 'statue', statue: { uri: '/models/heroes/hero_tnsr.glb' } }, // TNSR (Tensor)
+  DriFtupJYLTosbwoN8koMbEYSx54aFAVLddWsbksjwg7: { styleId: 's5_lagoon', floorMode: 'water', hero: 'statue', statue: { uri: '/models/heroes/hero_drift.glb' } }, // DRIFT
+  CLoUDKc4Ane7HeQcPpE3YHnznRxhMimJ4MyaUqyHFzAu: { styleId: 's7_cyber_blue', renderAppearance: 'photoreal', floorMode: 'water', hero: 'statue', statue: { uri: '/models/heroes/hero_cloud.glb' } }, // SANC, formerly CLOUD (Sanctum)
+  MEFNBXixkEbait3xn9bkm8WsJzXtVsaJEn4c8Sam21u: { hero: 'statue', statue: { uri: '/models/heroes/hero_me.glb' } }, // ME (Magic Eden)
+  '4vMsoUT2BWatFweudnQM1xedRLfJgJ7hswhcpz4xgBTy': { hero: 'statue', statue: { uri: '/models/heroes/hero_honey.glb' } }, // HONEY (Hivemapper)
+  '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU': { hero: 'statue', statue: { uri: '/models/heroes/hero_samo.glb' } }, // SAMO
+  '5z3EqYQo9HiCEs3R84RCDMu2n7anpDMxRhdK8PSWmrRC': { styleId: 's1_forest', renderAppearance: 'photoreal', floorMode: 'grass', hero: 'statue', statue: { uri: '/models/heroes/hero_ponke.glb' } }, // PONKE
   // The demo Altar
   'altar:demo': { styleId: 's1_forest', renderAppearance: 'photoreal' },
 };

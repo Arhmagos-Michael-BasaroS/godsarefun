@@ -65,6 +65,15 @@ function artifacts(slot: ArtifactSlotId): CosmeticItem[] {
     relic('meteorite_shard', 'Meteorite Shard', '#3fb6d8', 'Dark iron from the sky with blue light in its cracks, on a steel stand.'),
     relic('crystal_cluster', 'Amethyst Geode', '#a78bfa', 'Clear quartz with violet tips, growing from a ring of rough stone.'),
     relic('golden_beetle', 'Golden Beetle', '#d4a83c', 'A golden beetle with lapis-blue wings, ready to fly from its marble block.'),
+    relic('starlight_orb', 'Starlight Orb', '#3f6fd8', 'A deep blue sphere with a galaxy turning inside, on a three-armed bronze stand.'),
+    relic('laurel_wreath', 'Laurel Wreath', '#c9a24a', 'A wreath of golden leaves, resting on a cushion of white marble.'),
+    relic('singularity_orb', 'Ringed Sphere', '#8b5cf6', 'A black sphere in a tilted violet ring, on a dark steel tripod.'),
+    relic('light_prism', 'Light Prism', '#e6dcf5', 'A crystal prism that throws a fan of pale rainbow over white stone.'),
+    relic('victory_torch', 'Winged Torch', '#d4a83c', 'A golden torch with two wings and a sculpted flame, on marble steps.'),
+    relic('genesis_cube', 'Genesis Cube', '#b8863c', 'A matte gold cube with fine circuit lines and a warm core, on black stone.'),
+    relic('cog_heart', 'Heart of Cogs', '#9a6b3c', 'A brass heart full of cogwheels around one red stone, on an iron base.'),
+    relic('sunburst_mirror', 'Sunburst Mirror', '#7a6a3c', 'A round bronze mirror with a sun on its back, in a carved wooden stand.'),
+    relic('ember_stone', 'Ember Stone', '#f97316', 'A dark stone with glowing cracks, in an iron bowl of pale ash.'),
   ];
 }
 
