@@ -265,7 +265,7 @@ fn bound_to_its_giver(memorial: Pubkey) -> Vec<PluginAuthorityPair> {
 }
 
 /// One pair of goods serves every memorial, and each memorial has files of its own: the first 8 bytes of its id, in hex,
-/// stand in the link. Never a name: the giver can't remove the NFT, so a name in it could never be taken back. What the
+/// stand in the link. Never a name: the giver can't remove the NFT, and today no instruction changes its name. What the
 /// file behind the link says is ours to change when a family asks.
 fn link_of(uri: &str, memorial_id: &Pubkey) -> String {
     let start: String = memorial_id.to_bytes()[..8].iter().map(|b| format!("{b:02x}")).collect();

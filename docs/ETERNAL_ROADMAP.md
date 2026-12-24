@@ -7,9 +7,19 @@
 
 ---
 
+## What holds today (Thoth, Thu 24 Dec 2026)
+
+Where this section and anything below disagree, this section is right.
+
+1. **One rule of shares, live since 23 Dec:** of every $100, $47.50 goes to the artist, $47.50 to the keeper of the space and $5 to Us, paid in SOL inside the purchase. It replaces the artist-first split and its bands.
+2. **No launchpad, no curve and no pool.** The launchpad, the Effort Reserve Refill, the Blessing Claim and the Bazaar named below aren't built, and they aren't part of this sprint.
+3. **Grace is planned, and its rule isn't decided.** Nobody receives it today.
+4. **Memorials:** a sale is final. The payment waits until the later of 3 days after the sale and 7 days after the opening; if We close a memorial first, its buyers can take back what still waits. The 14-day refund below doesn't hold any more. The giver receives a keepsake NFT.
+5. **The newcomer guide** is the page `/guide`: eight chapters, two guided walks and five short films.
+
 ## Changes to this plan (Thoth, Sat 19 Dec 2026)
 
-Where this section and the text below disagree, this section is right.
+Where this section and the text below it disagree, this section is right (except for the points above).
 
 1. **Memorials take paid candles and incense** besides one free candle a day. Still no coin, no curve, no ranking, and nothing else is listed there. Each payment can be refunded for 14 days. On-chain, a Memorial is its own account type, not a third `SpaceKind`.
 2. **The Magic Shop is rebuilt:** one turning item in the middle, panels at the sides and the bottom. It replaces the three-wall room.

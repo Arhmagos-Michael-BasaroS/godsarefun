@@ -80,8 +80,8 @@ flowchart LR
 - Who is both the artist and the keeper gets $95. For our own items we are the artist.
 - The price is the whole price: no fee on top. The parts are rounded down, and the rest of a lamport goes to godsare.fun.
 - All or nobody: when a wallet can't receive its part (it would end below the rent minimum), the sale is refused and nobody is paid.
-- No coin part. Grace for visitors will be given from what their record already counts (paid amounts and prayers).
-- **A memorial's NFT is the giver's,** for their own Altar, and it can't be sold or passed on: Core's permanent freeze. Only the memorial's own address can burn it, for a refund. It names nobody on the chain, and it adds no Power to an Altar.
+- No coin part. The visitor's record keeps counting paid amounts and prayers. Grace for visitors is planned, and the rule isn't decided. Nothing gives out Grace today.
+- **A memorial's NFT is the giver's,** for their own Altar, and it can't be sold or passed on: Core's permanent freeze. Today only a refund burns it, signed by the memorial's own address. It names nobody on the chain, and it adds no Power to an Altar.
 - **A memorial's payment waits in escrow** until the later of two moments: 3 days after the sale, and 7 days after the memorial opened. Then anyone can release it. If we close the memorial first, its buyers can take back what still waits.
 - In the code: `split_price` in `programs/shrine/src/math.rs`; the app's one copy is `app/src/lib/shares.ts`. Before v1.16 every sale was settled in Grace, with a 5% burn, a 5% tithe and artist bands of 55 to 90%. Vectors: `one_rule_vectors.json` (Stilgariel, 23 Dec 2026).
 

@@ -152,8 +152,8 @@ pub fn handle_purchase(
         .uri(a.item.uri.clone())
         .invoke_signed(&[authority_seeds])?;
 
-    // 5. State. A purchase by the artist or the keeper pays everyone as usual, but earns no Power and doesn't count for the
-    //    Grace that will be given to visitors later.
+    // 5. State. A purchase by the artist or the keeper pays everyone as usual, but earns no Power and isn't counted in the
+    //    visitor's record. Nothing gives out Grace today; it is planned, and the rule isn't decided.
     let (buyer, asset, space) = (a.buyer.key(), a.asset.key(), a.space_state.key());
     let self_purchase = buyer == a.item.creator || buyer == artist_key || buyer == keeper_key;
     let worshipper_bump = ctx.bumps.worshipper;

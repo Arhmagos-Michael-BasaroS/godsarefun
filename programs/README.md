@@ -81,7 +81,7 @@ No coin accounts and no preparation step: with a top-up it is about 945 bytes. S
 - **All or nobody.** The parts are added up per wallet. If a wallet would end below today's rent minimum, the purchase is refused (`WalletCannotReceive`) and nobody is paid. It takes an empty wallet and an item under about 4 cents. A missing or wrong address refuses it too.
 - The artist or the keeper buying earns no Power, and it doesn't count in `paid_cents_total`. The wallets that are paid decide: where We are the keeper or the artist, that is the treasury.
 - `keeper` is optional: pass the program id when the space names none.
-- `paid_cents_total` and `prayers` in the visitor's record keep counting: Grace for visitors will be given from them later. Nothing gives out Grace today.
+- `paid_cents_total` and `prayers` in the visitor's record keep counting paid amounts and prayers. Grace for visitors is planned, and the rule isn't decided. Nothing gives out Grace today.
 
 ## Memorials
 
@@ -89,9 +89,9 @@ A memorial has no Grace coin, no curve and no ranking. It is its own account typ
 
 **An offering.** Put the Ed25519 quote instruction directly before `offer_at_memorial`, as for `purchase`. The price is `ceil(usd_cents · 10^13 / sol_usd_micro)` lamports, with no fee on top. The signers are the buyer and a fresh `asset` keypair.
 
-**The NFT is the giver's,** for the own Altar, and it stays there: nobody can pass it on, burn it or unfreeze it, not the giver and not we. It is minted with Core's `PermanentFreezeDelegate` (frozen) and `PermanentBurnDelegate`, both held by the memorial's address, which signs only in `refund_offering`. A memory is not for trade; and since a refund burns the NFT, no third person can have bought it in the meantime. Permanent rights can only be given at the mint.
+**The NFT is the giver's,** for their own Altar. The giver can't pass it on, burn it or unfreeze it. Today no instruction of the program changes or unfreezes it either, and only a refund burns it; that can change with an upgrade of the program. It is minted with Core's `PermanentFreezeDelegate` (frozen) and `PermanentBurnDelegate`, both held by the memorial's address, which signs only in `refund_offering`. A memory is not for trade; and since a refund burns the NFT, no third person can have bought it in the meantime. Permanent rights can only be given at the mint.
 
-**No name on the chain, not even in the NFT.** Its name is neutral ("Memorial Candle"), and its link holds the first 8 bytes of the memorial's id in hex. The file behind the link says whose memory it keeps, and we host it: `app/public/relics/memorial/<id>/candle.json` and `incense.json`. **When a family asks:** replace both files and their pictures with the neutral version (name "A memorial keepsake", description "Given at a memorial on godsare.fun. It stays with the giver and can't be sold or passed on."), take the memorial out of `MEMORIALS` in `app/src/config/shrine.ts`, and deploy. No name is left in anybody's wallet then.
+**No name on the chain, not even in the NFT.** Its name is neutral ("Memorial Candle"), and its link holds the first 8 bytes of the memorial's id in hex. The file behind the link says whose memory it keeps, and we host it: `app/public/relics/memorial/<id>/candle.json` and `incense.json`. **When a family asks:** replace both files and their pictures with the neutral version (name "A memorial keepsake", description "Given at a memorial on godsare.fun. It stays with the giver and can't be sold or passed on."), take the memorial out of `MEMORIALS` in `app/src/config/shrine.ts`, and deploy. The NFT then leads to no name. Wallets and marketplaces may still show copies of their own for a while.
 
 **The money rules**, each with a test in `shrine/tests/memorial`:
 - The escrow holds at least its own base (0.01 SOL, ours, never paid out) plus `held_lamports` plus `keeper_due`. `held_lamports` is the sum of the open receipts, `keeper_due` what the keeper hasn't collected.
@@ -128,6 +128,6 @@ A memorial has no Grace coin, no curve and no ranking. It is its own account typ
 
 - **The admin = the upgrade authority at `init_config`.** Nobody can front-run the deploy (a LiteSVM test proves it). Deploy with the intended admin wallet as the upgrade authority; making the program immutable before `init_config` would leave it uninitializable (by design).
 - **The Grace mint has no Metaplex metadata:** wallets show "Unknown token". The app shows names from the Space.
-- **Effort Grace is a promise** (`unvested_effort`, `reserve_committed`) and never leaves the reserve in G1. Burn-only spending is SHOULD; withdrawal is Eternal.
+- **Effort Grace is only a record** (`unvested_effort`, `reserve_committed`): each prayer adds to it, and nothing pays it out today. Grace for visitors is planned, and the rule isn't decided.
 - **Not yet on-chain:** charity links and verified-owner stages (always 0 in G1), the keeper booster, LM/GGF/PP reads (computed client-side from the stored rings and holdings).
 - **Before freeze v1.16 there was `buy`:** it paid everyone in the space's coin, with 1% on top, and stopped when a coin was sold out. It is gone, and with it its event. To read old transactions: `Offered`, discriminator `[79, 127, 13, 217, 178, 234, 1, 56]`, then these Borsh fields in order: `space` pubkey, `item_id` u64, `buyer` pubkey, `asset` pubkey, `usd_cents` u64, `lamports_paid` u64, `fee_lamports` u64, `grace_out` u64, `burned` u64, `destination` u8 (0 = Keep, 1 = Offer, 2 = Gift), `self_purchase` bool. `CurveComplete` keeps its error number.
