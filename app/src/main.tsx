@@ -8,6 +8,7 @@ import './styles/shell.css';
 import './styles/shop.css';
 import './styles/fees.css';
 import './styles/guide.css';
+import './styles/tour.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

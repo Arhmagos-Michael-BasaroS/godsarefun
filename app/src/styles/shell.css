@@ -35,8 +35,7 @@
   border-bottom: 1px solid var(--border-gold);
 }
 .site-header__inner {
-  max-width: calc(var(--page-width) + 40px);
-  margin: 0 auto;
+  /* The whole width on every page: the logo stands in the same corner everywhere. */
   padding: 0 1.25rem;
   height: 64px;
   display: flex;
@@ -109,6 +108,31 @@
 }
 .site-header__guide {
   white-space: nowrap;
+}
+
+/* On a big screen the header's words grow a little too, up to a quarter. */
+@media (min-width: 1760px) {
+  .site-header {
+    --h: clamp(1rem, calc(0.64rem + 0.33vw), 1.25rem);
+  }
+  .site-header .site-brand {
+    font-size: calc(1.12 * var(--h));
+  }
+  .site-header .site-nav {
+    gap: calc(0.3 * var(--h));
+  }
+  .site-header .site-nav__link {
+    font-size: calc(0.89 * var(--h));
+  }
+  .site-header .site-header__devnet {
+    font-size: calc(0.72 * var(--h));
+  }
+  .site-header .site-header__actions .site-header__guide,
+  .site-header .site-header__actions .wallet-adapter-button-trigger,
+  .site-header .site-header__actions .palette-menu__button {
+    height: calc(2.4 * var(--h));
+    font-size: calc(0.86 * var(--h));
+  }
 }
 
 /* One look for both header buttons. */
@@ -373,13 +397,22 @@
   margin-left: -6px;
 }
 
-/* Below this width the whole row no longer fits; the guide is also in the menu and the footer. */
+/* Newcomers need the way to free test SOL first, so it never leaves the header: shorter words on a laptop, and where even
+   those don't fit, it stands in the menu. */
 @media (max-width: 1500px) {
-  .site-header__guide {
+  .site-header__long {
     display: none;
   }
 }
-@media (max-width: 1200px) {
+@media (max-width: 1340px) {
+  .site-nav__link {
+    padding-inline: 0.44rem;
+  }
+}
+@media (max-width: 1264px) {
+  .site-header__guide {
+    display: none;
+  }
   .site-header__inner {
     height: 58px;
     gap: 0.6rem;
@@ -406,7 +439,7 @@
     padding: 0 10px;
   }
 }
-@media (min-width: 1201px) {
+@media (min-width: 1265px) {
   .site-menu {
     display: none;
   }

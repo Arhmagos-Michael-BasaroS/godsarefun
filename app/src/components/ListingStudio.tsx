@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { DEVNET_LIVE_SPACES, devnetExplorerUrl } from '../config/shrine';
 import { validateUnbrandedListing } from '../lib/magicShop';
 import { EACH_PERCENT, US_PERCENT, ofHundred } from '../lib/shares';
+import { startTour } from '../lib/tours';
 import {
   prepareListItemTx,
   fetchSpaceState,
@@ -19,7 +20,6 @@ interface DrawerPreset {
   title: string;
   usd: string;
   uri: string;
-  intention: string;
 }
 
 const STUDIO_PRESETS: readonly DrawerPreset[] = [
@@ -29,7 +29,6 @@ const STUDIO_PRESETS: readonly DrawerPreset[] = [
     title: 'Gilded Filigree Beacon',
     usd: '3.00',
     uri: 'https://godsare.fun/thumbs/thumb_offer_bol_filigree_gold.jpg',
-    intention: 'Forged to mark a quiet moment of focus, hope, and gratitude at any Shrine or Altar.',
   },
   {
     label: 'Lotus Incense',
@@ -37,7 +36,6 @@ const STUDIO_PRESETS: readonly DrawerPreset[] = [
     title: 'Jade Lotus Bowl',
     usd: '5.00',
     uri: 'https://godsare.fun/thumbs/thumb_offer_lotus_blossom_bowl.jpg',
-    intention: 'Hand-finished celadon lotus vessel honoring calm presence and shared hospitality.',
   },
   {
     label: 'Crimson Talisman',
@@ -45,7 +43,6 @@ const STUDIO_PRESETS: readonly DrawerPreset[] = [
     title: 'Crimson Vow Talisman',
     usd: '12.00',
     uri: 'https://godsare.fun/thumbs/thumb_artifact_talisman_crimson.jpg',
-    intention: 'Cast medallion celebrating creative discipline and enduring fellowship on-chain.',
   },
 ];
 
@@ -67,7 +64,6 @@ export function ListingStudio({ open, onClose, onOpenWalletModal, onListed }: Li
   const [listTitle, setListTitle] = useState(STUDIO_PRESETS[0].title);
   const [listUri, setListUri] = useState(STUDIO_PRESETS[0].uri);
   const [listUsd, setListUsd] = useState(STUDIO_PRESETS[0].usd);
-  const [listIntention, setListIntention] = useState(STUDIO_PRESETS[0].intention);
   const [listBusy, setListBusy] = useState(false);
   const [listStatus, setListStatus] = useState<string | null>(null);
   const [listTx, setListTx] = useState<{ signature: string; label: string } | null>(null);
@@ -85,8 +81,8 @@ export function ListingStudio({ open, onClose, onOpenWalletModal, onListed }: Li
   }, [open, onClose]);
 
   const validation = useMemo(
-    () => validateUnbrandedListing(listTitle, listIntention, listUri),
-    [listTitle, listIntention, listUri]
+    () => validateUnbrandedListing(listTitle, listUri),
+    [listTitle, listUri]
   );
 
   const parsedDrawerCents = useMemo(() => {
@@ -159,12 +155,17 @@ export function ListingStudio({ open, onClose, onOpenWalletModal, onListed }: Li
             <span className="eyebrow">Solana devnet · test coins only</span>
             <h2 id="listing-drawer-title">List an Unbranded Offering or Relic</h2>
           </div>
-          <button type="button" className="btn btn--ghost btn--sm" onClick={onClose}>
-            Close
-          </button>
+          <div className="shop-drawer__top-buttons">
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => startTour('sell', 1)}>
+              Show me
+            </button>
+            <button type="button" className="btn btn--ghost btn--sm" data-tour="form-close" onClick={onClose}>
+              Close
+            </button>
+          </div>
         </div>
 
-        <div className="shop-drawer__presets" role="group" aria-label="Quick studio presets">
+        <div className="shop-drawer__presets" data-tour="form-presets" role="group" aria-label="Quick studio presets">
           <span className="quiet-hint">Studio presets:</span>
           {STUDIO_PRESETS.map((preset) => (
             <button
@@ -176,7 +177,6 @@ export function ListingStudio({ open, onClose, onOpenWalletModal, onListed }: Li
                 setListTitle(preset.title);
                 setListUsd(preset.usd);
                 setListUri(preset.uri);
-                setListIntention(preset.intention);
               }}
             >
               {preset.label}
@@ -187,7 +187,7 @@ export function ListingStudio({ open, onClose, onOpenWalletModal, onListed }: Li
         <form style={{ marginTop: '1rem' }} onSubmit={(e) => void handleSubmitListing(e)}>
           <div className="shop-drawer__fields">
             <div className="shop-form-row">
-              <div className="shop-field">
+              <div className="shop-field" data-tour="form-space">
                 <label htmlFor="list-space-select" className="field-label">
                   Target Open Devnet Space
                 </label>
@@ -205,7 +205,7 @@ export function ListingStudio({ open, onClose, onOpenWalletModal, onListed }: Li
                 </select>
               </div>
 
-              <div className="shop-field">
+              <div className="shop-field" data-tour="form-kind">
                 <label htmlFor="list-kind-select" className="field-label">
                   Work Kind
                 </label>
@@ -222,7 +222,7 @@ export function ListingStudio({ open, onClose, onOpenWalletModal, onListed }: Li
             </div>
 
             <div className="shop-form-row">
-              <div className="shop-field">
+              <div className="shop-field" data-tour="form-title">
                 <label htmlFor="list-title-input" className="field-label">
                   Unbranded Title (max 32 chars)
                 </label>
@@ -237,7 +237,7 @@ export function ListingStudio({ open, onClose, onOpenWalletModal, onListed }: Li
                 />
               </div>
 
-              <div className="shop-field shop-field--narrow">
+              <div className="shop-field shop-field--narrow" data-tour="form-cost">
                 <label htmlFor="list-usd-input" className="field-label">
                   USD Cost
                 </label>
@@ -254,7 +254,7 @@ export function ListingStudio({ open, onClose, onOpenWalletModal, onListed }: Li
               </div>
             </div>
 
-            <div className="shop-field">
+            <div className="shop-field" data-tour="form-link">
               <label htmlFor="list-uri-input" className="field-label">
                 Metadata / Image URI (https://, ar://, or ipfs://)
               </label>
@@ -265,20 +265,6 @@ export function ListingStudio({ open, onClose, onOpenWalletModal, onListed }: Li
                 className="text-input"
                 value={listUri}
                 onChange={(e) => setListUri(e.target.value)}
-              />
-            </div>
-
-            <div className="shop-field">
-              <label htmlFor="list-intention-input" className="field-label">
-                Crafter Intention Note (belief &amp; craft only)
-              </label>
-              <textarea
-                id="list-intention-input"
-                rows={2}
-                maxLength={240}
-                className="text-input"
-                value={listIntention}
-                onChange={(e) => setListIntention(e.target.value)}
               />
             </div>
 
@@ -309,7 +295,7 @@ export function ListingStudio({ open, onClose, onOpenWalletModal, onListed }: Li
               </div>
             )}
 
-            <p className="quiet-hint">
+            <p className="quiet-hint" data-tour="form-shares">
               Of every $100, You receive {ofHundred(EACH_PERCENT)} and the keeper of the space {ofHundred(EACH_PERCENT)}. We take{' '}
               {ofHundred(US_PERCENT)}. Today We keep all open spaces.{' '}
               <Link to="/fees" target="_blank" rel="noreferrer">
@@ -319,6 +305,7 @@ export function ListingStudio({ open, onClose, onOpenWalletModal, onListed }: Li
             <button
               type="submit"
               className="btn btn--primary btn--full"
+              data-tour="form-publish"
               disabled={listBusy || !validation.valid}
             >
               {listBusy

@@ -111,7 +111,7 @@ export function HeroPage() {
           Altar — no wallet required to explore.
         </p>
 
-        <form className="mint-search" onSubmit={handleOpenShrine} noValidate>
+        <form className="mint-search" data-tour="search" onSubmit={handleOpenShrine} noValidate>
           <label htmlFor="token-mint-input" className="sr-only">
             Paste any Solana token address
           </label>
@@ -147,7 +147,7 @@ export function HeroPage() {
 
       <SpaceSection kind="temple" />
 
-      <section className="arena-callout" aria-label="The God Arena live rankings">
+      <section className="arena-callout" data-tour="arena" aria-label="The God Arena live rankings">
         <div>
           <span className="pill pill--devnet">Devnet Live Leaderboard</span>
           <h2 className="arena-callout__title">The God Arena</h2>

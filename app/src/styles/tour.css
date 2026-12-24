@@ -1,0 +1,103 @@
+/* The guided walk (components/Tour.tsx): a dark page, one lit thing, one small card. */
+[data-tour] {
+  scroll-margin: 84px 0 24px; /* the header stays over the page */
+}
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 120; /* over the header, the forms and their backdrops */
+}
+/* One shadow makes the whole page dark; the light is the hole in it. */
+.tour__light {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 16px;
+  box-shadow: 0 0 0 200vmax rgb(var(--c-shade) / 0.74);
+  transition: opacity 0.25s ease;
+}
+.tour__light::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid rgb(var(--c-bright));
+  box-shadow: 0 0 26px rgb(var(--c-accent) / 0.55), inset 0 0 18px rgb(var(--c-accent) / 0.22);
+  animation: tour-glow 1.9s ease-in-out infinite alternate;
+}
+.tour[data-looking] .tour__light::after {
+  opacity: 0;
+  animation: none;
+}
+.tour__card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: min(360px, calc(100vw - 24px));
+  padding: 1rem 1.1rem 0.9rem;
+  border: 1px solid var(--accent-gold);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(150deg, rgb(var(--c-raised)), rgb(var(--c-panel)));
+  box-shadow: 0 20px 50px rgb(var(--c-shade) / 0.6);
+  animation: tour-in 0.28s ease-out;
+}
+.tour__card:focus {
+  outline: none;
+}
+.tour__says {
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.5;
+}
+.tour__way {
+  display: flex;
+  gap: 5px;
+  margin: 0.85rem 0 0.75rem;
+}
+.tour__way i {
+  flex: 1;
+  height: 3px;
+  border-radius: 3px;
+  background: rgb(var(--c-line) / 0.16);
+}
+.tour__way i.is-done {
+  background: rgb(var(--c-fill));
+}
+.tour__buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.tour__buttons span {
+  flex: 1;
+}
+.tour__buttons .btn {
+  min-height: 38px;
+}
+@media (max-width: 639px) {
+  .tour__card {
+    width: calc(100vw - 24px);
+  }
+  .tour__buttons .btn {
+    min-height: 44px;
+  }
+}
+@keyframes tour-glow {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes tour-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour__light::after,
+  .tour__card {
+    animation: none;
+  }
+}

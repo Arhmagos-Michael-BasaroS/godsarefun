@@ -1,4 +1,5 @@
 import {
+  Fragment,
   Suspense,
   lazy,
   startTransition,
@@ -29,9 +30,16 @@ import {
 } from '../lib/magicShop';
 import { KEY_NOTE, buildKeyShelf } from '../lib/atalismanKeys';
 import { neighbourTile, type ArrowKey } from '../lib/shopGrid';
+import { readShopView, saveShopView, type ShopView } from '../lib/shopView';
 import { fetchGlbBufferCached } from '../scene/glbCache';
 import { fetchSolUsdQuote, formatUsdToSol } from '../lib/workerApi';
 import type { SolUsdQuote } from '../types/api';
+
+/** The two sizes of the shop, each with a small drawing of itself. */
+const VIEWS: ReadonlyArray<{ id: ShopView; label: string; title: string; icon: string }> = [
+  { id: 'compact', label: 'Compact', title: 'Small and in the middle, all shelves at once', icon: 'M2 3.5h16v13H2zM7 6.5h6v7H7z' },
+  { id: 'wide', label: 'Wide', title: 'Fills the window, one shelf at a time', icon: 'M2 3.5h16v13H2zM6 3.5v13M14 3.5v13' },
+];
 
 const LazyShopStage = lazy(() => import('../components/ShopStage'));
 
@@ -44,6 +52,12 @@ const SHELVES: ReadonlyArray<{ id: ShelfId; label: string }> = [
   { id: 'decor', label: 'Sanctuary Decor' },
 ];
 const shelfOf = (item: ShopItem): ShelfId => (item.isLiveOnChain ? 'chain' : item.category);
+/** What a tab says: shorter than the shelf's title. */
+const TAB: Record<ShelfId, string> = { chain: 'On-chain', offering: 'Offerings', relic: 'Relics', decor: 'Decor', key: 'Keys' };
+/** On a computer the shelves right of the stage share one place, one at a time. */
+type RightShelf = 'relic' | 'key' | 'decor';
+const RIGHT: readonly RightShelf[] = ['relic', 'key', 'decor'];
+const isRight = (id: ShelfId): id is RightShelf => id === 'relic' || id === 'key' || id === 'decor';
 
 /** How long the stage waits for the devnet listings before it shows a studio work instead. */
 const PATIENCE_MS = 4000;
@@ -72,7 +86,9 @@ export function MagicShopPage() {
   const [query, setQuery] = useState('');
   const [maxCents, setMaxCents] = useState<number | null>(null);
   const [pickedShelf, setPickedShelf] = useState<ShelfId | null>(null);
+  const [lastRight, setLastRight] = useState<RightShelf>('relic');
   const [hint, setHint] = useState<Hint | null>(null);
+  const [view, setView] = useState<ShopView>(() => readShopView());
   const [walletOpen, setWalletOpen] = useState(false);
   const [listingOpen, setListingOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -109,12 +125,22 @@ export function MagicShopPage() {
   }, [connection, refreshNonce]);
 
   const all = useMemo(() => [...live, ...studio, ...keys], [live, studio, keys]);
+  const right = useMemo(
+    () => ({ relic: studio.filter((i) => i.category === 'relic'), key: keys, decor: studio.filter((i) => i.category === 'decor') }),
+    [studio, keys],
+  );
   const found = findShopItem(all, asked);
   const stillLooking = liveState === 'loading' && !waited;
   // The first thing on the stage is something that can really be bought.
   const selected = found ?? (stillLooking ? null : (live[0] ?? studio[0]));
   const missing = asked !== null && !found && liveState === 'ready';
   const openShelf = pickedShelf ?? (selected ? shelfOf(selected) : 'chain');
+  /** The shelf right of the stage: it stays while the visitor looks at the other sides of the shop. */
+  const rightShelf = isRight(openShelf) ? openShelf : lastRight;
+  const goToShelf = (id: ShelfId) => {
+    setLastRight(isRight(id) ? id : rightShelf);
+    setPickedShelf(id);
+  };
 
   const matching = useMemo(
     () => new Set(all.filter((i) => matchesShopFilter(i, { query, maxCents })).map((i) => i.id)),
@@ -127,7 +153,7 @@ export function MagicShopPage() {
       askNow(item.id);
       setParams({ item: item.id }, { replace: true, preventScrollReset: true });
     });
-    setPickedShelf(shelfOf(item));
+    goToShelf(shelfOf(item));
     // On a phone the stage is above the icons: bring it back into view.
     const top = stageRef.current?.getBoundingClientRect().top ?? 0;
     if (top < 0) stageRef.current?.scrollIntoView({ block: 'start' });
@@ -173,7 +199,7 @@ export function MagicShopPage() {
     // One Tab stop per shelf; the arrow keys do the rest.
     const stop = items.find((i) => i.id === selected?.id)?.id ?? items[0]?.id;
     return (
-      <section className={`shelf shelf--${id}${openShelf === id ? ' is-open' : ''}`} aria-labelledby={`shelf-${id}`}>
+      <section className={`shelf shelf--${id}${openShelf === id ? ' is-open' : ''}${rightShelf === id ? ' is-beside' : ''}`} aria-labelledby={`shelf-${id}`}>
         <h2 id={`shelf-${id}`} className="shelf__title">
           {label}
           <span className="shelf__count">{filtering ? `${hits} of ${items.length}` : items.length || ''}</span>
@@ -218,7 +244,7 @@ export function MagicShopPage() {
   const sol = selected?.usdCents ? formatUsdToSol(selected.usdCents / 100, solUsd?.usdPerSol ?? null) : null;
 
   return (
-    <div className="shop" ref={rootRef} onKeyDown={onArrow}>
+    <div className={`shop shop--${view}`} ref={rootRef} onKeyDown={onArrow}>
       <header className="shop__top">
         <h1>The Open Magic Shop</h1>
         <input
@@ -241,12 +267,31 @@ export function MagicShopPage() {
             </option>
           ))}
         </select>
+        <div className="shop__size" role="group" aria-label="Size of the shop">
+          {VIEWS.map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              aria-pressed={view === v.id}
+              title={v.title}
+              onClick={() => {
+                setView(v.id);
+                saveShopView(v.id);
+              }}
+            >
+              <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+                <path d={v.icon} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+              </svg>
+              {v.label}
+            </button>
+          ))}
+        </div>
         <span className="sr-only" role="status">
           {filtering ? `${matching.size} of ${all.length} items match` : ''}
         </span>
       </header>
 
-      <section className="shop__stage" ref={stageRef} aria-label="On the stage">
+      <section className="shop__stage" data-tour="stage" ref={stageRef} aria-label="On the stage">
         <Suspense fallback={<div className="shop-view" aria-busy="true" />}>
           <LazyShopStage item={selected} />
         </Suspense>
@@ -305,9 +350,9 @@ export function MagicShopPage() {
             type="button"
             className={`tab-btn${openShelf === s.id ? ' tab-btn--active' : ''}`}
             aria-pressed={openShelf === s.id}
-            onClick={() => setPickedShelf(s.id)}
+            onClick={() => goToShelf(s.id)}
           >
-            {{ chain: 'On-chain', offering: 'Offerings', relic: 'Relics', decor: 'Decor', key: 'Keys' }[s.id]}
+            {TAB[s.id]}
           </button>
         ))}
       </div>
@@ -316,9 +361,29 @@ export function MagicShopPage() {
         {shelf('offering', studio.filter((i) => i.category === 'offering'))}
       </div>
       <div className="shop__side shop__side--right">
-        {shelf('relic', studio.filter((i) => i.category === 'relic'))}
-        {shelf('key', keys)}
-        {shelf('decor', studio.filter((i) => i.category === 'decor'))}
+        {view === 'wide' && (
+          <div className="side-tabs" role="group" aria-label="Shelves beside the stage">
+            {RIGHT.map((id) => {
+              const items = right[id];
+              const hits = items.filter((i) => matching.has(i.id)).length;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={`side-tabs__tab${hits === 0 ? ' is-empty' : ''}`}
+                  aria-pressed={rightShelf === id}
+                  aria-label={filtering ? `${TAB[id]}, ${hits} of ${items.length} match` : `${TAB[id]}, ${items.length}`}
+                  onClick={() => goToShelf(id)}
+                >
+                  {TAB[id]} <span className="side-tabs__count">{hits}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {RIGHT.map((id) => (
+          <Fragment key={id}>{shelf(id, right[id])}</Fragment>
+        ))}
       </div>
       <div className="shop__side shop__side--bottom">
         {shelf(
@@ -346,7 +411,7 @@ export function MagicShopPage() {
                 )}
               </p>
             )}
-            <button type="button" data-tile="list-your-own" className="tile tile--wide tile--add" onClick={() => setListingOpen(true)}>
+            <button type="button" data-tile="list-your-own" data-tour="list-your-own" className="tile tile--wide tile--add" onClick={() => setListingOpen(true)}>
               <span className="tile__picture" aria-hidden="true">
                 +
               </span>

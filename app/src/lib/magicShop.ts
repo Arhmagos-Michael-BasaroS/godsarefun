@@ -324,19 +324,14 @@ const UNSAFE_CLAIM_RE = new RegExp(
  */
 export function validateUnbrandedListing(
   title: string,
-  intention: string,
   uri: string
 ): { valid: boolean; errors: string[] } {
   const errors: string[] = [];
   const cleanTitle = title.trim();
-  const cleanIntention = intention.trim();
   const cleanUri = uri.trim();
 
   if (cleanTitle.length < 2 || cleanTitle.length > 32) {
     errors.push('Title must be between 2 and 32 characters (on-chain limit).');
-  }
-  if (cleanIntention.length < 10 || cleanIntention.length > 240) {
-    errors.push('Crafter intention note must be between 10 and 240 characters.');
   }
   if (cleanUri.length < 8 || cleanUri.length > 200 || !/^(?:https:\/\/|ar:\/\/|ipfs:\/\/)/i.test(cleanUri)) {
     errors.push('Metadata or preview URI must use https://, ar://, or ipfs:// (up to 200 chars).');
@@ -344,20 +339,19 @@ export function validateUnbrandedListing(
 
   if (
     isExcludedFromHeroDiscovery({ name: cleanTitle, symbol: cleanTitle }) ||
-    isExcludedFromHeroDiscovery({ name: cleanIntention }) ||
-    `${cleanTitle} ${cleanIntention}`
+    cleanTitle
       .split(/[^a-zA-Z0-9]+/)
       .some((w) => w.length >= 2 && isQuietListedToken({ symbol: w }))
   ) {
     errors.push('Open Magic Shop items must remain unbranded: no world-faith deities, real people, or memorial subjects.');
   }
 
-  if (BRAND_CLAIM_RE.test(cleanTitle) || BRAND_CLAIM_RE.test(cleanIntention)) {
+  if (BRAND_CLAIM_RE.test(cleanTitle)) {
     errors.push('Listings cannot claim official brand endorsement, trademarks, or sponsorship.');
   }
 
-  if (UNSAFE_CLAIM_RE.test(cleanTitle) || UNSAFE_CLAIM_RE.test(cleanIntention)) {
-    errors.push('Describe craft, symbol, and devotional intention only (no medical or financial claims).');
+  if (UNSAFE_CLAIM_RE.test(cleanTitle)) {
+    errors.push('The title names the work only: no medical or financial claims.');
   }
 
   return { valid: errors.length === 0, errors };

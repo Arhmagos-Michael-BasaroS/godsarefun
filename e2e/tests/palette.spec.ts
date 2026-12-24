@@ -56,13 +56,16 @@ test.describe('The palette switch', () => {
 
   test('the header fits its row at every width', async ({ page }) => {
     await page.goto('/arena');
-    for (const width of [320, 360, 390, 599, 600, 1024, 1200, 1201, 1366, 1440, 1500, 1501, 1920]) {
+    for (const width of [320, 360, 390, 599, 600, 1024, 1264, 1265, 1280, 1366, 1440, 1500, 1501, 1920]) {
       await page.setViewportSize({ width, height: 800 });
       const over = await page.locator('.site-header__inner').evaluate((row) => {
         const end = row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight);
         return row.querySelector('.site-header__actions')!.getBoundingClientRect().right - end;
       });
       expect(over, `${width} px`).toBeLessThanOrEqual(0.5);
+      // The way to free test SOL is there at every width: as a button, or in the menu.
+      const way = page.getByRole('button', { name: /^(Devnet guide|Open menu)/ });
+      await expect(way.first(), `${width} px`).toBeVisible();
     }
   });
 });
