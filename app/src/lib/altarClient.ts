@@ -107,6 +107,22 @@ type ShelfReader = Pick<Connection, 'getMultipleAccountsInfo' | 'getMinimumBalan
 type ShelfSpace = Pick<DecodedSpaceState, 'address' | 'nextItemId'>;
 
 const ACCOUNTS_PER_REQUEST = 100;
+const FAR_SIZE = 1_000;
+
+/**
+ * Today's rent for an account of any size. It grows in a straight line with the size, so two answers are enough for all of
+ * them, and the chain is only asked once somebody needs a cost. Throws without a true answer: web3.js turns an error into 0,
+ * and a cost that is too low must never show.
+ */
+export function rentByLine(connection: Pick<Connection, 'getMinimumBalanceForRentExemption'>): (bytes: number) => Promise<bigint> {
+  let line: Promise<number[]> | undefined;
+  return async (bytes) => {
+    line ??= Promise.all([0, FAR_SIZE].map((size) => connection.getMinimumBalanceForRentExemption(size, 'confirmed')));
+    const [empty, far] = await line;
+    if (!(empty > 0 && far > empty)) throw new Error("Today's rent could not be read. Please try again.");
+    return BigInt(empty) + (BigInt(far - empty) * BigInt(bytes)) / BigInt(FAR_SIZE);
+  };
+}
 
 /**
  * The shelves of many spaces and what the visitor has in each, by the space's address. All of it is asked together, 100
@@ -130,11 +146,7 @@ export async function fetchAltarShelves(
   const data = new Map<string, Uint8Array>();
   answers.flat().forEach((account, i) => account?.owner.equals(programId) && data.set(wanted[i].toBase58(), account.data));
 
-  const rents = new Map<number, Promise<bigint>>();
-  const rent = (bytes: number) => {
-    if (!rents.has(bytes)) rents.set(bytes, connection.getMinimumBalanceForRentExemption(bytes, 'confirmed').then(BigInt));
-    return rents.get(bytes)!;
-  };
+  const rent = rentByLine(connection);
   const length = (text: string) => new TextEncoder().encode(text).length;
   const shelf = async (s: ShelfSpace): Promise<AltarShelf> => {
     const [record, purse] = mine(s.address).map((address) => ({ address, data: data.get(address.toBase58()) }));

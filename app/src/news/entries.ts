@@ -36,6 +36,15 @@ export const OPENED = '2026-12-24';
 export const NEWS: readonly NewsDay[] = [
   {
     day: '2026-12-24',
+    works: ['relic-starlight_orb', 'relic-cog_heart', 'relic-laurel_wreath', 'relic-light_prism', 'relic-victory_torch', 'relic-ember_stone'],
+    lines: [
+      { sort: 'New', say: 'Nine new relics to look at in the shop, from a Starlight Orb to an Ember Stone. They came as previews, and You can try them on the demo Altar.' },
+      { sort: 'New', say: "Look up SOL, SAMO, PONKE or six other tokens: each one shows a statue of its own now. Their Shrines aren't open on devnet." },
+      { sort: 'Better', say: "POPCAT's Shrine has a cat of its own now." },
+    ],
+  },
+  {
+    day: '2026-12-24',
     works: ['relic-moon_medallion', 'relic-sun_disc', 'relic-golden_beetle', 'relic-crystal_cluster', 'relic-brass_compass', 'relic-winged_key'],
     lines: [
       {

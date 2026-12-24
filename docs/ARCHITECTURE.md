@@ -19,7 +19,7 @@ flowchart LR
   end
   subgraph Sol["Solana devnet"]
     SH[Anchor program `shrine`<br/>spaces · demo curve · shop · pray]
-    RV[Effort Reserve PDA<br/>pre-minted Grace]
+    RV[Effort Reserve PDA<br/>old test coin]
     CORE[Metaplex Core<br/>Relics collection]
     RPC[(keyed RPC getAccountInfo jsonParsed<br/>mint/freeze authority)]
   end
@@ -56,15 +56,14 @@ flowchart LR
 
 | Instruction | What it does | Key checks |
 |---|---|---|
-| `init_space(kind, symbol)` **(admin-only in G1)** | creates a Space PDA (kind = `Shrine` \| `Temple`), its Grace mint (**fixed supply**), the demo curve state and the **Effort Reserve PDA**. Supply, curve and reserve all come from **one `CurveConfig` constant** in the program (1B supply, 800M on the curve, reserve 20%, 1% on `sell`; since freeze v1.16 v_sol0 is 300 SOL and v_tok0 800M; the spaces opened before keep theirs, 30 SOL and 1.1B), shared with `open_shrine` | the admin signs; the symbol is non-empty; **no caller-chosen curve numbers** (St1-E1: a launcher-chosen v_sol0 of 0.01 SOL lets the first buyer take 77.2% of the next buyer's SOL; the default makes the same move lose 1.9%); anchor test: a non-default curve fails |
-| `open_shrine(token_mint)` | **a Token Shrine opens on first use:** creates the Space (kind = `Shrine`) for that mint with its Grace mint, curve and reserve. Idempotent: a no-op when already open (`init_if_needed` + an `opened` flag). The client prepends it to the first visitor's Pray or buy in the same transaction, or sends it alone if the transaction is too big. Omens and the sky need no on-chain account | seeds `[b"space", token_mint]` (one Shrine per mint); `token_mint` owned by SPL Token or Token-2022; the visitor pays the rent (test SOL on devnet); never re-initializes an open Shrine; it names no keeper: we look after it, whoever opened it |
+| `init_space(kind, symbol)` **(admin-only in G1)** | creates a Space PDA (kind = `Shrine` \| `Temple`), the mint of its old test coin (**fixed supply**), the demo curve state and the **Effort Reserve PDA**. Supply, curve and reserve all come from **one `CurveConfig` constant** in the program (1B supply, 800M on the curve, reserve 20%, 1% on `sell`; since freeze v1.16 v_sol0 is 300 SOL and v_tok0 800M; the spaces opened before keep theirs, 30 SOL and 1.1B), shared with `open_shrine` | the admin signs; the symbol is non-empty; **no caller-chosen curve numbers** (St1-E1: a launcher-chosen v_sol0 of 0.01 SOL lets the first buyer take 77.2% of the next buyer's SOL; the default makes the same move lose 1.9%); anchor test: a non-default curve fails |
+| `open_shrine(token_mint)` | **a Token Shrine opens on first use:** creates the Space (kind = `Shrine`) for that mint, with an old test coin, curve and reserve. Idempotent: a no-op when already open (`init_if_needed` + an `opened` flag). The client prepends it to the first visitor's Pray or buy in the same transaction, or sends it alone if the transaction is too big. Omens and the sky need no on-chain account | seeds `[b"space", token_mint]` (one Shrine per mint); `token_mint` owned by SPL Token or Token-2022; the visitor pays the rent (test SOL on devnet); never re-initializes an open Shrine; it names no keeper: we look after it, whoever opened it |
 | `list_item(space, item_id, kind, usd_price, uri, creator)` | lists an offering (event) or a relic (Core) at a USD price | price > 0; the creator signs |
 | `purchase(destination, quote, max_lamports)` | pays the shares (§4) straight to the wallets in SOL, all or nobody; it never touches the space's coin; mints the item as a Core NFT (offering or relic) via the mpl-core CPI, always into the space PDA; `Keep` is refused since freeze v1.17 (an offering then burns for its lifetime and stays as an ember); TP += USD value and the buyer's paid_offerings_30d += USD, **unless buyer = the item's creator or the space's keeper/owner** (self-purchases earn no TP, Effort or Blessing base) | slippage (`max_lamports`); the price oracle (devnet: a signed Worker quote of the Coingecko SOL/USD rate, with expiry; **the Worker never signs a stale rate**: refuse when the cache is stale or older than 60 s, per G3 W1-1); **buyer ≠ creator/keeper → else no Effort eligibility** |
 | `list_altar_piece(cost, limit, name, uri)` | a piece for the Altar: it costs Grace of this space and brings its maker no SOL | the maker has an active item in the same space; cost ≥ 10,000; limit 1 to 10,000, fixed for good |
 | `take_for_altar()` | Grace → the piece into the visitor's wallet. Grace is a number, not a coin: (paid cents + prayers) × 100 − spent, prayers used up first | enough Grace in this very space; the limit; both switches on; `Purse` can never be closed |
-| `sell(space, amount, min_sol)` | sells Grace back to the demo curve; its 1% stays in the curve | curve invariant; slippage; **reject if it would buy back more Grace than the curve has sold** (`vt + dy > v_tok0`), so reserve Grace can never drain the SOL vault (St1-F1); Anchor-tested, no UI in G1 |
+| `sell(space, amount, min_sol)` | takes the old test coin of our first build back into the demo curve; its 1% stays in the curve. Nobody can buy that coin | curve invariant; slippage; **reject if it would take back more coins than the curve has sold** (`vt + dy > v_tok0`), so coins from the reserve can never drain the SOL vault (St1-F1); Anchor-tested, no UI in G1 |
 | `pray(space)` | one per wallet per space per day: lights a lantern (event), adds unvested Effort Grace from the reserve (devnet fixed rate × the human weight) and Astral | the daily cap; the reserve balance; the free-prayer cap on the live measure (≤ 15% of paid 30d) |
-| `spend_unvested(space, item_id)` *(SHOULD)* | buys a **burn-only** item (candle, altar upgrade) with unvested Effort Grace, 100% burned | the item is burn-only |
 
 > **Effort Grace, the curve and the reserve belong to the old test coin** of our first build. It isn't the Grace visitors use today: that is the number behind `take_for_altar`.
 
@@ -100,10 +99,9 @@ PP(u)  = base (wallet 1 · social login 3 · proof-of-personhood 30) + 10% · GG
 
 ## 6. Rewards
 
-- **Effort Grace (G1, devnet):** the daily prayer earns a fixed devnet rate × the human weight from the Effort Reserve.
-  - Unvested Effort Grace buys burn-only items.
-  - On mainnet, the daily budget = min(the reserve stream, e × net fresh-SOL non-self shop inflows) with e ≤ 5%, ≥ 10 unique verified buyers, activity-gated unlocks.
-- **Grace and Embers for visitors:** how they are given is open. The rule of v1.15 (one pot for the last 30 days) must not be built, see freeze v1.16 §4.
+- **Effort Grace (the old test coin, devnet):** only a record. The daily prayer adds a fixed rate × the human weight to it, and nothing pays it out.
+  - Buying burn-only items with it was an early plan and isn't built.
+- **Grace and Embers for visitors** have nothing to do with this coin: they are the number behind `take_for_altar`. The rule of v1.15 (one pot for the last 30 days) must not be built, see freeze v1.16 §4.
 - **Astral:** final, non-convertible (levels, altar tiers, titles, Reliquary keys).
 
 ## 7. Coingecko usage (verify the exact paths with the Coingecko Docs MCP)

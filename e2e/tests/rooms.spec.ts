@@ -12,7 +12,7 @@ test.describe('Entering a room', () => {
     await expect(curtain).toContainText('Preparing the Shrine');
     expect(await page.evaluate(() => '__c2perf' in window)).toBe(false);
     // The room's name and buttons lie over the curtain: nobody has to wait to read what a Shrine is.
-    await page.locator('.shrine-stage').getByRole('button', { name: 'Temple mechanics ?' }).click({ timeout: 10_000 });
+    await page.locator('.shrine-stage').getByRole('button', { name: 'Temple mechanics ?' }).click({ timeout: 30_000 }); // three CPU-drawn pages at once can hold this one for more than 10 s
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(curtain).toBeVisible();

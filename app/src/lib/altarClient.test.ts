@@ -16,6 +16,7 @@ import {
   prepareListAltarPieceTx,
   prepareSetAltarPieceTx,
   prepareTakeForAltarTx,
+  rentByLine,
   validateAltarPiece,
   type AltarPiece,
 } from './altarClient';
@@ -30,10 +31,10 @@ const u64 = (n: bigint) => { const b = Buffer.alloc(8); b.writeBigUInt64LE(n); r
 const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString('hex');
 const text = (t: string) => Buffer.concat([u32(Buffer.byteLength(t)), Buffer.from(t)]);
 
-const pieceData = (id: bigint, over: { taken?: number; active?: boolean; blocked?: boolean; cost?: bigint } = {}) =>
+const pieceData = (id: bigint, over: { taken?: number; active?: boolean; blocked?: boolean; cost?: bigint; name?: string } = {}) =>
   Buffer.concat([
     disc('account:AltarPiece'), u8(254), space.toBuffer(), u64(id), maker.toBuffer(), u64(over.cost ?? 10_500n), u32(50), u32(over.taken ?? 12),
-    u8(over.active === false ? 0 : 1, over.blocked ? 1 : 0, 0), text('Marble Owl'), text('https://godsare.fun/relics/owl.json'), Buffer.alloc(32),
+    u8(over.active === false ? 0 : 1, over.blocked ? 1 : 0, 0), text(over.name ?? 'Marble Owl'), text('https://godsare.fun/relics/owl.json'), Buffer.alloc(32),
   ]);
 const purseData = (paid: bigint, prayer: bigint) => Buffer.concat([disc('account:Purse'), u8(255), space.toBuffer(), visitor.toBuffer(), u64(paid), u64(prayer), Buffer.alloc(32)]);
 const recordData = (cents: bigint, prayers: bigint) =>
@@ -124,6 +125,17 @@ describe('The shelf of one space, read from the chain', () => {
     expect(later).toBe(BigInt((nft + 128) * 1_000 + 1_500_000 + 2 * 5_000));
     expect(first - later).toBe(BigInt((purseData(0n, 0n).length + 128) * 1_000));
   });
+
+  it('computes the rent exactly as devnet and mainnet answered on 24 Dec 2026', async () => {
+    const answered = new Map([[0, 329_600], [1, 332_175], [100, 587_100], [200, 844_600], [367, 1_274_625], [400, 1_359_600], [1_000, 2_904_600], [10_000, 26_079_600]]);
+    const rentOf = rentByLine({ getMinimumBalanceForRentExemption: async (bytes) => answered.get(bytes)! });
+    for (const [bytes, lamports] of answered) expect(await rentOf(bytes)).toBe(BigInt(lamports));
+  });
+
+  it('never shows a cost without the rent: web3.js answers 0 when the chain gives an error', async () => {
+    const c = { ...chain(new Map([[pieceAt(0n), own(pieceData(0n))]])), getMinimumBalanceForRentExemption: async () => 0 };
+    await expect(fetchAltarShelf(c as never, { address: space, nextItemId: 1n })).rejects.toThrow(/rent/i);
+  });
 });
 
 describe('The shelves of many spaces', () => {
@@ -132,21 +144,22 @@ describe('The shelves of many spaces', () => {
     const asked: string[][] = [], sizes: number[] = [];
     return {
       asked, sizes,
-      getMinimumBalanceForRentExemption: async (bytes: number) => { sizes.push(bytes); return bytes; },
+      getMinimumBalanceForRentExemption: async (bytes: number) => { sizes.push(bytes); return 329_600 + 2_575 * bytes; },
       getMultipleAccountsInfo: async (keys: PublicKey[]) => { asked.push(keys.map(String)); return keys.map((k) => answers.get(String(k)) ?? null); },
     };
   };
   const own = (data: Buffer) => ({ data, owner: SHRINE_PROGRAM_ID, lamports: 1 });
 
-  it('are read together, 100 addresses at a time, and every rent size once', async () => {
+  it('are read together, 100 addresses at a time, and two answers are enough for the rent of every size', async () => {
     const answers = new Map<string, unknown>();
-    for (const s of spaces) answers.set(String(deriveAltarPiecePda(s.address, s.nextItemId - 1n)), own(pieceData(s.nextItemId - 1n)));
+    // Every name has a length of its own, so the 17 pieces have 17 different sizes.
+    spaces.forEach((s, i) => answers.set(String(deriveAltarPiecePda(s.address, s.nextItemId - 1n)), own(pieceData(s.nextItemId - 1n, { name: 'O'.repeat(i + 1) }))));
     const c = reader(answers);
     const shelves = await fetchAltarShelves(c as never, spaces, visitor);
     // 16 spaces with 9 numbers, one with its newest 100, and a record and a purse for each: 278 addresses.
     expect(c.asked.map((a) => a.length)).toEqual([100, 100, 78]);
     expect(new Set(c.asked.flat()).size).toBe(278);
-    expect(c.sizes.length).toBe(new Set(c.sizes).size);
+    expect(c.sizes.length).toBe(2);
     expect([...shelves.keys()]).toEqual(spaces.map((s) => s.address.toBase58()));
     for (const s of spaces) expect(shelves.get(s.address.toBase58())?.pieces.map((p) => p.id)).toEqual([s.nextItemId - 1n]);
   });
@@ -171,7 +184,7 @@ describe('The shelves of many spaces', () => {
     const c = reader();
     expect((await fetchAltarShelves(c as never, [])).size).toBe(0);
     expect((await fetchAltarShelves(c as never, [{ address: key(), nextItemId: 0n }])).size).toBe(1);
-    expect(c.asked).toEqual([]);
+    expect([c.asked, c.sizes]).toEqual([[], []]);
   });
 });
 
