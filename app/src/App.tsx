@@ -3,6 +3,7 @@ import { Layout } from './components/Layout';
 import { AltarPage } from './pages/AltarPage';
 import { ArenaPage } from './pages/ArenaPage';
 import { FeesPage } from './pages/FeesPage';
+import { GuidePage } from './pages/GuidePage';
 import { HeroPage } from './pages/HeroPage';
 import { MagicShopPage } from './pages/MagicShopPage';
 import { MomentSpacePage } from './pages/MomentSpacePage';
@@ -41,6 +42,7 @@ export function App() {
             <Route path="/arena" element={<ArenaPage />} />
             <Route path="/shop" element={<MagicShopPage />} />
             <Route path="/fees" element={<FeesPage />} />
+            <Route path="/guide" element={<GuidePage />} />
             <Route path="/m" element={<MomentsPage />} />
             <Route path="/m/:slug" element={<MomentSpacePage />} />
             <Route path="/s/:mint" element={<ShrinePage />} />

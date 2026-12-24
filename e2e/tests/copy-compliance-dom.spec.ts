@@ -72,6 +72,7 @@ const ROUTES_TO_AUDIT = [
   '/arena',
   '/shop',
   '/fees',
+  '/guide',
   '/m',
   '/m/nihilist-penguin',
   '/m/punch-vigil',

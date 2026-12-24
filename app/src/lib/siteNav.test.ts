@@ -5,7 +5,7 @@ const TEMPLE = '5vEQYBzGKSfbX475kZaun5LkDWEQKc49EKVXccNdfqxa';
 const isTemple = (id: string) => id === TEMPLE;
 
 describe('site navigation', () => {
-  it('names the spaces, the God Arena, Magic Shop, Moments, and How it works', () => {
+  it('names the spaces, the God Arena, Magic Shop, Moments, and the Guide', () => {
     expect(navItems().map((i) => [i.label, i.to])).toEqual([
       ['Temples', '/#temples'],
       ['Shrines', '/#shrines'],
@@ -13,14 +13,15 @@ describe('site navigation', () => {
       ['Magic Shop', '/shop'],
       ['Moments', '/m'],
       ['Altars', '/#altars'],
-      ['How it works', '/#how'],
+      ['Guide', '/guide'],
     ]);
   });
   it('lights the section a visitor jumped to on the main page', () => {
     expect(activePlace('/', '#temples')).toBe('temples');
     expect(activePlace('/', '#shrines')).toBe('shrines');
     expect(activePlace('/', '#altars')).toBe('altars');
-    expect(activePlace('/', '#how')).toBe('how');
+    expect(activePlace('/', '#how')).toBe('guide'); // the four steps on the main page are the Guide's beginning
+    expect(activePlace('/guide')).toBe('guide');
     expect(activePlace('/')).toBeNull();
   });
   it('keeps a space page under its own kind and highlights /arena', () => {

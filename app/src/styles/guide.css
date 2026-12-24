@@ -1,0 +1,338 @@
+/* The Guide (/guide): chapters with small moving pictures, and short films as answers. */
+.guide {
+  display: grid;
+  gap: 1.1rem;
+}
+.guide__sentence {
+  margin: 0 0 1.2rem;
+  max-width: 44ch;
+  font-size: clamp(1.1rem, 2.2vw, 1.4rem);
+  line-height: 1.45;
+  color: rgb(var(--c-title));
+  text-wrap: balance;
+}
+.guide__buttons,
+.guide__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.guide__body {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 1.4rem;
+  align-items: start;
+}
+
+/* the list of chapters: the one being read is lit */
+.guide__list {
+  position: sticky;
+  top: 86px;
+}
+.guide__list ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-left: 2px solid var(--border-soft);
+}
+.guide__list a {
+  display: block;
+  margin-left: -2px;
+  padding: 0.42rem 0 0.42rem 0.9rem;
+  border-left: 2px solid transparent;
+  font-size: 0.92rem;
+  text-decoration: none;
+  color: var(--text-muted);
+  transition: color 0.25s, border-color 0.25s;
+}
+.guide__list a:hover {
+  color: rgb(var(--c-text));
+}
+.guide__list a[aria-current] {
+  border-left-color: var(--accent-gold);
+  font-weight: 700;
+  color: rgb(var(--c-bright-text));
+}
+
+.guide__chapters {
+  display: grid;
+  gap: 1.1rem;
+}
+.guide__chapter,
+.guide__questions {
+  scroll-margin-top: 84px;
+  padding: 1.4rem;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+.guide__chapter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 1.5rem;
+  align-items: center;
+  transition: border-color 0.4s, box-shadow 0.4s;
+}
+.guide__chapter[data-here] {
+  border-color: rgb(var(--c-accent) / 0.65);
+  box-shadow: 0 0 0 1px rgb(var(--c-accent) / 0.35), 0 14px 44px rgb(var(--c-shade) / 0.4);
+}
+.guide__chapter:nth-child(even) .guide__text {
+  order: 2;
+}
+/* The sides change, the picture keeps its size. */
+@media (min-width: 861px) {
+  .guide__chapter:nth-child(even):not(.guide__chapter--wide) {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+}
+.guide__chapter--wide {
+  display: block;
+}
+.guide h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1.35rem;
+}
+.guide__text p {
+  margin: 0 0 1rem;
+  max-width: 56ch;
+  line-height: 1.6;
+}
+.guide__steps {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+  padding-left: 1.3rem;
+  line-height: 1.5;
+}
+.guide__steps li::marker {
+  font-weight: 800;
+  color: var(--accent-gold);
+}
+.guide__now {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.6rem;
+}
+.guide__now ul {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  line-height: 1.5;
+}
+.guide__now li {
+  position: relative;
+  padding-left: 1.7rem;
+}
+.guide__now li::before {
+  position: absolute;
+  left: 0;
+  font-weight: 800;
+}
+.guide__done li::before {
+  content: '✓';
+  color: rgb(var(--c-good));
+}
+.guide__now .quiet-hint {
+  margin-top: 0.9rem;
+}
+.guide__later li::before {
+  content: '○';
+  color: rgb(var(--c-violet-text));
+}
+
+/* films */
+.film__frame {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+  background: rgb(var(--c-deep));
+}
+.film__loop {
+  border: 1px solid var(--border-soft);
+  border-radius: calc(var(--radius-md) + 1px);
+}
+.film {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+}
+.film__picture {
+  position: relative;
+  border: 1px solid rgb(var(--c-accent) / 0.4);
+  border-radius: calc(var(--radius-md) + 1px);
+}
+.film__play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  cursor: pointer;
+}
+.film__play svg {
+  width: clamp(54px, 11%, 84px);
+  padding: 0.9rem;
+  border-radius: 50%;
+  background: rgb(var(--c-fill));
+  fill: rgb(var(--c-on-accent));
+  box-shadow: 0 8px 30px rgb(var(--c-shade) / 0.5);
+  transition: opacity 0.25s, transform 0.25s;
+}
+.film__play:hover svg {
+  transform: scale(1.06);
+}
+/* once it has begun, the button lives in the corner: it must not cover the picture, playing or paused */
+.film[data-begun] .film__play {
+  place-items: end start;
+  padding: 0.6rem;
+}
+.film[data-begun] .film__play svg {
+  width: 38px;
+  padding: 0.5rem;
+}
+.film[data-playing] .film__play svg {
+  opacity: 0;
+}
+.film[data-playing] .film__play:is(:hover, :focus-visible) svg {
+  opacity: 0.9;
+}
+.film__clock {
+  position: absolute;
+  right: 0.6rem;
+  bottom: 0.6rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--c-text));
+  background: rgb(var(--c-deep) / 0.8);
+  pointer-events: none;
+}
+.film__steps {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.film__steps button {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 0.93rem;
+  line-height: 1.4;
+  text-align: left;
+  color: var(--text-muted);
+  background: rgb(var(--c-well) / 0.6);
+  cursor: pointer;
+  transition: color 0.25s, border-color 0.25s;
+}
+.film__steps button:hover,
+.film__steps button[aria-current] {
+  border-color: rgb(var(--c-accent) / 0.7);
+  color: rgb(var(--c-text));
+}
+.film__steps button[aria-current] {
+  font-weight: 650;
+}
+.film__steps i {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  background: rgb(var(--c-accent) / 0.16);
+}
+.film__steps span {
+  position: relative;
+}
+
+/* questions */
+.guide__questions details {
+  scroll-margin-top: 84px;
+  border-top: 1px solid var(--border-soft);
+}
+.guide__questions summary {
+  display: flex;
+  gap: 0.8rem;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0.85rem 0.2rem;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+.guide__questions summary::-webkit-details-marker {
+  display: none;
+}
+.guide__questions summary span::before {
+  content: '+';
+  display: inline-block;
+  width: 1.4rem;
+  color: var(--accent-gold);
+}
+.guide__questions details[open] summary span::before {
+  content: '–';
+}
+.guide__questions summary small {
+  flex: none;
+  font-weight: 600;
+  color: rgb(var(--c-bright-text));
+}
+.guide__questions details > p {
+  margin: 0 0 1rem 1.6rem;
+  max-width: 68ch;
+  line-height: 1.6;
+}
+
+.guide__questions .guide__links {
+  margin: 0 0 1rem 1.6rem;
+}
+.guide__questions .film {
+  margin-bottom: 1.2rem;
+}
+
+@media (max-width: 1080px) {
+  .guide__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guide__list {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .guide__chapter,
+  .film,
+  .guide__now {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guide__chapter:nth-child(even) .guide__text {
+    order: 0;
+  }
+}
+@media (max-width: 480px) {
+  .guide__chapter,
+  .guide__questions {
+    padding: 1.1rem;
+  }
+  .guide__buttons {
+    display: grid;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide__chapter,
+  .film__play svg {
+    transition: none;
+  }
+}

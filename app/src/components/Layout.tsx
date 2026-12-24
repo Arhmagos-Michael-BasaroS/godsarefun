@@ -162,7 +162,7 @@ export function Layout({ children }: LayoutProps) {
           <nav className="site-footer__col" aria-label="Learn">
             <h2>Learn</h2>
             <ul>
-              <li><Link to="/#how">How it works</Link></li>
+              <li><Link to="/guide">Guide</Link></li>
               <li><Link to="/fees">What We take</Link></li>
               <li>
                 <button type="button" className="site-footer__link-button" onClick={openGuide}>

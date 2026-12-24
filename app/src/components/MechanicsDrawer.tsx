@@ -87,12 +87,9 @@ export function MechanicsDrawer({ open, onClose }: MechanicsDrawerProps) {
           </section>
 
           <section className="mechanic-card">
-            <h3>Fixed-Supply Grace &amp; Effort Reserve</h3>
+            <h3>Grace</h3>
             <p>
-              Each space launches with a fixed Grace supply paired with an Effort Reserve PDA.
-              Daily prayers stream devnet Effort Grace from the reserve rather than creating
-              unbacked supply. Unvested Effort Grace is dedicated exclusively to burn-only Shrine
-              items.
+              We&apos;re still working on it. Nobody receives Grace today.
             </p>
           </section>
 

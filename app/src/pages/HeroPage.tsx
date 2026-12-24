@@ -369,6 +369,9 @@ export function HeroPage() {
             <h2 id="how-heading">How it works</h2>
             <p className="section-sub">Four steps, and no wallet needed for the first one.</p>
           </div>
+          <Link to="/guide" className="btn btn--secondary">
+            Open the Guide
+          </Link>
         </div>
         <ol className="how-steps">
           <li>

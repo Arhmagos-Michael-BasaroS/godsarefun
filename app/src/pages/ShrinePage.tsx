@@ -106,11 +106,6 @@ function authorityLabel(state: 'revoked' | 'active' | 'unknown', authority: stri
   return 'Unknown — could not verify';
 }
 
-function formatGraceTokens(raw: bigint): string {
-  const whole = raw / 1_000_000n;
-  return whole.toLocaleString('en-US');
-}
-
 export function ShrinePage() {
   const { mint = '' } = useParams<{ mint: string }>();
   const { connection } = useConnection();
@@ -797,10 +792,7 @@ export function ShrinePage() {
           {activeTab === 'pray' && (
             <div className="hud-section" role="tabpanel">
               <h2>Daily Prayer Lantern</h2>
-              <p className="hud-copy">
-                Once per day per {spaceWord}, light a lantern to receive devnet Effort Grace from the
-                Effort Reserve and non-convertible Astral.
-              </p>
+              <p className="hud-copy">Once a day, You can light a lantern here for every visitor to see.</p>
               <p className="quiet-hint">
                 Your Daily Vigil Streak: <strong>{streak.currentStreak} day(s)</strong> ({streak.tierLabel} · {streak.embers} Embers).
               </p>
@@ -816,12 +808,6 @@ export function ShrinePage() {
                     <span className="stat-tile__label">Your Prayers</span>
                     <span className="stat-tile__value">
                       {onChain.worshipper.prayers.toString()}
-                    </span>
-                  </div>
-                  <div className="stat-tile">
-                    <span className="stat-tile__label">Promised Effort</span>
-                    <span className="stat-tile__value">
-                      {formatGraceTokens(onChain.worshipper.unvestedEffort)}
                     </span>
                   </div>
                   <div className="stat-tile">
