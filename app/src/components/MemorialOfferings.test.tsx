@@ -32,14 +32,14 @@ describe('Paid offerings at a memorial', () => {
     const html = show();
     expect(buttons(html)).toEqual([['Get it for $1.00', false], ['Get it for $3.00', false]]);
     expect(buttons(show({ agreed: true }))).toEqual([['Get it for $1.00', true], ['Get it for $3.00', true]]);
-    for (const said of ['Memorial Candle', '$1.00, about 0.0174 test SOL, plus about 0.0029 test SOL in network costs.', "This is final and can't be returned.", "It isn't a donation.", "The keepsake is burned then, and the network keeps about 0.0019 test SOL.", "I want it now. I understand that it can't be returned, sold, passed on or removed."]) {
+    for (const said of ['Memorial Candle', '$1.00, about 0.0174 test SOL, plus about 0.0029 test SOL in network costs.', "This is final and can't be returned.", "It isn't a donation.", "If We close this memorial before that, You can take Your payment back. If You do, the keepsake is burned, and the network keeps about 0.0019 test SOL.", "I want it now. I understand that I can't return, sell, pass on or remove it, and that godsare.fun can change its name and picture."]) {
       expect(words(html)).toContain(said);
     }
   });
 
-  it('says that the giver receives the NFT for good, before anyone pays', () => {
+  it('says that the giver receives the NFT, and what We can change on it, before anyone pays', () => {
     for (const html of [show(), show({ wallet: null }), show({ receipts: [receipt] })]) {
-      expect(words(html)).toContain("You then receive a keepsake in memory of Punch for Your own Altar: an NFT that stays with You. It can't be sold, passed on or removed from Your wallet.");
+      expect(words(html)).toContain("You then receive a keepsake in memory of Punch for Your own Altar: an NFT in Your wallet. You can't sell it, pass it on or remove it. We can change or take away the name and picture it shows, for example when somebody has the right to ask for that; the NFT itself then stays in Your wallet.");
       expect(words(html)).not.toMatch(/doesn't go into Your wallet|stays here/);
     }
     const mine = show({ receipts: [receipt] });

@@ -365,6 +365,6 @@ export function finalSaleNotice(memorial: Pick<DecodedMemorial, 'keeper'>, keptO
   const to = memorial.keeper ? 'the keeper of this memorial and to godsare.fun' : 'godsare.fun';
   return (
     `This is final and can't be returned. Your payment waits at least ${MEMORIAL_WAIT_DAYS} days, then goes to ${to}. It isn't a donation. ` +
-    `If We close this memorial before that, You can take Your payment back. The keepsake is burned then, and the network keeps about ${testSol(keptOnReturn)}.`
+    `If We close this memorial before that, You can take Your payment back. If You do, the keepsake is burned, and the network keeps about ${testSol(keptOnReturn)}.`
   );
 }

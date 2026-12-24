@@ -75,8 +75,9 @@ export function MemorialOfferingsView(props: MemorialOfferingsViewProps) {
       ) : (
         <p className="quiet-hint">
           The free candle is enough. If You like, You can also give a paid candle or incense. You then receive a keepsake in memory
-          of {props.inMemoryOf} for Your own Altar: an NFT that stays with You. It can't be sold, passed on or removed from Your
-          wallet.
+          of {props.inMemoryOf} for Your own Altar: an NFT in Your wallet. You can't sell it, pass it on or remove it. We can
+          change or take away the name and picture it shows, for example when somebody has the right to ask for that; the NFT itself
+          then stays in Your wallet.
         </p>
       )}
 
@@ -95,7 +96,10 @@ export function MemorialOfferingsView(props: MemorialOfferingsViewProps) {
           {wallet && (
             <label className="memorial-offerings__agree">
               <input type="checkbox" checked={props.agreed} disabled={busy !== null} onChange={(e) => props.onAgree(e.target.checked)} />
-              <span>I want it now. I understand that it can't be returned, sold, passed on or removed.</span>
+              <span>
+                I want it now. I understand that I can't return, sell, pass on or remove it, and that godsare.fun can change its name
+                and picture.
+              </span>
             </label>
           )}
           <ul className="memorial-offerings__goods">
